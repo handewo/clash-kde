@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 clash-kde contributors -->
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<component type="desktop-application">
+  <id>io.github.handewo.clash-kde</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <name>Clash KDE</name>
+  <summary>Native KDE Plasma proxy client with Clash Verge Rev features</summary>
+  <description>
+    <p>
+      Clash KDE is a single-process, native KDE Plasma 6 proxy client combining the Rust proxy
+      backend ported from Clash Verge Rev with a Kirigami/QML interface over CXX-Qt.
+    </p>
+    <p>
+      Features include proxy group and latency management, remote and local YAML profile editing
+      with syntax highlighting and validation, live connections and logs streams, routing rules,
+      media unlock checks, KDE global shortcuts over KGlobalAccel, StatusNotifierItem tray
+      integration, and an optional Plasma 6 panel widget and CLI.
+    </p>
+  </description>
+  <launchable type="desktop-id">io.github.handewo.clash-kde.desktop</launchable>
+  <url type="homepage">https://github.com/handewo/clash-kde</url>
+  <developer id="io.github.handewo.clash-kde">
+    <name>clash-kde contributors</name>
+  </developer>
+  <categories>
+    <category>Network</category>
+    <category>Qt</category>
+    <category>KDE</category>
+  </categories>
+  <content_rating type="oars-1.1" />
+  <releases>
+    <release version="0.1.0" date="2026-12-12">
+      <description>
+        <p>Initial KDE Plasma 6 release with full Clash Verge Rev feature parity, Plasma plasmoid, and D-Bus CLI.</p>
+      </description>
+    </release>
+  </releases>
+</component>

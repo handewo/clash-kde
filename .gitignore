@@ -1,0 +1,7 @@
+/target
+/runtime
+/.qmlls.ini
+__pycache__/
+/build
+*.swp
+*.swo

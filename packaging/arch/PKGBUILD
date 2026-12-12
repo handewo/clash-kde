@@ -1,0 +1,70 @@
+# SPDX-FileCopyrightText: 2026 clash-kde contributors
+# SPDX-License-Identifier: GPL-3.0-only
+# Maintainer: clash-kde contributors
+
+pkgname=clash-kde
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Native KDE Plasma 6 proxy client powered by Mihomo"
+arch=('x86_64' 'aarch64')
+url="https://github.com/handewo/clash-kde"
+license=('GPL-3.0-only')
+depends=(
+  'qt6-base'
+  'qt6-declarative'
+  'qt6-wayland'
+  'kirigami'
+  'kirigami-addons'
+  'kquickcharts'
+  'syntax-highlighting'
+  'qqc2-desktop-style'
+)
+makedepends=('cargo' 'cmake' 'pkgconf' 'mold')
+optdepends=('plasma-workspace: Plasma 6 panel widget support')
+# Both applications share the privileged clash-verge-service unit and single-core lock.
+conflicts=('clash-verge' 'clash-verge-rev' 'clash-verge-rev-bin')
+source=()
+sha256sums=()
+
+build() {
+  cd "$startdir/../.."
+  scripts/fetch-runtime.sh
+  cargo build --release --locked --bins
+}
+
+package() {
+  cd "$startdir/../.."
+
+  install -Dm755 target/release/clash-kde "$pkgdir/usr/lib/clash-kde/clash-kde"
+  install -Dm755 target/release/clash-kde-ctl "$pkgdir/usr/bin/clash-kde-ctl"
+  install -dm755 "$pkgdir/usr/bin"
+  ln -s ../lib/clash-kde/clash-kde "$pkgdir/usr/bin/clash-kde"
+
+  for bin in verge-mihomo verge-mihomo-alpha clash-verge-service clash-verge-service-install clash-verge-service-uninstall; do
+    if [ -f "runtime/bin/$bin" ]; then
+      install -Dm755 "runtime/bin/$bin" "$pkgdir/usr/lib/clash-kde/$bin"
+    fi
+  done
+
+  for res in runtime/resources/*; do
+    [ -f "$res" ] && install -Dm644 "$res" "$pkgdir/usr/share/clash-kde/$(basename "$res")"
+  done
+
+  install -Dm644 packaging/linux/io.github.handewo.clash-kde.desktop \
+    "$pkgdir/usr/share/applications/io.github.handewo.clash-kde.desktop"
+  install -Dm644 packaging/linux/io.github.handewo.clash-kde.metainfo.xml \
+    "$pkgdir/usr/share/metainfo/io.github.handewo.clash-kde.metainfo.xml"
+  install -Dm644 packaging/polkit/io.github.handewo.clash-kde.service.policy \
+    "$pkgdir/usr/share/polkit-1/actions/io.github.handewo.clash-kde.service.policy"
+
+  for icon in assets/icons/clash-kde-*.png; do
+    size="$(basename "$icon" .png)"
+    size="${size##*-}"
+    install -Dm644 "$icon" "$pkgdir/usr/share/icons/hicolor/${size}x${size}/apps/io.github.handewo.clash-kde.png"
+  done
+
+  install -dm755 "$pkgdir/usr/share/plasma/plasmoids"
+  cp -r packaging/plasmoid/io.github.handewo.clash_kde.applet "$pkgdir/usr/share/plasma/plasmoids/"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 NOTICE "$pkgdir/usr/share/licenses/$pkgname/NOTICE"
+}

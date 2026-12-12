@@ -1,0 +1,24 @@
+clash-kde
+Copyright (C) 2026 clash-kde contributors
+
+Licensed under the GNU General Public License, version 3 only (GPL-3.0-only).
+See LICENSE for the full text.
+
+This project contains code ported from, and depends on, the work of others:
+
+Clash Verge Rev — https://github.com/clash-verge-rev/clash-verge-rev
+  GPL-3.0-only. The Rust backend in crates/clash-core is a port of
+  src-tauri/src, and the workspace crates clash-verge-* are used as git
+  dependencies. Pinned revision: 8e1889fc70d35b142eb3db3be2d2158789c061fa.
+
+tauri-plugin-mihomo — https://github.com/clash-verge-rev/tauri-plugin-mihomo
+  GPL-3.0-only, Copyright (c) oomeow. crates/mihomo-client is extracted from
+  it. Pinned revision: 7e4fa8642cf6c394ed88b5a969420d8eab60087f.
+
+CXX-Qt — https://github.com/KDAB/cxx-qt
+  MIT OR Apache-2.0, Copyright (c) Klarälvdalens Datakonsult AB (KDAB).
+
+The mihomo core (https://github.com/MetaCubeX/mihomo, GPL-3.0) and the
+clash-verge-service binaries (https://github.com/clash-verge-rev/
+clash-verge-service-ipc, GPL-3.0) are downloaded at build time into runtime/,
+which is not part of the repository.

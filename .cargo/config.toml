@@ -1,0 +1,7 @@
+# cxx-qt's generated code needs a linker other than GNU ld.bfd, and mold keeps
+# the edit-build-run loop short.
+[target.x86_64-unknown-linux-gnu]
+rustflags = ["-C", "link-arg=-fuse-ld=mold"]
+
+[target.aarch64-unknown-linux-gnu]
+rustflags = ["-C", "link-arg=-fuse-ld=mold"]

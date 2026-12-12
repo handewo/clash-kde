@@ -1,0 +1,20 @@
+[package]
+name = "kde-platform"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Linux and KDE Plasma adapters: tray, notifications, autostart"
+publish = false
+
+[dependencies]
+dirs = "4.0.0"
+futures.workspace = true
+image = { version = "0.25.10", default-features = false, features = ["ico", "png"] }
+ksni = { version = "0.3.8", features = ["ayatana"] }
+thiserror.workspace = true
+tokio.workspace = true
+zbus.workspace = true
+
+[lints]
+workspace = true

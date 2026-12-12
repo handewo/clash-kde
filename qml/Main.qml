@@ -1,0 +1,288 @@
+// SPDX-FileCopyrightText: 2026 clash-kde contributors
+// SPDX-License-Identifier: GPL-3.0-only
+
+pragma ComponentBehavior: Bound
+
+import QtCore
+import QtQuick
+
+import org.kde.kirigami as Kirigami
+
+import io.github.handewo.clash_kde
+
+/**
+ * Main application window — idiomatic KDE Kirigami shell.
+ *
+ * No Home dashboard: active profile, outbound mode, tools, and proxy/TUN
+ * switches live in `GlobalToolbar`, live traffic + sparkline + popover live in
+ * the sidebar's `TrafficFooter`, and the seven pages start at Proxies (or
+ * configured start page).
+ */
+Kirigami.ApplicationWindow {
+    id: root
+
+    readonly property int minSafeWidth: 680
+    readonly property int minSafeHeight: 480
+    readonly property int defaultWidth: 1020
+    readonly property int defaultHeight: 700
+
+    title: I18n.t("kde.app.title")
+    minimumWidth: minSafeWidth
+    minimumHeight: minSafeHeight
+    width: defaultWidth
+    height: defaultHeight
+
+    // Hidden during initial load; `boot::init_window` shows the window unless
+    // `enable_silent_start` is true.
+    visible: false
+
+    property string currentPageId: "proxies"
+    property bool _appliedStartPage: false
+
+    // Persist window geometry with minimum-size sanity bounds.
+    Settings {
+        id: windowSettings
+        category: "window"
+        property int savedX: -1
+        property int savedY: -1
+        property int savedWidth: root.defaultWidth
+        property int savedHeight: root.defaultHeight
+        property bool drawerCollapsed: false
+    }
+
+    function _restoreGeometry() {
+        const w = Math.max(minSafeWidth, Number(windowSettings.savedWidth || defaultWidth));
+        const h = Math.max(minSafeHeight, Number(windowSettings.savedHeight || defaultHeight));
+        width = w;
+        height = h;
+        if (windowSettings.savedX >= 0 && windowSettings.savedY >= 0) {
+            x = windowSettings.savedX;
+            y = windowSettings.savedY;
+        }
+        navDrawer.collapsed = Boolean(windowSettings.drawerCollapsed);
+    }
+
+    function _saveGeometry() {
+        if (width >= minSafeWidth && height >= minSafeHeight) {
+            windowSettings.savedWidth = Math.round(width);
+            windowSettings.savedHeight = Math.round(height);
+        }
+        if (x >= 0 && y >= 0) {
+            windowSettings.savedX = Math.round(x);
+            windowSettings.savedY = Math.round(y);
+        }
+        windowSettings.drawerCollapsed = navDrawer.collapsed;
+    }
+
+    onWidthChanged: if (visible) _saveGeometry()
+    onHeightChanged: if (visible) _saveGeometry()
+    onXChanged: if (visible) _saveGeometry()
+    onYChanged: if (visible) _saveGeometry()
+
+    // With a tray icon, closing only hides the window: the tray brings it back.
+    // Without one it would be unreachable, so closing ends the application.
+    onClosing: function (close) {
+        _saveGeometry();
+        if (Backend.trayAvailable) {
+            close.accepted = false;
+            root.hide();
+        } else {
+            Backend.requestQuit();
+        }
+    }
+
+    onActiveChanged: {
+        if (active)
+            Bus.onWindowFocus();
+    }
+
+    Shortcut {
+        sequence: StandardKey.Quit
+        context: Qt.ApplicationShortcut
+        onActivated: Backend.requestQuit()
+    }
+
+    Connections {
+        target: VergeStore
+        function onConfigChanged() {
+            Backend.setColorScheme(VergeStore.themeMode);
+            if (root._appliedStartPage || Backend.smoke)
+                return;
+            if (VergeStore.config && VergeStore.config.start_page) {
+                root._appliedStartPage = true;
+                const page = String(VergeStore.config.start_page).replace("/", "").toLowerCase();
+                if (page && page !== root.currentPageId)
+                    root.switchPage(page);
+            }
+        }
+    }
+
+    // Touching `Backend`, `Bus`, and `I18n` during load creates the singletons
+    // before `boot::spawn_resolve_with` can emit any event.
+    Component.onCompleted: {
+        // Kirigami's built-in Ctrl+Q shortcut calls `root.close()`, which hides
+        // to the tray instead of quitting; disable it so our shortcut wins.
+        root.quitAction.enabled = false;
+
+        const _touchBackend = Backend.ready;
+        const _touchBus = Bus.subscribed;
+        const _touchI18n = I18n.revision;
+        void _touchBackend;
+        void _touchBus;
+        void _touchI18n;
+
+        Notice.navigate = function (pageId) {
+            root.switchPage(pageId);
+        };
+        Notice.openServiceDialog = function (reason) {
+            globalServiceDialog.openWithReason(reason || "");
+        };
+        _restoreGeometry();
+        switchPage("proxies");
+    }
+
+    function switchPage(pageId: string) {
+        const map = {
+            "proxies": proxiesPageComponent,
+            "profiles": profilesPageComponent,
+            "connections": connectionsPageComponent,
+            "rules": rulesPageComponent,
+            "logs": logsPageComponent,
+            "unlock": unlockPageComponent,
+            "settings": settingsPageComponent
+        };
+        const target = map[pageId];
+        if (!target)
+            return;
+        currentPageId = pageId;
+        if (pageStack.depth > 0)
+            pageStack.replace(target);
+        else
+            pageStack.push(target);
+    }
+
+    // Kirigami 6 binds `ApplicationWindow.header.x = -contentItem.x` for its
+    // Qt 5-era drawer offset; counter-offsetting the inner toolbar keeps it
+    // flush at window x=0 across the full width in every drawer state.
+    header: Item {
+        id: headerContainer
+        implicitHeight: globalToolbar.implicitHeight
+
+        GlobalToolbar {
+            id: globalToolbar
+            x: -headerContainer.x
+            width: root.width
+            onOpenTools: globalToolsDialog.loadAndOpen()
+        }
+    }
+
+    globalDrawer: Kirigami.GlobalDrawer {
+        id: navDrawer
+        modal: false
+        collapsible: true
+        collapsed: false
+        width: 220
+        showContentWhenCollapsed: false
+        handleVisible: false
+
+        actions: [
+            Kirigami.Action {
+                text: I18n.t("kde.nav.proxies")
+                icon.name: "preferences-system-network-proxy"
+                checked: root.currentPageId === "proxies"
+                onTriggered: root.switchPage("proxies")
+            },
+            Kirigami.Action {
+                text: I18n.t("kde.nav.profiles")
+                icon.name: "document-multiple"
+                checked: root.currentPageId === "profiles"
+                onTriggered: root.switchPage("profiles")
+            },
+            Kirigami.Action {
+                text: I18n.t("kde.nav.connections")
+                icon.name: "network-connect"
+                checked: root.currentPageId === "connections"
+                onTriggered: root.switchPage("connections")
+            },
+            Kirigami.Action {
+                text: I18n.t("kde.nav.rules")
+                icon.name: "view-filter"
+                checked: root.currentPageId === "rules"
+                onTriggered: root.switchPage("rules")
+            },
+            Kirigami.Action {
+                text: I18n.t("kde.nav.logs")
+                icon.name: "text-x-log"
+                checked: root.currentPageId === "logs"
+                onTriggered: root.switchPage("logs")
+            },
+            Kirigami.Action {
+                text: I18n.t("kde.nav.unlock")
+                icon.name: "video-television"
+                checked: root.currentPageId === "unlock"
+                onTriggered: root.switchPage("unlock")
+            },
+            Kirigami.Action {
+                text: I18n.t("kde.nav.settings")
+                icon.name: "configure"
+                checked: root.currentPageId === "settings"
+                onTriggered: root.switchPage("settings")
+            }
+        ]
+
+        footer: TrafficFooter {
+            collapsed: navDrawer.collapsed
+        }
+    }
+
+    // In-app notice banners above the active page.
+    NoticeOverlay {
+        parent: root.pageStack
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.margins: Kirigami.Units.smallSpacing
+        z: 100
+    }
+
+    // Loading overlay until `clash://backend-ready` arrives.
+    Rectangle {
+        parent: root.overlay
+        anchors.fill: parent
+        visible: !Backend.ready
+        color: Kirigami.Theme.backgroundColor
+        z: 200
+
+        Kirigami.LoadingPlaceholder {
+            anchors.centerIn: parent
+            text: I18n.t("kde.app.starting")
+        }
+    }
+
+    Kirigami.PromptDialog {
+        id: startupErrorDialog
+        title: I18n.t("kde.app.startupError")
+        subtitle: Backend.startupError
+        visible: Backend.startupError.length > 0
+        standardButtons: Kirigami.Dialog.Ok
+    }
+
+    ServiceDialog { id: globalServiceDialog }
+    ToolsDialog { id: globalToolsDialog }
+
+    Component { id: proxiesPageComponent; ProxiesPage {} }
+    Component { id: profilesPageComponent; ProfilesPage {} }
+    Component { id: connectionsPageComponent; ConnectionsPage {} }
+    Component { id: rulesPageComponent; RulesPage {} }
+    Component { id: logsPageComponent; LogsPage {} }
+    Component { id: unlockPageComponent; UnlockPage {} }
+    Component { id: settingsPageComponent; SettingsPage {} }
+
+    // The headless self-test (`--smoke`) checks the window from the inside.
+    Loader {
+        active: Backend.smoke
+        sourceComponent: SmokeRunner {
+            mainWindow: root
+        }
+    }
+}

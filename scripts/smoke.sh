@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 clash-kde contributors
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# Headless self-test of the UI.
+#
+#   scripts/smoke.sh [OUTPUT_DIR] [--offscreen]
+#
+# Builds, runs `clash-kde --smoke` without a display and leaves a screenshot
+# plus report.json in OUTPUT_DIR (default: build/smoke). The exit code is the
+# application's: 0 pass, 1 a failed check, 2 timeout, 3 the UI never loaded.
+#
+# With Xvfb the window is rendered through the real OpenGL path (Mesa software
+# rasteriser), which is what a session shows. --offscreen, or the fallback when
+# Xvfb is missing, uses Qt's software renderer: layout and text are right, but
+# not effects that need a GPU.
+
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+OUTPUT_DIR="build/smoke"
+PLATFORM_MODE=""
+for argument in "$@"; do
+    case "$argument" in
+        --offscreen) PLATFORM_MODE="offscreen" ;;
+        -h | --help)
+            sed -n '4,17p' "$0" | sed 's/^# \{0,1\}//'
+            exit 0
+            ;;
+        -*)
+            echo "smoke.sh: unknown option $argument" >&2
+            exit 2
+            ;;
+        *)
+            OUTPUT_DIR="$argument"
+            ;;
+    esac
+done
+
+cargo build --bin clash-kde
+
+# Qt and the tray talk to the session bus; a non-login shell may not export it.
+export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$(id -u)/bus}"
+
+mkdir -p "$OUTPUT_DIR"
+OUTPUT_DIR="$(cd "$OUTPUT_DIR" && pwd)"
+rm --force "$OUTPUT_DIR"/*.png "$OUTPUT_DIR"/report.json
+
+args=(--smoke --screenshot-dir "$OUTPUT_DIR" --exit-after "${SMOKE_TIMEOUT:-60}")
+
+run_app() {
+    if [ "$PLATFORM_MODE" != "offscreen" ] && command -v xvfb-run > /dev/null; then
+        xvfb-run --auto-servernum --server-args="-screen 0 1920x1080x24" \
+            env QT_QPA_PLATFORM=xcb ./target/debug/clash-kde "$@"
+    else
+        [ "$PLATFORM_MODE" = "offscreen" ] || echo "smoke.sh: no Xvfb, using Qt's offscreen platform" >&2
+        QT_QPA_PLATFORM=offscreen ./target/debug/clash-kde "$@"
+    fi
+}
+
+run_app "${args[@]}"
+
+# Verify saved window geometry is restored on a subsequent launch.
+GEOM_DIR="$(mktemp -d)"
+trap 'rm -rf "$GEOM_DIR"' EXIT
+mkdir -p "$GEOM_DIR/config/clash-kde" "$GEOM_DIR/out"
+cat > "$GEOM_DIR/config/clash-kde/clash-kde.conf" <<'EOF'
+[window]
+savedWidth=880
+savedHeight=610
+EOF
+run_app --smoke --data-dir "$GEOM_DIR" --screenshot-dir "$GEOM_DIR/out" --exit-after "${SMOKE_TIMEOUT:-60}"
+python3 - "$GEOM_DIR/out/main.png" <<'EOF'
+import struct, sys
+data = open(sys.argv[1], "rb").read(24)
+assert data[:8] == b"\x89PNG\r\n\x1a\n", "not a PNG"
+width, height = struct.unpack(">II", data[16:24])
+assert (width, height) == (880, 610), f"expected restored geometry 880x610, got {width}x{height}"
+print(f"SMOKE: geometry restore verified ({width}x{height})")
+EOF

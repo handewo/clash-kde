@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>Clash KDE</vendor>
+  <vendor_url>https://github.com/handewo/clash-kde</vendor_url>
+  <icon_name>io.github.handewo.clash-kde</icon_name>
+
+  <action id="io.github.handewo.clash-kde.service.install">
+    <description>Install the Clash KDE privileged service for TUN mode</description>
+    <description xml:lang="zh_CN">安装 Clash KDE 系统服务以启用 TUN 模式</description>
+    <message>Authentication is required to install the Clash KDE privileged proxy service</message>
+    <message xml:lang="zh_CN">安装 Clash KDE 代理系统服务需要管理员认证</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/clash-kde/clash-verge-service-install</annotate>
+  </action>
+
+  <action id="io.github.handewo.clash-kde.service.uninstall">
+    <description>Uninstall the Clash KDE privileged service</description>
+    <description xml:lang="zh_CN">卸载 Clash KDE 系统服务</description>
+    <message>Authentication is required to remove the Clash KDE privileged proxy service</message>
+    <message xml:lang="zh_CN">卸载 Clash KDE 代理系统服务需要管理员认证</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/clash-kde/clash-verge-service-uninstall</annotate>
+  </action>
+</policyconfig>

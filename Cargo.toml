@@ -1,0 +1,178 @@
+[workspace]
+members = ["crates/*"]
+resolver = "3"
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.100"
+license = "GPL-3.0-only"
+
+[workspace.dependencies]
+anyhow = "1.0.105"
+chrono = "0.4.45"
+cxx = "1.0.176"
+futures = "0.3.34"
+log = "0.4.35"
+parking_lot = "0.13.0"
+reqwest = { version = "0.13.5", features = ["cookies", "json", "query", "rustls"] }
+# Clash Verge Rev at the revision this project was ported from: every crate of it
+# that has no Tauri dependency is used as it is, and so are the two git
+# dependencies it pins.
+clash-verge-backup-archive = { git = "https://github.com/clash-verge-rev/clash-verge-rev.git", rev = "8e1889fc70d35b142eb3db3be2d2158789c061fa" }
+clash-verge-config-render = { git = "https://github.com/clash-verge-rev/clash-verge-rev.git", rev = "8e1889fc70d35b142eb3db3be2d2158789c061fa" }
+clash-verge-draft = { git = "https://github.com/clash-verge-rev/clash-verge-rev.git", rev = "8e1889fc70d35b142eb3db3be2d2158789c061fa" }
+clash-verge-i18n = { git = "https://github.com/clash-verge-rev/clash-verge-rev.git", rev = "8e1889fc70d35b142eb3db3be2d2158789c061fa" }
+clash-verge-limiter = { git = "https://github.com/clash-verge-rev/clash-verge-rev.git", rev = "8e1889fc70d35b142eb3db3be2d2158789c061fa" }
+clash-verge-logging = { git = "https://github.com/clash-verge-rev/clash-verge-rev.git", rev = "8e1889fc70d35b142eb3db3be2d2158789c061fa" }
+clash-verge-media-unlock = { git = "https://github.com/clash-verge-rev/clash-verge-rev.git", rev = "8e1889fc70d35b142eb3db3be2d2158789c061fa" }
+clash-verge-profile = { git = "https://github.com/clash-verge-rev/clash-verge-rev.git", rev = "8e1889fc70d35b142eb3db3be2d2158789c061fa" }
+clash-verge-profile-script = { git = "https://github.com/clash-verge-rev/clash-verge-rev.git", rev = "8e1889fc70d35b142eb3db3be2d2158789c061fa" }
+clash-verge-proxy-view = { git = "https://github.com/clash-verge-rev/clash-verge-rev.git", rev = "8e1889fc70d35b142eb3db3be2d2158789c061fa" }
+clash-verge-runtime-bundle = { git = "https://github.com/clash-verge-rev/clash-verge-rev.git", rev = "8e1889fc70d35b142eb3db3be2d2158789c061fa" }
+clash-verge-signal = { git = "https://github.com/clash-verge-rev/clash-verge-rev.git", rev = "8e1889fc70d35b142eb3db3be2d2158789c061fa" }
+clash-verge-subscription = { git = "https://github.com/clash-verge-rev/clash-verge-rev.git", rev = "8e1889fc70d35b142eb3db3be2d2158789c061fa" }
+clash-verge-task = { git = "https://github.com/clash-verge-rev/clash-verge-rev.git", rev = "8e1889fc70d35b142eb3db3be2d2158789c061fa" }
+clash_verge_service_ipc = { git = "https://github.com/clash-verge-rev/clash-verge-service-ipc.git", rev = "3e06ff153e9cb19ae20e0a61f861b371d3f7b2aa", version = "2.8.2", default-features = false, features = ["client"] }
+tristr = { git = "https://github.com/Tunglies/tristr", rev = "d849e5cff47a570849c2e1bada0a2b6481cf3378", default-features = false, features = ["serde", "specta"] }
+# Clash Verge Rev's fork: the only system-proxy crate that knows kioslaverc.
+sysproxy = { git = "https://github.com/clash-verge-rev/sysproxy-rs.git", rev = "2c9d0a538052aac6e44ad413156a6e848da262b9", version = "0.7.2" }
+cxx-qt = "=0.10.0"
+cxx-qt-lib = { version = "=0.10.0", features = ["qt_full"] }
+cxx-qt-build = "=0.10.0"
+thiserror = "2.0.21"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.157"
+serde_yaml_ng = "0.10.0"
+sha2 = "0.11.2"
+socket2 = "0.6.5"
+tokio = { version = "1.54.1", features = [
+  "fs",
+  "io-util",
+  "macros",
+  "net",
+  "process",
+  "rt-multi-thread",
+  "sync",
+  "time",
+] }
+tracing = "0.1.44"
+zip = "9.9.0"
+zbus = { version = "5.19.0", default-features = false, features = ["tokio"] }
+
+# Inherited by the ported backend crates only (see the note on the UI crate below).
+[workspace.lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(loom)'] }
+unreachable_pub = "deny"
+
+[workspace.lints.clippy]
+async_yields_async = "deny"
+await_holding_lock = "deny"
+branches_sharing_code = "deny"
+clone_on_ref_ptr = "warn"
+cloned_instead_of_copied = "deny"
+cognitive_complexity = "deny"
+collection_is_never_read = "deny"
+copy_iterator = "deny"
+correctness = { level = "deny", priority = -1 }
+dbg_macro = "warn"
+equatable_if_let = "deny"
+expl_impl_clone_on_copy = "deny"
+future_not_send = "deny"
+iter_on_empty_collections = "deny"
+iter_on_single_items = "deny"
+iter_with_drain = "deny"
+large_const_arrays = "warn"
+large_futures = "deny"
+large_stack_arrays = "warn"
+large_types_passed_by_value = "deny"
+map_unwrap_or = "deny"
+missing_const_for_fn = "deny"
+mutex_atomic = "deny"
+mutex_integer = "deny"
+needless_collect = "deny"
+needless_continue = "deny"
+needless_pass_by_ref_mut = "deny"
+needless_raw_string_hashes = "deny"
+option_as_ref_cloned = "deny"
+or_fun_call = "deny"
+panic = "deny"
+pathbuf_init_then_push = "deny"
+rc_clone_in_vec_init = "warn"
+rc_mutex = "deny"
+redundant_clone = "deny"
+redundant_else = "deny"
+significant_drop_in_scrutinee = "deny"
+significant_drop_tightening = "deny"
+string_lit_as_bytes = "deny"
+suspicious = { level = "deny", priority = -1 }
+suspicious_operation_groupings = "deny"
+todo = "warn"
+trait_duplication_in_bounds = "deny"
+tuple_array_conversions = "deny"
+unimplemented = "deny"
+unnecessary_self_imports = "deny"
+unnecessary_wraps = "deny"
+unused_async = "deny"
+unused_trait_names = "deny"
+use_self = "deny"
+useless_let_if_seq = "deny"
+wildcard_imports = "deny"
+
+[package]
+name = "clash-kde"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "KDE-native proxy client with the features of Clash Verge Rev"
+publish = false
+build = "build.rs"
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "clash-kde"
+path = "src/main.rs"
+
+[[bin]]
+name = "clash-kde-ctl"
+path = "src/bin/clash-kde-ctl.rs"
+
+[dependencies]
+anyhow.workspace = true
+clash-core = { path = "crates/clash-core" }
+cxx.workspace = true
+cxx-qt.workspace = true
+cxx-qt-lib.workspace = true
+kde-platform = { path = "crates/kde-platform" }
+mihomo-client = { path = "crates/mihomo-client" }
+serde_json.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+zbus.workspace = true
+
+[dev-dependencies]
+mihomo-client = { path = "crates/mihomo-client" }
+reqwest.workspace = true
+sysproxy = { workspace = true, features = ["guard"] }
+futures-util = "0.3"
+libc = "0.2.191"
+serde_json = "1.0.157"
+tokio = { workspace = true, features = ["io-util", "macros", "process"] }
+zbus.workspace = true
+
+[build-dependencies]
+cxx-qt-build.workspace = true
+
+# The UI crate is exempt from the workspace lints: `unreachable_pub` and
+# `wildcard_imports` fight the cxx_qt macros and the generated module layout.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(loom)'] }
+
+[lints.clippy]
+correctness = { level = "deny", priority = -1 }
+dbg_macro = "warn"
+panic = "deny"
+todo = "warn"
+unimplemented = "deny"

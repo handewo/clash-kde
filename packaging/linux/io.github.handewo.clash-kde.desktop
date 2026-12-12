@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Clash KDE
+GenericName=Proxy Client
+GenericName[zh_CN]=代理客户端
+Comment=Native KDE Plasma proxy client powered by Mihomo
+Comment[zh_CN]=基于 Mihomo 的原生 KDE Plasma 代理客户端
+Exec=/usr/bin/clash-kde %u
+Icon=io.github.handewo.clash-kde
+Terminal=false
+Categories=Network;Qt;KDE;
+Keywords=proxy;clash;mihomo;vpn;tun;
+MimeType=x-scheme-handler/clash;x-scheme-handler/clash-verge;
+StartupNotify=true
+StartupWMClass=io.github.handewo.clash-kde

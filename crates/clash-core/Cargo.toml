@@ -1,0 +1,77 @@
+[package]
+name = "clash-core"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "The proxy backend, ported from Clash Verge Rev without its Tauri dependency"
+publish = false
+
+[dependencies]
+mihomo-client = { path = "../mihomo-client" }
+
+clash-verge-backup-archive.workspace = true
+clash-verge-config-render.workspace = true
+clash-verge-draft.workspace = true
+clash-verge-i18n.workspace = true
+clash-verge-limiter.workspace = true
+clash-verge-logging.workspace = true
+clash-verge-media-unlock.workspace = true
+clash-verge-profile.workspace = true
+clash-verge-profile-script.workspace = true
+clash-verge-proxy-view.workspace = true
+clash-verge-runtime-bundle.workspace = true
+clash-verge-signal.workspace = true
+clash-verge-subscription.workspace = true
+clash-verge-task.workspace = true
+clash_verge_service_ipc.workspace = true
+
+anyhow.workspace = true
+aes-gcm = "0.11.1"
+arc-swap = "1.9.5"
+async-trait = "0.1.92"
+backon = { version = "1.7.0", features = ["tokio-sleep"] }
+base64 = "0.23.1"
+bytes = "1.12.2"
+chrono.workspace = true
+dirs = "7.0.0"
+flate2 = "1.1.11"
+futures.workspace = true
+gethostname = "1.1.0"
+getrandom = "0.4.4"
+image = { version = "0.25.10", default-features = false, features = ["ico", "png"] }
+http = "1.3.0"
+http-body-util = "0.1.5"
+libc = "0.2.191"
+log.workspace = true
+nanoid = { version = "0.5", features = [] }
+network-interface = { version = "2.0.5", features = ["serde"] }
+open = "5.4.5"
+parking_lot.workspace = true
+percent-encoding = "2.3.2"
+reqwest.workspace = true
+reqwest_dav = "0.4.0"
+rustls = { version = "0.23.48", features = ["aws_lc_rs"] }
+serde.workspace = true
+serde_json.workspace = true
+serde_yaml_ng.workspace = true
+sha2.workspace = true
+socket2.workspace = true
+sysproxy = { workspace = true, features = ["guard"] }
+sysinfo = "0.40.5"
+tokio-rustls = "0.26.6"
+tokio-util = { version = "0.7.20", features = ["time"] }
+tokio.workspace = true
+tracing.workspace = true
+tristr.workspace = true
+url = "2.5.9"
+warp = { version = "0.4.4", features = ["server"] }
+webpki-roots = "1.0.12"
+zip.workspace = true
+
+[dev-dependencies]
+tempfile = "3.23.0"
+tokio = { workspace = true, features = ["test-util"] }
+
+[lints]
+workspace = true

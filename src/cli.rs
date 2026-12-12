@@ -1,0 +1,281 @@
+// SPDX-FileCopyrightText: 2026 clash-kde contributors
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Command line options. Parsed before Qt starts, so Qt never sees them.
+
+use kde_platform::notifier::Notice;
+use std::ffi::OsString;
+use std::path::PathBuf;
+use std::time::Duration;
+
+/// Everything the process can be asked to do.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Command {
+    /// Show the window and run until the user quits.
+    Run(RunOptions),
+    /// Headless self-test; see [`SmokeOptions`].
+    Smoke(SmokeOptions),
+    /// Show one desktop notification and exit. There to check the notification
+    /// path on a real session.
+    Notify(Notice),
+    /// Print the usage and exit successfully.
+    Help,
+}
+
+/// Options for an ordinary run.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct RunOptions {
+    /// Isolate data and config under this directory instead of the user's XDG
+    /// directories.
+    pub data_dir: Option<PathBuf>,
+    /// Start the UI and backend without launching the `verge-mihomo` sidecar.
+    pub no_core: bool,
+    /// Run an in-process unix-socket mock of the mihomo API instead of spawning
+    /// `verge-mihomo`.
+    pub mock_mihomo: bool,
+    /// Optional `clash://` or `clash-verge://` subscription deep link passed as
+    /// a positional argument by the desktop environment.
+    pub deep_link: Option<String>,
+}
+
+/// Options of the headless self-test (`--smoke`).
+///
+/// A smoke run starts no core, writes no system proxy and no autostart entry. It
+/// loads the real UI, lets it check itself, saves screenshots and exits.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SmokeOptions {
+    /// Where the screenshots and `report.json` are written.
+    pub output_dir: PathBuf,
+    /// Optional explicit data directory (otherwise a fresh temporary directory).
+    pub data_dir: Option<PathBuf>,
+    /// The run fails if the UI has not finished checking itself by then.
+    pub timeout: Duration,
+}
+
+const USAGE: &str = "\
+Usage: clash-kde [OPTION]...
+
+  --data-dir DIR              store data and config under DIR (isolated run)
+  --no-core                   do not launch the proxy core sidecar
+  --mock-mihomo               use an in-process mock mihomo API instead of the core
+  --smoke                     run the headless self-test and exit
+  --screenshot-dir DIR        where a smoke run writes its files
+  --exit-after SECONDS        fail a smoke run that has not finished by then
+  --notify SUMMARY BODY       show one desktop notification and exit
+  -h, --help                  show this help
+
+Without options the application window opens.";
+
+/// The usage text.
+pub fn usage() -> &'static str {
+    USAGE
+}
+
+/// Parses the arguments after the program name.
+pub fn parse<I: IntoIterator<Item = OsString>>(args: I) -> Result<Command, String> {
+    let mut smoke = false;
+    let mut no_core = false;
+    let mut mock_mihomo = false;
+    let mut data_dir = None;
+    let mut deep_link = None;
+    let mut notify = None;
+    let mut screenshot_dir = None;
+    let mut timeout = Duration::from_secs(30);
+
+    let mut args = args.into_iter();
+    while let Some(argument) = args.next() {
+        let Some(argument) = argument.to_str() else {
+            return Err("arguments must be valid UTF-8".to_owned());
+        };
+        match argument {
+            "-h" | "--help" => return Ok(Command::Help),
+            "--smoke" => smoke = true,
+            "--no-core" => no_core = true,
+            "--mock-mihomo" => mock_mihomo = true,
+            "--data-dir" => {
+                data_dir = Some(PathBuf::from(next(&mut args, argument)?));
+            }
+            "--screenshot-dir" => {
+                screenshot_dir = Some(PathBuf::from(next(&mut args, argument)?));
+            }
+            "--exit-after" => {
+                let value = next(&mut args, argument)?;
+                timeout = Duration::from_secs_f64(seconds(&value, argument)?);
+            }
+            "--notify" => {
+                let summary = next(&mut args, argument)?;
+                let body = next(&mut args, argument)?;
+                notify = Some(Notice { summary, body });
+            }
+            other if other.starts_with("clash://") || other.starts_with("clash-verge://") => {
+                deep_link = Some(other.to_owned());
+            }
+            other => return Err(format!("unknown argument {other:?}")),
+        }
+    }
+
+    if let Some(notice) = notify {
+        if smoke {
+            return Err("--notify and --smoke cannot be combined".to_owned());
+        }
+        if screenshot_dir.is_some() {
+            return Err("--screenshot-dir is only used with --smoke".to_owned());
+        }
+        return Ok(Command::Notify(notice));
+    }
+    if smoke {
+        let output_dir = screenshot_dir.ok_or("--smoke needs --screenshot-dir DIR")?;
+        return Ok(Command::Smoke(SmokeOptions {
+            output_dir,
+            data_dir,
+            timeout,
+        }));
+    }
+    match screenshot_dir {
+        Some(_) => Err("--screenshot-dir is only used with --smoke".to_owned()),
+        None => Ok(Command::Run(RunOptions {
+            data_dir,
+            no_core,
+            mock_mihomo,
+            deep_link,
+        })),
+    }
+}
+
+fn seconds(value: &str, flag: &str) -> Result<f64, String> {
+    let seconds: f64 = value
+        .parse()
+        .map_err(|_| format!("{flag} expects a number of seconds, got {value:?}"))?;
+    if !seconds.is_finite() || seconds <= 0.0 {
+        return Err(format!("{flag} expects a positive number of seconds"));
+    }
+    Ok(seconds)
+}
+
+fn next<I: Iterator<Item = OsString>>(args: &mut I, flag: &str) -> Result<String, String> {
+    args.next()
+        .and_then(|value| value.into_string().ok())
+        .ok_or_else(|| format!("{flag} needs a value"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Command, RunOptions, SmokeOptions, parse};
+    use kde_platform::notifier::Notice;
+    use std::ffi::OsString;
+    use std::path::Path;
+    use std::time::Duration;
+
+    fn parse_arguments(arguments: &[&str]) -> Result<Command, String> {
+        parse(arguments.iter().map(OsString::from))
+    }
+
+    #[test]
+    fn no_arguments_means_a_normal_run() {
+        assert_eq!(parse_arguments(&[]), Ok(Command::Run(RunOptions::default())));
+    }
+
+    #[test]
+    fn normal_run_accepts_data_dir_and_no_core() {
+        assert_eq!(
+            parse_arguments(&[
+                "--data-dir",
+                "/tmp/iso",
+                "--no-core",
+                "--mock-mihomo",
+                "clash://install-config?url=https://example.com/sub"
+            ]),
+            Ok(Command::Run(RunOptions {
+                data_dir: Some(Path::new("/tmp/iso").to_path_buf()),
+                no_core: true,
+                mock_mihomo: true,
+                deep_link: Some("clash://install-config?url=https://example.com/sub".to_owned()),
+            }))
+        );
+    }
+
+    #[test]
+    fn a_smoke_run_needs_an_output_directory() {
+        assert_eq!(
+            parse_arguments(&["--smoke"]),
+            Err("--smoke needs --screenshot-dir DIR".to_owned())
+        );
+    }
+
+    /// The options of the smoke run that `arguments` describe.
+    fn smoke_options(arguments: &[&str]) -> SmokeOptions {
+        match parse_arguments(arguments) {
+            Ok(Command::Smoke(options)) => Some(options),
+            _ => None,
+        }
+        .expect("the arguments describe a smoke run")
+    }
+
+    /// The notification that `arguments` describe.
+    fn notification(arguments: &[&str]) -> Notice {
+        match parse_arguments(arguments) {
+            Ok(Command::Notify(notice)) => Some(notice),
+            _ => None,
+        }
+        .expect("the arguments describe a notification")
+    }
+
+    #[test]
+    fn a_smoke_run_takes_its_options() {
+        let options = smoke_options(&[
+            "--smoke",
+            "--screenshot-dir",
+            "/tmp/out",
+            "--data-dir",
+            "/tmp/data",
+            "--exit-after",
+            "2.5",
+        ]);
+        assert_eq!(options.output_dir, Path::new("/tmp/out"));
+        assert_eq!(options.data_dir.as_deref(), Some(Path::new("/tmp/data")));
+        assert_eq!(options.timeout, Duration::from_millis(2500));
+    }
+
+    #[test]
+    fn an_exit_time_has_to_be_positive() {
+        assert_eq!(
+            parse_arguments(&["--exit-after", "0"]),
+            Err("--exit-after expects a positive number of seconds".to_owned())
+        );
+    }
+
+    #[test]
+    fn notify_takes_a_summary_and_a_body() {
+        let notice = notification(&["--notify", "Title", "Text"]);
+        assert_eq!(notice.summary, "Title");
+        assert_eq!(notice.body, "Text");
+    }
+
+    #[test]
+    fn notify_takes_exactly_two_values() {
+        assert_eq!(
+            parse_arguments(&["--notify", "Title"]),
+            Err("--notify needs a value".to_owned())
+        );
+    }
+
+    #[test]
+    fn modes_do_not_mix() {
+        assert_eq!(
+            parse_arguments(&["--notify", "a", "b", "--smoke"]),
+            Err("--notify and --smoke cannot be combined".to_owned())
+        );
+        assert_eq!(
+            parse_arguments(&["--screenshot-dir", "/tmp"]),
+            Err("--screenshot-dir is only used with --smoke".to_owned())
+        );
+    }
+
+    #[test]
+    fn an_unknown_argument_is_an_error() {
+        assert_eq!(
+            parse_arguments(&["--bogus"]),
+            Err("unknown argument \"--bogus\"".to_owned())
+        );
+    }
+}

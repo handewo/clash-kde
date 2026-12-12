@@ -1,0 +1,21 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "clash-kde contributors"
+            }
+        ],
+        "Category": "System Information",
+        "Description": "Monitor proxy speeds, switch nodes, and toggle System Proxy or TUN mode for Clash KDE",
+        "Description[zh_CN]": "监控 Clash KDE 实时网速、切换节点以及开关系统代理与 TUN 模式",
+        "Icon": "io.github.handewo.clash-kde",
+        "Id": "io.github.handewo.clash_kde.applet",
+        "License": "GPL-3.0-only",
+        "Name": "Clash KDE",
+        "Name[zh_CN]": "Clash KDE 代理",
+        "Version": "0.1.0",
+        "Website": "https://github.com/handewo/clash-kde"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

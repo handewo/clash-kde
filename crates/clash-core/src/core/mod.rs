@@ -1,0 +1,20 @@
+pub mod auto_backup;
+pub mod autostart;
+pub mod backup;
+pub mod hotkey;
+pub mod listener;
+pub mod logger;
+pub mod manager;
+pub mod notify;
+pub(crate) mod owner_identity;
+pub mod proxy_control;
+pub mod runstate;
+pub mod service;
+pub mod sysopt;
+pub mod timer;
+pub mod tray;
+pub mod validate;
+pub mod validation_notice;
+
+pub use self::{manager::CoreManager, timer::Timer};
+pub use notify::{handle, notification};
