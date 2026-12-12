@@ -558,6 +558,7 @@ Kirigami.ScrollablePage {
             QQC2.ComboBox {
                 id: typeCombo
                 Kirigami.FormData.label: I18n.t("kde.profiles.fieldType")
+                Layout.fillWidth: true
                 enabled: !profileFormDialog.editing
                 model: [I18n.t("kde.profiles.local"), I18n.t("kde.profiles.remote")]
             }
@@ -596,6 +597,7 @@ Kirigami.ScrollablePage {
                 id: intervalSpin
                 visible: typeCombo.currentIndex === 1
                 Kirigami.FormData.label: I18n.t("kde.profiles.fieldInterval")
+                Layout.fillWidth: true
                 from: 0
                 to: 100800
                 stepSize: 60
