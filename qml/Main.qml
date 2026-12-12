@@ -38,8 +38,11 @@ Kirigami.ApplicationWindow {
 
     property string currentPageId: "proxies"
     property bool _appliedStartPage: false
+    property int sidebarWidth: 220
+    readonly property int minSidebarWidth: 160
+    readonly property int maxSidebarWidth: 360
 
-    // Persist window geometry with minimum-size sanity bounds.
+    // Persist window geometry and sidebar width with minimum-size sanity bounds.
     Settings {
         id: windowSettings
         category: "window"
@@ -47,7 +50,7 @@ Kirigami.ApplicationWindow {
         property int savedY: -1
         property int savedWidth: root.defaultWidth
         property int savedHeight: root.defaultHeight
-        property bool drawerCollapsed: false
+        property int savedSidebarWidth: 220
     }
 
     function _restoreGeometry() {
@@ -59,7 +62,7 @@ Kirigami.ApplicationWindow {
             x = windowSettings.savedX;
             y = windowSettings.savedY;
         }
-        navDrawer.collapsed = Boolean(windowSettings.drawerCollapsed);
+        sidebarWidth = Math.max(minSidebarWidth, Math.min(maxSidebarWidth, Number(windowSettings.savedSidebarWidth || 220)));
     }
 
     function _saveGeometry() {
@@ -71,7 +74,7 @@ Kirigami.ApplicationWindow {
             windowSettings.savedX = Math.round(x);
             windowSettings.savedY = Math.round(y);
         }
-        windowSettings.drawerCollapsed = navDrawer.collapsed;
+        windowSettings.savedSidebarWidth = Math.round(sidebarWidth);
     }
 
     onWidthChanged: if (visible) _saveGeometry()
@@ -179,16 +182,14 @@ Kirigami.ApplicationWindow {
     globalDrawer: Kirigami.GlobalDrawer {
         id: navDrawer
         modal: false
-        collapsible: true
-        collapsed: false
-        width: 220
-        showContentWhenCollapsed: false
+        collapsible: false
+        width: root.sidebarWidth
         handleVisible: false
 
         actions: [
             Kirigami.Action {
                 text: I18n.t("kde.nav.proxies")
-                icon.name: "preferences-system-network-proxy"
+                icon.name: "globe-symbolic"
                 checked: root.currentPageId === "proxies"
                 onTriggered: root.switchPage("proxies")
             },
@@ -206,7 +207,7 @@ Kirigami.ApplicationWindow {
             },
             Kirigami.Action {
                 text: I18n.t("kde.nav.rules")
-                icon.name: "view-filter"
+                icon.name: "vcs-branch"
                 checked: root.currentPageId === "rules"
                 onTriggered: root.switchPage("rules")
             },
@@ -218,7 +219,7 @@ Kirigami.ApplicationWindow {
             },
             Kirigami.Action {
                 text: I18n.t("kde.nav.unlock")
-                icon.name: "video-television"
+                icon.name: "speedometer-symbolic"
                 checked: root.currentPageId === "unlock"
                 onTriggered: root.switchPage("unlock")
             },
@@ -230,8 +231,47 @@ Kirigami.ApplicationWindow {
             }
         ]
 
-        footer: TrafficFooter {
-            collapsed: navDrawer.collapsed
+        footer: TrafficFooter {}
+    }
+
+    // Drag handle along the sidebar's right border to resize the sidebar width.
+    MouseArea {
+        id: sidebarResizeHandle
+        parent: root.contentItem
+        x: -3
+        width: 6
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        z: 150
+        hoverEnabled: true
+        cursorShape: Qt.SplitHCursor
+
+        property real pressOriginX: 0
+        property int pressWidth: 220
+
+        onPressed: function (mouse) {
+            pressOriginX = mapToItem(root.overlay, mouse.x, 0).x;
+            pressWidth = root.sidebarWidth;
+        }
+
+        onPositionChanged: function (mouse) {
+            if (!pressed)
+                return;
+            const currentX = mapToItem(root.overlay, mouse.x, 0).x;
+            const next = Math.round(pressWidth + (currentX - pressOriginX));
+            root.sidebarWidth = Math.max(root.minSidebarWidth, Math.min(root.maxSidebarWidth, next));
+        }
+
+        onReleased: root._saveGeometry()
+
+        Rectangle {
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            width: 2
+            visible: sidebarResizeHandle.containsMouse || sidebarResizeHandle.pressed
+            color: Kirigami.Theme.highlightColor
+            opacity: sidebarResizeHandle.pressed ? 0.9 : 0.45
         }
     }
 

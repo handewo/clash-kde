@@ -71,7 +71,7 @@ FormCard.FormCardPage {
         FormCard.FormButtonDelegate {
             text: I18n.t("kde.settings.sysProxyConfig")
             description: I18n.t("kde.settings.sysProxyConfigDesc")
-            icon.name: "preferences-system-network-proxy"
+            icon.name: "globe-symbolic"
             onClicked: sysProxyDialog.loadAndOpen()
         }
 

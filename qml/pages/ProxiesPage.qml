@@ -268,7 +268,7 @@ Kirigami.ScrollablePage {
             Layout.fillWidth: true
             Layout.topMargin: Kirigami.Units.gridUnit * 4
             visible: !RunState.coreRunning || ClashStore.mode === "direct" || page.activeGroups.length === 0
-            icon.name: ClashStore.mode === "direct" ? "network-wired" : "preferences-system-network-proxy"
+            icon.name: ClashStore.mode === "direct" ? "network-wired" : "globe-symbolic"
             text: !RunState.coreRunning
                 ? I18n.t("kde.proxies.coreStopped")
                 : (ClashStore.mode === "direct"

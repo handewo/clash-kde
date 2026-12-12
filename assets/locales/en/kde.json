@@ -11,7 +11,7 @@
     "connections": "Connections",
     "rules": "Rules",
     "logs": "Logs",
-    "unlock": "Unlock",
+    "unlock": "Test",
     "settings": "Settings"
   },
   "toolbar": {
@@ -28,6 +28,8 @@
   "traffic": {
     "title": "Traffic",
     "coreStopped": "Core stopped",
+    "download": "Download",
+    "upload": "Upload",
     "uploadRate": "Upload rate",
     "downloadRate": "Download rate",
     "totalUploaded": "Total uploaded",

@@ -13,33 +13,18 @@ import org.kde.quickcharts as Charts
 import io.github.handewo.clash_kde
 
 /**
- * Sidebar footer showing live upload/download speeds, memory usage, and a
- * mini sparkline. Clicking opens a detailed traffic popover with 1/5/10 min
- * history, session totals, and active connection count.
+ * Plasma System Monitor–style sidebar footer showing the active profile name
+ * and live Download / Upload speeds. Clicking opens the detailed traffic
+ * popover (1/5/10m history, session totals, connections, and memory).
  */
 Item {
     id: footer
 
-    property bool collapsed: false
-
-    implicitHeight: collapsed ? collapsedButton.implicitHeight : expandedCard.implicitHeight
-    implicitWidth: collapsed ? collapsedButton.implicitWidth : expandedCard.implicitWidth
-
-    QQC2.ToolButton {
-        id: collapsedButton
-        visible: footer.collapsed
-        anchors.horizontalCenter: parent.horizontalCenter
-        icon.name: "network-receive-symbolic"
-        QQC2.ToolTip.visible: hovered
-        QQC2.ToolTip.text: "↑ " + Traffic.formatRate(Traffic.up)
-            + " · ↓ " + Traffic.formatRate(Traffic.down)
-            + " · " + Traffic.formatBytes(Traffic.memory)
-        onClicked: trafficPopover.open()
-    }
+    implicitHeight: summaryCard.implicitHeight
+    implicitWidth: summaryCard.implicitWidth
 
     QQC2.ItemDelegate {
-        id: expandedCard
-        visible: !footer.collapsed
+        id: summaryCard
         anchors.left: parent.left
         anchors.right: parent.right
         leftPadding: Kirigami.Units.smallSpacing
@@ -56,6 +41,7 @@ Item {
                 Layout.fillWidth: true
             }
 
+            // Active profile name + core status indicator
             RowLayout {
                 Layout.fillWidth: true
                 spacing: Kirigami.Units.smallSpacing
@@ -64,70 +50,63 @@ Item {
                     Layout.preferredWidth: 8
                     Layout.preferredHeight: 8
                     radius: 4
-                    color: RunState.coreRunning ? Kirigami.Theme.positiveTextColor : Kirigami.Theme.disabledTextColor
+                    color: RunState.coreRunning
+                        ? Kirigami.Theme.positiveTextColor
+                        : Kirigami.Theme.disabledTextColor
                 }
 
                 QQC2.Label {
                     Layout.fillWidth: true
-                    font.pointSize: Kirigami.Theme.smallFont.pointSize
-                    color: Kirigami.Theme.disabledTextColor
+                    font.bold: true
                     elide: Text.ElideRight
-                    text: RunState.coreRunning
-                        ? (RunState.mode + " · " + Traffic.formatBytes(Traffic.memory))
-                        : I18n.t("kde.traffic.coreStopped")
-                }
-
-                QQC2.Label {
-                    font.pointSize: Kirigami.Theme.smallFont.pointSize
-                    color: Kirigami.Theme.disabledTextColor
-                    text: RunState.coreRunning ? String(Traffic.activeConnections) : ""
+                    text: ProfilesStore.currentProfile
+                        ? (ProfilesStore.currentProfile.name || ProfilesStore.currentProfile.uid || I18n.t("kde.toolbar.unnamedProfile"))
+                        : I18n.t("kde.toolbar.noProfile")
                 }
             }
 
+            // Download row
             RowLayout {
                 Layout.fillWidth: true
                 spacing: Kirigami.Units.smallSpacing
 
                 QQC2.Label {
-                    Layout.fillWidth: true
                     font.pointSize: Kirigami.Theme.smallFont.pointSize
-                    color: Kirigami.Theme.positiveTextColor
-                    text: "↑ " + Traffic.formatRate(Traffic.up)
-                    elide: Text.ElideRight
+                    color: Kirigami.Theme.disabledTextColor
+                    text: I18n.t("kde.traffic.download")
+                }
+
+                Item {
+                    Layout.fillWidth: true
                 }
 
                 QQC2.Label {
-                    Layout.fillWidth: true
-                    horizontalAlignment: Text.AlignRight
                     font.pointSize: Kirigami.Theme.smallFont.pointSize
-                    color: Kirigami.Theme.highlightColor
-                    text: "↓ " + Traffic.formatRate(Traffic.down)
-                    elide: Text.ElideRight
+                    font.family: "monospace"
+                    text: Traffic.formatRate(Traffic.down)
                 }
             }
 
-            Charts.LineChart {
+            // Upload row
+            RowLayout {
                 Layout.fillWidth: true
-                Layout.preferredHeight: 34
-                interpolate: true
-                lineWidth: 1.5
-                fillOpacity: 0.16
-                yRange {
-                    automatic: true
-                    from: 0
-                    minimum: 1024
+                spacing: Kirigami.Units.smallSpacing
+
+                QQC2.Label {
+                    font.pointSize: Kirigami.Theme.smallFont.pointSize
+                    color: Kirigami.Theme.disabledTextColor
+                    text: I18n.t("kde.traffic.upload")
                 }
-                colorSource: Charts.ArraySource {
-                    array: [Kirigami.Theme.highlightColor, Kirigami.Theme.positiveTextColor]
+
+                Item {
+                    Layout.fillWidth: true
                 }
-                valueSources: [
-                    Charts.ArraySource {
-                        array: Traffic.sparklineDown
-                    },
-                    Charts.ArraySource {
-                        array: Traffic.sparklineUp
-                    }
-                ]
+
+                QQC2.Label {
+                    font.pointSize: Kirigami.Theme.smallFont.pointSize
+                    font.family: "monospace"
+                    text: Traffic.formatRate(Traffic.up)
+                }
             }
         }
     }
