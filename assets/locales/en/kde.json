@@ -146,6 +146,10 @@
     "oldestFirst": "Oldest First",
     "clear": "Clear",
     "openFolder": "Logs Folder",
+    "colTime": "Date",
+    "colLevel": "Level",
+    "colMessage": "Message",
+    "copyLine": "Copy Line",
     "noLogs": "No log entries",
     "noLogsHint": "Live core logs stream here while the proxy core is running."
   },

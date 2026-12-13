@@ -146,6 +146,10 @@
     "oldestFirst": "最早在前",
     "clear": "清空",
     "openFolder": "打开日志目录",
+    "colTime": "时间",
+    "colLevel": "级别",
+    "colMessage": "消息",
+    "copyLine": "复制该行",
     "noLogs": "暂无日志",
     "noLogsHint": "代理核心运行时，实时日志会显示在此处。"
   },

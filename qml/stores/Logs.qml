@@ -52,8 +52,8 @@ QtObject {
                 if (typeof f === "object") {
                     added.push({
                         "seq": store._seq++,
-                        "time": Qt.formatTime(new Date(), "hh:mm:ss"),
-                        "level": String(f.type || "info").toLowerCase(),
+                        "time": Qt.formatDateTime(new Date(), "yyyy-MM-dd hh:mm:ss"),
+                        "level": store._normalizeLevel(String(f.type || "info")),
                         "payload": String(f.payload || "")
                     });
                 } else {
@@ -99,31 +99,46 @@ QtObject {
         paused = !paused;
     }
 
+    function _normalizeLevel(raw: string): string {
+        const lower = raw.trim().toLowerCase();
+        if (lower === "warn")
+            return "warning";
+        return lower;
+    }
+
+    /**
+     * Normalizes RFC3339 / ISO timestamps (e.g. `2026-12-13T09:06:11.118144654-05:00`)
+     * into a compact fixed-width `yyyy-MM-dd hh:mm:ss` display string.
+     */
+    function _formatTimestamp(raw: string): string {
+        const m = /(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}:\d{2})/.exec(raw);
+        if (m)
+            return m[1] + " " + m[2];
+        return raw.trim();
+    }
+
     function _parseLine(raw: string): var {
         const m1 = /time="(.+?)"\s+level=(\S+)\s+msg="(.*)"/.exec(raw);
         if (m1) {
             return {
                 "seq": _seq++,
-                "time": m1[1],
-                "level": m1[2].toLowerCase(),
+                "time": _formatTimestamp(m1[1]),
+                "level": _normalizeLevel(m1[2]),
                 "payload": m1[3]
             };
         }
-        const m2 = /^(\S+)\s+(debug|info|warn|warning|error)\s+(.*)$/i.exec(raw);
+        const m2 = /^\[?(\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}[^\s\]]*)\]?\s+(debug|info|warn|warning|error)\s+(.*)$/i.exec(raw);
         if (m2) {
-            let lvl = m2[2].toLowerCase();
-            if (lvl === "warn")
-                lvl = "warning";
             return {
                 "seq": _seq++,
-                "time": m2[1],
-                "level": lvl,
+                "time": _formatTimestamp(m2[1]),
+                "level": _normalizeLevel(m2[2]),
                 "payload": m2[3]
             };
         }
         return {
             "seq": _seq++,
-            "time": Qt.formatTime(new Date(), "hh:mm:ss"),
+            "time": Qt.formatDateTime(new Date(), "yyyy-MM-dd hh:mm:ss"),
             "level": "info",
             "payload": raw
         };

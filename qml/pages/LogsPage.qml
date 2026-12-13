@@ -3,6 +3,7 @@
 
 pragma ComponentBehavior: Bound
 
+import QtCore
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -12,8 +13,9 @@ import org.kde.kirigami as Kirigami
 import io.github.handewo.clash_kde
 
 /**
- * Logs page: live `/logs` stream + `get_clash_logs` backfill, level filter,
- * search, pause/resume, order toggle, clear, and open logs directory.
+ * KSystemLog-style Logs page: sticky resizable table columns (Date, Level,
+ * Message), level filter, search, pause/resume, sort toggle, row selection,
+ * right-click copy, clear, and open logs directory.
  */
 Kirigami.Page {
     id: page
@@ -24,9 +26,44 @@ Kirigami.Page {
     property string levelFilter: "all" // "all" | "debug" | "info" | "warning" | "error"
     property string searchText: ""
     property bool newestFirst: true
+    property int selectedSeq: -1
+
+    property int dateColWidth: 168
+    property int levelColWidth: 96
+    readonly property int minDateColWidth: 110
+    readonly property int maxDateColWidth: 280
+    readonly property int minLevelColWidth: 74
+    readonly property int maxLevelColWidth: 160
+
+    Settings {
+        id: logColSettings
+        category: "logsColumns"
+        property int savedDateWidth: 168
+        property int savedLevelWidth: 96
+    }
 
     Component.onCompleted: {
+        dateColWidth = Math.max(minDateColWidth, Math.min(maxDateColWidth, Number(logColSettings.savedDateWidth || 168)));
+        levelColWidth = Math.max(minLevelColWidth, Math.min(maxLevelColWidth, Number(logColSettings.savedLevelWidth || 96)));
         Logs.start(levelFilter === "all" ? "debug" : levelFilter);
+    }
+
+    function _saveColumnWidths() {
+        logColSettings.savedDateWidth = Math.round(dateColWidth);
+        logColSettings.savedLevelWidth = Math.round(levelColWidth);
+    }
+
+    function copyEntry(entry: var) {
+        if (!entry)
+            return;
+        clipboardHelper.text = entry.time + "\t" + String(entry.level || "").toUpperCase() + "\t" + entry.payload;
+        clipboardHelper.selectAll();
+        clipboardHelper.copy();
+    }
+
+    TextEdit {
+        id: clipboardHelper
+        visible: false
     }
 
     readonly property Connections _runStateWatch: Connections {
@@ -68,7 +105,33 @@ Kirigami.Page {
         case "debug":
             return Kirigami.Theme.disabledTextColor;
         default:
-            return Kirigami.Theme.highlightColor;
+            return Kirigami.Theme.textColor;
+        }
+    }
+
+    function levelIcon(level: string): string {
+        switch (level) {
+        case "error":
+            return "dialog-error";
+        case "warning":
+            return "dialog-warning";
+        case "debug":
+            return "tools-report-bug-symbolic";
+        default:
+            return "dialog-information";
+        }
+    }
+
+    function levelLabel(level: string): string {
+        switch (level) {
+        case "error":
+            return I18n.t("kde.logs.levelError");
+        case "warning":
+            return I18n.t("kde.logs.levelWarning");
+        case "debug":
+            return I18n.t("kde.logs.levelDebug");
+        default:
+            return I18n.t("kde.logs.levelInfo");
         }
     }
 
@@ -138,8 +201,185 @@ Kirigami.Page {
         }
     }
 
+    // ---- KSystemLog-style column header bar ----
+    Rectangle {
+        id: tableHeader
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        height: 30
+        z: 5
+        color: Kirigami.Theme.alternateBackgroundColor
+
+        // Date column header (click to flip newest/oldest)
+        Item {
+            id: dateHeaderCell
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            x: 0
+            width: page.dateColWidth
+            clip: true
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: Kirigami.Units.largeSpacing
+                anchors.rightMargin: Kirigami.Units.smallSpacing
+                spacing: 4
+
+                QQC2.Label {
+                    Layout.fillWidth: true
+                    font.bold: true
+                    font.pointSize: Kirigami.Theme.smallFont.pointSize
+                    elide: Text.ElideRight
+                    text: I18n.t("kde.logs.colTime")
+                }
+
+                Kirigami.Icon {
+                    Layout.preferredWidth: 12
+                    Layout.preferredHeight: 12
+                    source: page.newestFirst ? "arrow-down" : "arrow-up"
+                }
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: page.newestFirst = !page.newestFirst
+            }
+        }
+
+        // Level column header
+        Item {
+            id: levelHeaderCell
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            x: page.dateColWidth
+            width: page.levelColWidth
+            clip: true
+
+            QQC2.Label {
+                anchors.fill: parent
+                anchors.leftMargin: Kirigami.Units.mediumSpacing
+                anchors.rightMargin: Kirigami.Units.smallSpacing
+                verticalAlignment: Text.AlignVCenter
+                font.bold: true
+                font.pointSize: Kirigami.Theme.smallFont.pointSize
+                elide: Text.ElideRight
+                text: I18n.t("kde.logs.colLevel")
+            }
+        }
+
+        // Message column header
+        Item {
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            anchors.leftMargin: page.dateColWidth + page.levelColWidth
+            anchors.right: parent.right
+            clip: true
+
+            QQC2.Label {
+                anchors.fill: parent
+                anchors.leftMargin: Kirigami.Units.mediumSpacing
+                anchors.rightMargin: Kirigami.Units.largeSpacing
+                verticalAlignment: Text.AlignVCenter
+                font.bold: true
+                font.pointSize: Kirigami.Theme.smallFont.pointSize
+                elide: Text.ElideRight
+                text: I18n.t("kde.logs.colMessage")
+            }
+        }
+
+        // Resize handle 1: between Date and Level
+        MouseArea {
+            id: dateResize
+            x: page.dateColWidth - 3
+            width: 6
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            z: 10
+            hoverEnabled: true
+            cursorShape: Qt.SplitHCursor
+
+            property real startX: 0
+            property int startWidth: 168
+
+            onPressed: function (mouse) {
+                startX = mapToItem(tableHeader, mouse.x, 0).x;
+                startWidth = page.dateColWidth;
+            }
+            onPositionChanged: function (mouse) {
+                if (!pressed)
+                    return;
+                const curX = mapToItem(tableHeader, mouse.x, 0).x;
+                page.dateColWidth = Math.max(page.minDateColWidth, Math.min(page.maxDateColWidth, Math.round(startWidth + curX - startX)));
+            }
+            onReleased: page._saveColumnWidths()
+
+            Rectangle {
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                width: (dateResize.containsMouse || dateResize.pressed) ? 2 : 1
+                color: (dateResize.containsMouse || dateResize.pressed)
+                    ? Kirigami.Theme.highlightColor
+                    : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.16)
+            }
+        }
+
+        // Resize handle 2: between Level and Message
+        MouseArea {
+            id: levelResize
+            x: page.dateColWidth + page.levelColWidth - 3
+            width: 6
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            z: 10
+            hoverEnabled: true
+            cursorShape: Qt.SplitHCursor
+
+            property real startX: 0
+            property int startWidth: 96
+
+            onPressed: function (mouse) {
+                startX = mapToItem(tableHeader, mouse.x, 0).x;
+                startWidth = page.levelColWidth;
+            }
+            onPositionChanged: function (mouse) {
+                if (!pressed)
+                    return;
+                const curX = mapToItem(tableHeader, mouse.x, 0).x;
+                page.levelColWidth = Math.max(page.minLevelColWidth, Math.min(page.maxLevelColWidth, Math.round(startWidth + curX - startX)));
+            }
+            onReleased: page._saveColumnWidths()
+
+            Rectangle {
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                width: (levelResize.containsMouse || levelResize.pressed) ? 2 : 1
+                color: (levelResize.containsMouse || levelResize.pressed)
+                    ? Kirigami.Theme.highlightColor
+                    : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.16)
+            }
+        }
+
+        // Header bottom divider
+        Rectangle {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            height: 1
+            color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.18)
+        }
+    }
+
+    // ---- Table Body ----
     QQC2.ScrollView {
-        anchors.fill: parent
+        anchors.top: tableHeader.bottom
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
 
         ListView {
             id: logList
@@ -159,52 +399,136 @@ Kirigami.Page {
                 id: logRow
                 required property var modelData
                 required property int index
+                readonly property bool isSelected: page.selectedSeq === modelData.seq
 
                 width: logList.width
-                implicitHeight: rowLayout.implicitHeight + 10
-                color: (index % 2 === 1)
-                    ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.03)
-                    : "transparent"
+                implicitHeight: Math.max(28, messageLabel.implicitHeight + 10)
+                color: isSelected
+                    ? Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.18)
+                    : (index % 2 === 1
+                        ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.03)
+                        : "transparent")
 
-                RowLayout {
-                    id: rowLayout
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    anchors.leftMargin: Kirigami.Units.largeSpacing
-                    anchors.rightMargin: Kirigami.Units.largeSpacing
-                    spacing: Kirigami.Units.smallSpacing
+                TapHandler {
+                    acceptedButtons: Qt.LeftButton
+                    onTapped: page.selectedSeq = logRow.modelData.seq
+                    onDoubleTapped: page.copyEntry(logRow.modelData)
+                }
+
+                TapHandler {
+                    acceptedButtons: Qt.RightButton
+                    onTapped: {
+                        page.selectedSeq = logRow.modelData.seq;
+                        rowMenu.popup();
+                    }
+                }
+
+                QQC2.Menu {
+                    id: rowMenu
+                    QQC2.MenuItem {
+                        text: I18n.t("kde.logs.copyLine")
+                        icon.name: "edit-copy"
+                        onTriggered: page.copyEntry(logRow.modelData)
+                    }
+                }
+
+                // Column 1: Date / Time (strictly clipped to dateColWidth)
+                Item {
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
+                    x: 0
+                    width: page.dateColWidth
+                    clip: true
 
                     QQC2.Label {
-                        Layout.preferredWidth: 72
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.leftMargin: Kirigami.Units.largeSpacing
+                        anchors.rightMargin: Kirigami.Units.smallSpacing
+                        anchors.topMargin: 5
                         font.family: "monospace"
                         font.pointSize: Kirigami.Theme.smallFont.pointSize
                         color: Kirigami.Theme.disabledTextColor
+                        elide: Text.ElideRight
                         text: logRow.modelData.time
                     }
 
                     Rectangle {
-                        Layout.preferredWidth: 64
-                        Layout.preferredHeight: 20
-                        radius: 4
-                        color: {
-                            const c = page.levelColor(logRow.modelData.level);
-                            return Qt.rgba(c.r, c.g, c.b, 0.16);
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        anchors.right: parent.right
+                        width: 1
+                        color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.08)
+                    }
+                }
+
+                // Column 2: Level (icon + label, strictly clipped to levelColWidth)
+                Item {
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
+                    x: page.dateColWidth
+                    width: page.levelColWidth
+                    clip: true
+
+                    RowLayout {
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.leftMargin: Kirigami.Units.mediumSpacing
+                        anchors.rightMargin: Kirigami.Units.smallSpacing
+                        anchors.topMargin: 5
+                        spacing: 5
+
+                        Kirigami.Icon {
+                            Layout.preferredWidth: 15
+                            Layout.preferredHeight: 15
+                            source: page.levelIcon(logRow.modelData.level)
                         }
 
                         QQC2.Label {
-                            anchors.centerIn: parent
-                            font.pointSize: Kirigami.Theme.smallFont.pointSize - 1
-                            font.bold: true
+                            Layout.fillWidth: true
+                            font.pointSize: Kirigami.Theme.smallFont.pointSize
+                            font.bold: logRow.modelData.level === "error" || logRow.modelData.level === "warning"
                             color: page.levelColor(logRow.modelData.level)
-                            text: logRow.modelData.level.toUpperCase()
+                            elide: Text.ElideRight
+                            text: page.levelLabel(logRow.modelData.level)
                         }
                     }
 
+                    Rectangle {
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        anchors.right: parent.right
+                        width: 1
+                        color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.08)
+                    }
+                }
+
+                // Column 3: Message (fills remaining width, wraps cleanly inside its cell)
+                Item {
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
+                    anchors.left: parent.left
+                    anchors.leftMargin: page.dateColWidth + page.levelColWidth
+                    anchors.right: parent.right
+                    clip: true
+
                     QQC2.Label {
-                        Layout.fillWidth: true
+                        id: messageLabel
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.leftMargin: Kirigami.Units.mediumSpacing
+                        anchors.rightMargin: Kirigami.Units.largeSpacing
+                        anchors.topMargin: 5
                         font.family: "monospace"
                         font.pointSize: Kirigami.Theme.smallFont.pointSize
+                        color: logRow.modelData.level === "error"
+                            ? Kirigami.Theme.negativeTextColor
+                            : (logRow.modelData.level === "warning"
+                                ? Kirigami.Theme.neutralTextColor
+                                : Kirigami.Theme.textColor)
                         wrapMode: Text.WrapAnywhere
                         text: logRow.modelData.payload
                     }
