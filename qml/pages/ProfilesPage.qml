@@ -33,7 +33,7 @@ Kirigami.ScrollablePage {
         },
         Kirigami.Action {
             text: I18n.t("kde.m4.shareImport")
-            icon.name: "document-import"
+            icon.name: "download"
             onTriggered: shareImportDialog.openFresh()
         },
         Kirigami.Action {
