@@ -109,19 +109,6 @@ Kirigami.Page {
         }
     }
 
-    function levelIcon(level: string): string {
-        switch (level) {
-        case "error":
-            return "dialog-error";
-        case "warning":
-            return "dialog-warning";
-        case "debug":
-            return "tools-report-bug-symbolic";
-        default:
-            return "dialog-information";
-        }
-    }
-
     function levelLabel(level: string): string {
         switch (level) {
         case "error":
@@ -463,7 +450,7 @@ Kirigami.Page {
                     }
                 }
 
-                // Column 2: Level (icon + label, strictly clipped to levelColWidth)
+                // Column 2: Level (strictly clipped to levelColWidth)
                 Item {
                     anchors.top: parent.top
                     anchors.bottom: parent.bottom
@@ -471,29 +458,18 @@ Kirigami.Page {
                     width: page.levelColWidth
                     clip: true
 
-                    RowLayout {
+                    QQC2.Label {
                         anchors.left: parent.left
                         anchors.right: parent.right
                         anchors.top: parent.top
                         anchors.leftMargin: Kirigami.Units.mediumSpacing
                         anchors.rightMargin: Kirigami.Units.smallSpacing
                         anchors.topMargin: 5
-                        spacing: 5
-
-                        Kirigami.Icon {
-                            Layout.preferredWidth: 15
-                            Layout.preferredHeight: 15
-                            source: page.levelIcon(logRow.modelData.level)
-                        }
-
-                        QQC2.Label {
-                            Layout.fillWidth: true
-                            font.pointSize: Kirigami.Theme.smallFont.pointSize
-                            font.bold: logRow.modelData.level === "error" || logRow.modelData.level === "warning"
-                            color: page.levelColor(logRow.modelData.level)
-                            elide: Text.ElideRight
-                            text: page.levelLabel(logRow.modelData.level)
-                        }
+                        font.pointSize: Kirigami.Theme.smallFont.pointSize
+                        font.bold: logRow.modelData.level === "error" || logRow.modelData.level === "warning"
+                        color: page.levelColor(logRow.modelData.level)
+                        elide: Text.ElideRight
+                        text: page.levelLabel(logRow.modelData.level)
                     }
 
                     Rectangle {
