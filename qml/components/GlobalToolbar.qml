@@ -86,7 +86,7 @@ QQC2.ToolBar {
 
         QQC2.ToolButton {
             visible: !VergeStore.liteMode
-            icon.name: "speedometer"
+            icon.name: "tools"
             QQC2.ToolTip.visible: hovered
             QQC2.ToolTip.text: I18n.t("kde.toolbar.tools")
             onClicked: toolbar.openTools()

@@ -92,7 +92,7 @@ FormCard.FormCardPage {
         FormCard.FormButtonDelegate {
             text: I18n.t("kde.settings.tunConfig")
             description: I18n.t("kde.settings.tunConfigDesc")
-            icon.name: "network-vpn"
+            icon.name: "network-rj11-female"
             onClicked: tunDialog.loadAndOpen()
         }
 
@@ -101,7 +101,7 @@ FormCard.FormCardPage {
         FormCard.FormButtonDelegate {
             text: I18n.t("kde.settings.serviceMode")
             description: I18n.t("kde.settings.serviceModeDesc") + " (" + RunState.service + ")"
-            icon.name: "security-high"
+            icon.name: "system-run"
             onClicked: Notice.requestService("settings")
         }
 

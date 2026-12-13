@@ -33,7 +33,7 @@ Kirigami.ScrollablePage {
         },
         Kirigami.Action {
             text: I18n.t("kde.m4.shareImport")
-            icon.name: "insert-link"
+            icon.name: "document-import"
             onTriggered: shareImportDialog.openFresh()
         },
         Kirigami.Action {
@@ -55,7 +55,7 @@ Kirigami.ScrollablePage {
         },
         Kirigami.Action {
             text: I18n.t("kde.profiles.viewRuntime")
-            icon.name: "document-preview"
+            icon.name: "run-build-configure"
             onTriggered: codeEditor.openRuntimeViewer()
         }
     ]

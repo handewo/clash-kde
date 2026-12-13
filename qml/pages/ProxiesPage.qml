@@ -45,7 +45,7 @@ Kirigami.ScrollablePage {
         },
         Kirigami.Action {
             text: I18n.t("kde.m4.chainMode")
-            icon.name: "insert-link"
+            icon.name: "link"
             checkable: true
             checked: page.chainMode
             visible: RunState.coreRunning
