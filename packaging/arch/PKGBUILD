@@ -62,6 +62,8 @@ package() {
     size="${size##*-}"
     install -Dm644 "$icon" "$pkgdir/usr/share/icons/hicolor/${size}x${size}/apps/io.github.handewo.clash-kde.png"
   done
+  install -Dm644 assets/icons/clash-kde.svg \
+    "$pkgdir/usr/share/icons/hicolor/scalable/apps/io.github.handewo.clash-kde.svg"
 
   install -dm755 "$pkgdir/usr/share/plasma/plasmoids"
   cp -r packaging/plasmoid/io.github.handewo.clash_kde.applet "$pkgdir/usr/share/plasma/plasmoids/"

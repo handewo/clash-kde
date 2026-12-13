@@ -1,0 +1,33 @@
+<!-- SPDX-FileCopyrightText: 2026 clash-kde contributors -->
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- Tray-tuned Origami Cat: fuller disc & bolder eyes for 22px panel clarity. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="2" x2="0" y2="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3daee9"/>
+      <stop offset="1" stop-color="#197cf1"/>
+    </linearGradient>
+    <linearGradient id="sh" x1="15" y1="12" x2="43" y2="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0b284d" stop-opacity="0.34"/>
+      <stop offset="1" stop-color="#0b284d" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="faceL" x1="9" y1="10" x2="24" y2="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#dcedfa"/>
+    </linearGradient>
+    <linearGradient id="faceR" x1="24" y1="10" x2="39" y2="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#e3f3ff"/>
+      <stop offset="1" stop-color="#b9dffc"/>
+    </linearGradient>
+    <clipPath id="clip"><circle cx="24" cy="24" r="22"/></clipPath>
+  </defs>
+  <circle cx="24" cy="24" r="22" fill="url(#bg)"/>
+  <g clip-path="url(#clip)">
+    <polygon points="36.5,10.5 52,26 37,50 14,31 11.5,10.5 24,17.5" fill="url(#sh)"/>
+    <polygon points="11.5,10.5 19.5,17.5 24,17.5 24,38.5 12.8,30.8 10.5,21.8" fill="url(#faceL)"/>
+    <polygon points="36.5,10.5 28.5,17.5 24,17.5 24,38.5 35.2,30.8 37.5,21.8" fill="url(#faceR)"/>
+    <polygon points="15,24 21.4,25.8 19.6,29.1 15.6,27.6" fill="#1761b8"/>
+    <polygon points="33,24 26.6,25.8 28.4,29.1 32.4,27.6" fill="#124e99"/>
+    <polygon points="24,30.5 26.4,32.6 24,34.5 21.6,32.6" fill="#197cf1"/>
+  </g>
+</svg>

@@ -1,9 +1,8 @@
 // SPDX-FileCopyrightText: 2026 clash-kde contributors
 // SPDX-License-Identifier: GPL-3.0-only
 
-//! The icons compiled into the executable.
-//!
-//! The artwork under `assets/icons/` is a placeholder until there is real art.
+//! The icons compiled into the executable, rasterized from the SVG masters
+//! under `assets/icons/` by `scripts/gen-icons.py`.
 
 use std::sync::OnceLock;
 

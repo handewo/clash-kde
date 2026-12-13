@@ -63,6 +63,8 @@ for icon in assets/icons/clash-kde-*.png; do
     size="${size##*-}"
     install -Dm644 "$icon" "%{buildroot}%{_datadir}/icons/hicolor/${size}x${size}/apps/io.github.handewo.clash-kde.png"
 done
+install -Dm644 assets/icons/clash-kde.svg \
+    "%{buildroot}%{_datadir}/icons/hicolor/scalable/apps/io.github.handewo.clash-kde.svg"
 
 install -dm755 %{buildroot}%{_datadir}/plasma/plasmoids
 cp -r packaging/plasmoid/io.github.handewo.clash_kde.applet %{buildroot}%{_datadir}/plasma/plasmoids/
@@ -77,4 +79,5 @@ cp -r packaging/plasmoid/io.github.handewo.clash_kde.applet %{buildroot}%{_datad
 %{_datadir}/metainfo/io.github.handewo.clash-kde.metainfo.xml
 %{_datadir}/polkit-1/actions/io.github.handewo.clash-kde.service.policy
 %{_datadir}/icons/hicolor/*/apps/io.github.handewo.clash-kde.png
+%{_datadir}/icons/hicolor/scalable/apps/io.github.handewo.clash-kde.svg
 %{_datadir}/plasma/plasmoids/io.github.handewo.clash_kde.applet/

@@ -64,6 +64,8 @@ for icon in assets/icons/clash-kde-*.png; do
     size="${size##*-}"
     install -Dm644 "$icon" "$STAGE/usr/share/icons/hicolor/${size}x${size}/apps/io.github.handewo.clash-kde.png"
 done
+install -Dm644 assets/icons/clash-kde.svg \
+    "$STAGE/usr/share/icons/hicolor/scalable/apps/io.github.handewo.clash-kde.svg"
 
 mkdir -p "$STAGE/usr/share/plasma/plasmoids"
 cp -r packaging/plasmoid/io.github.handewo.clash_kde.applet "$STAGE/usr/share/plasma/plasmoids/"

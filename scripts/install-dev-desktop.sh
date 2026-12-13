@@ -38,6 +38,7 @@ BINARY="$(pwd)/target/$PROFILE/clash-kde"
 
 rm --force "$DATA_HOME/applications/$APP_ID.desktop"
 rm --force "$DATA_HOME/icons/hicolor/"*"/apps/$APP_ID.png"
+rm --force "$DATA_HOME/icons/hicolor/scalable/apps/$APP_ID.svg"
 if $UNINSTALL; then
     echo "uninstalled $APP_ID from $DATA_HOME"
     exit 0
@@ -68,6 +69,8 @@ for icon in assets/icons/clash-kde-*.png; do
     mkdir --parents "$directory"
     cp "$icon" "$directory/$APP_ID.png"
 done
+mkdir --parents "$DATA_HOME/icons/hicolor/scalable/apps"
+cp assets/icons/clash-kde.svg "$DATA_HOME/icons/hicolor/scalable/apps/$APP_ID.svg"
 
 # Refresh the caches where the tools exist; a missing one only delays the update.
 command -v update-desktop-database > /dev/null && update-desktop-database "$DATA_HOME/applications" || true
