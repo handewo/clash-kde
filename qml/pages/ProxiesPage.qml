@@ -3,6 +3,7 @@
 
 pragma ComponentBehavior: Bound
 
+import QtCore
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -22,11 +23,24 @@ Kirigami.ScrollablePage {
     title: I18n.t("kde.nav.proxies")
 
     property string searchText: ""
-    property string sortMode: "default" // "default" | "delay" | "name"
-    property int columnSetting: 0 // 0 = auto, 1..5 = fixed
+    readonly property int maxColumns: 5
+    property string sortMode: viewSettings.sortMode // "default" | "delay" | "name"
+    property int columnSetting: Math.max(0, Math.min(maxColumns, viewSettings.columns)) // 0 = auto, 1..maxColumns = fixed
     property var collapsedGroups: ({})
     property bool chainMode: false
     property var chainNodes: []
+
+    // The sort order and the column count last chosen are remembered across
+    // page switches and restarts: switching pages recreates this one.
+    Settings {
+        id: viewSettings
+        category: "proxiesView"
+        property string sortMode: "default"
+        property int columns: 0
+    }
+
+    onSortModeChanged: viewSettings.sortMode = sortMode
+    onColumnSettingChanged: viewSettings.columns = columnSetting
 
     // The orders the "Sort by" selector offers; `tip` says what each one means.
     readonly property var sortOrders: [

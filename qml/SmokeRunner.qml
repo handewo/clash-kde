@@ -250,8 +250,7 @@ QtObject {
             mainWindow.sidebarWidth = _sidebarBeforeNarrow;
             mainWindow.width = _sizeBeforeNarrow.width;
             mainWindow.height = _sizeBeforeNarrow.height;
-            _dialogIndex = 0;
-            _captureNextDialog();
+            _startViewSettings();
             return;
         }
         mainWindow.sidebarWidth = narrowSidebarWidths[_narrowWidth];
@@ -285,6 +284,47 @@ QtObject {
             }
             runner._narrowPage++;
             runner._captureNextNarrow();
+        }
+    }
+
+    property int _viewSettingsStep: 0
+
+    /**
+     * Chooses a sort order and a column count on Proxies, leaves the page and
+     * comes back: both must still be in effect, and five columns of node cards
+     * must show at the default window size.
+     */
+    function _startViewSettings() {
+        _viewSettingsStep = 0;
+        mainWindow.switchPage("proxies");
+        viewSettingsTimer.start();
+    }
+
+    readonly property Timer viewSettingsTimer: Timer {
+        interval: 300
+        repeat: false
+        onTriggered: {
+            const page = runner.mainWindow.pageStack.currentItem;
+            if (runner._viewSettingsStep === 0) {
+                runner._viewSettingsStep = 1;
+                page.sortMode = "name";
+                page.columnSetting = 5;
+                runner.mainWindow.switchPage("connections");
+                runner.viewSettingsTimer.start();
+                return;
+            }
+            if (runner._viewSettingsStep === 1) {
+                runner._viewSettingsStep = 2;
+                runner.mainWindow.switchPage("proxies");
+                runner.viewSettingsTimer.start();
+                return;
+            }
+            const kept = page.sortMode === "name" && page.columnSetting === 5 && page.effectiveColumns === 5;
+            const path = Backend.smokeDir + "/proxies-5-columns.png";
+            runner.record("proxiesViewSettingsKept", kept && Backend.captureWindow(path),
+                "sort=" + page.sortMode + " columns=" + page.columnSetting + " effective=" + page.effectiveColumns);
+            runner._dialogIndex = 0;
+            runner._captureNextDialog();
         }
     }
 
