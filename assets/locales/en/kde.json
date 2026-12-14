@@ -56,7 +56,11 @@
     "nodeCount": "{{count}} nodes",
     "selected": "Selected: {{name}}",
     "clearFilter": "Clear filter",
-    "switchFailed": "Failed to switch proxy node"
+    "switchFailed": "Failed to switch proxy node",
+    "refresh": "Refresh",
+    "refreshed": "Proxy groups reloaded",
+    "groupCount": "{{count}} groups",
+    "refreshFailed": "Failed to reload the proxy groups"
   },
   "profiles": {
     "importPlaceholder": "Enter subscription URL (http:// or https://)…",
@@ -170,7 +174,9 @@
     "noRules": "No routing rules",
     "noRulesHint": "Active routing rules appear here once a profile is loaded.",
     "noProviders": "No rule providers configured",
-    "ruleCount": "{{count}} rules"
+    "ruleCount": "{{count}} rules",
+    "refresh": "Refresh",
+    "refreshed": "Rules reloaded"
   },
   "settings": {
     "systemSection": "System",

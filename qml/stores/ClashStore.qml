@@ -31,7 +31,11 @@ QtObject {
     readonly property bool unifiedDelay: Boolean(baseConfig && baseConfig.unifiedDelay)
     readonly property string logLevel: (baseConfig && baseConfig.logLevel) ? String(baseConfig.logLevel).toLowerCase() : "info"
 
-    function refresh(): var {
+    /**
+     * Reloads the core's configuration, mode, version, rules and providers.
+     * With `manual` (the Rules page's Refresh button) the outcome is reported.
+     */
+    function refresh(manual: bool): var {
         return Promise.all([
             Api.getClashInfo().then(function (data) {
                 if (data && typeof data === "object")
@@ -61,7 +65,10 @@ QtObject {
             Api.mihomoGetRuleProviders().then(function (data) {
                 ruleProviders = (data && data.providers) ? data.providers : {};
             }).catch(function () {})
-        ]);
+        ]).then(function () {
+            if (manual)
+                Notice.success(I18n.t("kde.rules.refreshed"), I18n.t("kde.rules.ruleCount", { "count": ruleCount }));
+        });
     }
 
     function setMode(nextMode: string): var {

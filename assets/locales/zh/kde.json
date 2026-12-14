@@ -56,7 +56,11 @@
     "nodeCount": "{{count}} 个节点",
     "selected": "当前选中：{{name}}",
     "clearFilter": "清除筛选",
-    "switchFailed": "切换代理节点失败"
+    "switchFailed": "切换代理节点失败",
+    "refresh": "刷新",
+    "refreshed": "代理分组已刷新",
+    "groupCount": "{{count}} 个分组",
+    "refreshFailed": "刷新代理分组失败"
   },
   "profiles": {
     "importPlaceholder": "输入订阅链接（http:// 或 https://）…",
@@ -170,7 +174,9 @@
     "noRules": "暂无路由规则",
     "noRulesHint": "加载配置文件后，生效的路由规则会显示在此处。",
     "noProviders": "未配置规则提供者",
-    "ruleCount": "{{count}} 条规则"
+    "ruleCount": "{{count}} 条规则",
+    "refresh": "刷新",
+    "refreshed": "规则已刷新"
   },
   "settings": {
     "systemSection": "系统设置",

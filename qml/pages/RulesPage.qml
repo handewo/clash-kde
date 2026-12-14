@@ -92,9 +92,10 @@ Kirigami.Page {
             onTriggered: providersDialog.open()
         },
         Kirigami.Action {
-            text: I18n.t("kde.rules.updateProvider")
+            text: I18n.t("kde.rules.refresh")
             icon.name: "view-refresh"
-            onTriggered: ClashStore.refresh()
+            enabled: RunState.coreRunning
+            onTriggered: ClashStore.refresh(true)
         }
     ]
 

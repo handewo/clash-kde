@@ -129,7 +129,11 @@ QtObject {
             });
         }).then(function () {
             // 4. Refresh proxies, switch Proxy -> Singapore 01, verify `now` updates
-            return ProxyStore.refresh().then(function () {
+            // A manual reload reports its outcome: reloading alone changes nothing visible.
+            return ProxyStore.refresh(true).then(function () {
+                runner.record("manualRefreshReports", Notice.items.some(function (item) {
+                    return item.text === I18n.t("kde.proxies.refreshed");
+                }), JSON.stringify(Notice.items));
                 const hasGroups = ProxyStore.groups.length >= 3;
                 record("proxyGroupsLoaded", hasGroups, "groups=" + ProxyStore.groups.length);
                 return ProxyStore.switchNode("Proxy", "Singapore 01");

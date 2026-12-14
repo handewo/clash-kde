@@ -58,10 +58,10 @@ Kirigami.ScrollablePage {
             onTriggered: Delay.testAll(page.activeGroups)
         },
         Kirigami.Action {
-            text: I18n.t("proxies.page.provider.actions.update")
+            text: I18n.t("kde.proxies.refresh")
             icon.name: "view-refresh"
             enabled: RunState.coreRunning && !ProxyStore.loading
-            onTriggered: ProxyStore.refresh()
+            onTriggered: ProxyStore.refresh(true)
         }
     ]
 

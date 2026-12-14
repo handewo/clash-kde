@@ -110,7 +110,14 @@ QtObject {
         };
     }
 
-    function refresh(): var {
+    /**
+     * Reloads the proxy groups and their nodes from the running core.
+     *
+     * `manual` is set by the Refresh button: reloading usually changes
+     * nothing visible, so the outcome is reported. The automatic
+     * refreshes (every 15 s, after each change) stay silent.
+     */
+    function refresh(manual: bool): var {
         loading = true;
         return Api.getProxyView().then(function (data) {
             view = data;
@@ -121,9 +128,13 @@ QtObject {
             directProxy = (data && data.direct) ? String(data.direct) : "";
             lastError = "";
             loading = false;
+            if (manual)
+                Notice.success(I18n.t("kde.proxies.refreshed"), I18n.t("kde.proxies.groupCount", { "count": groups.length }));
         }, function (err) {
             lastError = (err && err.detail) ? String(err.detail) : "";
             loading = false;
+            if (manual)
+                Notice.error(I18n.t("kde.proxies.refreshFailed"), lastError);
         });
     }
 
