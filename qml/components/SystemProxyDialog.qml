@@ -59,28 +59,28 @@ Kirigami.Dialog {
             Layout.fillWidth: true
 
             QQC2.Label {
-                Kirigami.FormData.label: "KDE Status:"
+                Kirigami.FormData.label: I18n.t("kde.sysproxy.statusLabel") + I18n.colon
                 text: VergeStore.observedSystemProxyEnabled
-                    ? ("Enabled (" + (VergeStore.systemProxy.server || "") + ")")
-                    : "Disabled"
+                    ? (I18n.t("kde.sysproxy.statusOn") + " (" + (VergeStore.systemProxy.server || "") + ")")
+                    : I18n.t("kde.sysproxy.statusOff")
             }
 
             QQC2.TextField {
                 id: hostField
-                Kirigami.FormData.label: "Proxy Host:"
+                Kirigami.FormData.label: I18n.t("kde.sysproxy.host") + I18n.colon
                 Layout.fillWidth: true
             }
 
             QQC2.CheckBox {
                 id: guardCheck
-                Kirigami.FormData.label: "Proxy Guard:"
-                text: "Periodically re-assert system proxy"
+                Kirigami.FormData.label: I18n.t("kde.sysproxy.guard") + I18n.colon
+                text: I18n.t("kde.sysproxy.guardDesc")
             }
 
             QQC2.SpinBox {
                 id: guardDurationSpin
                 visible: guardCheck.checked
-                Kirigami.FormData.label: "Guard Interval (s):"
+                Kirigami.FormData.label: I18n.t("kde.sysproxy.guardInterval") + I18n.colon
                 from: 5
                 to: 600
                 editable: true
@@ -88,21 +88,21 @@ Kirigami.Dialog {
 
             QQC2.CheckBox {
                 id: defaultBypassCheck
-                Kirigami.FormData.label: "Bypass:"
-                text: "Use default local bypass list"
+                Kirigami.FormData.label: I18n.t("kde.sysproxy.bypass") + I18n.colon
+                text: I18n.t("kde.sysproxy.bypassDefault")
             }
 
             QQC2.TextField {
                 id: bypassField
-                Kirigami.FormData.label: "Custom Bypass:"
+                Kirigami.FormData.label: I18n.t("kde.sysproxy.bypassCustom") + I18n.colon
                 Layout.fillWidth: true
                 placeholderText: "localhost,127.0.0.1,192.168.0.0/16"
             }
 
             QQC2.CheckBox {
                 id: pacCheck
-                Kirigami.FormData.label: "PAC Mode:"
-                text: "Serve Proxy Auto-Config (PAC) script"
+                Kirigami.FormData.label: I18n.t("kde.sysproxy.pac") + I18n.colon
+                text: I18n.t("kde.sysproxy.pacDesc")
             }
         }
 

@@ -28,6 +28,19 @@ FormCard.FormCardPage {
     readonly property var themeModes: ["system", "light", "dark"]
     readonly property var startPages: ["proxies", "profiles", "connections", "rules", "logs", "unlock", "settings"]
 
+    // Hooks of the headless self-test (`--smoke`): it captures the TUN settings.
+    function smokeOpenDialog() {
+        tunDialog.loadAndOpen();
+    }
+
+    function smokeCloseDialog() {
+        tunDialog.close();
+    }
+
+    function smokeIsDialogOpen(): bool {
+        return tunDialog.visible;
+    }
+
     function refreshUptime() {
         Api.getAppUptime().then(function (ms) {
             const totalSecs = Math.floor(Number(ms || 0) / 1000);
@@ -35,11 +48,11 @@ FormCard.FormCardPage {
             const m = Math.floor((totalSecs % 3600) / 60);
             const s = totalSecs % 60;
             if (h > 0)
-                uptimeText = h + "h " + m + "m " + s + "s";
+                uptimeText = I18n.t("kde.unit.hour", { "n": h }) + " " + I18n.t("kde.unit.minute", { "n": m }) + " " + I18n.t("kde.unit.second", { "n": s });
             else if (m > 0)
-                uptimeText = m + "m " + s + "s";
+                uptimeText = I18n.t("kde.unit.minute", { "n": m }) + " " + I18n.t("kde.unit.second", { "n": s });
             else
-                uptimeText = s + "s";
+                uptimeText = I18n.t("kde.unit.second", { "n": s });
         }).catch(function () {});
     }
 
@@ -100,7 +113,7 @@ FormCard.FormCardPage {
 
         FormCard.FormButtonDelegate {
             text: I18n.t("kde.settings.serviceMode")
-            description: I18n.t("kde.settings.serviceModeDesc") + " (" + RunState.service + ")"
+            description: I18n.t("kde.settings.serviceModeDesc") + " " + I18n.t("kde.settings.stateTag", { "state": I18n.serviceState(RunState.service) })
             icon.name: "system-run"
             onClicked: Notice.requestService("settings")
         }
@@ -177,7 +190,7 @@ FormCard.FormCardPage {
 
         FormCard.FormButtonDelegate {
             text: I18n.t("kde.settings.portsConfig")
-            description: I18n.t("kde.settings.portsConfigDesc") + " (mixed: " + (ClashStore.mixedPort > 0 ? ClashStore.mixedPort : 7897) + ")"
+            description: I18n.t("kde.settings.portsConfigDesc") + " " + I18n.t("kde.settings.mixedPortTag", { "port": (ClashStore.mixedPort > 0 ? ClashStore.mixedPort : 7897) })
             icon.name: "network-server"
             onClicked: portsDialog.loadAndOpen()
         }
@@ -241,8 +254,12 @@ FormCard.FormCardPage {
             enabled: Backend.ready && !VergeStore.busy
             onActivated: function (idx) {
                 const code = page.languageCodes[idx] || "en";
+                if (code === I18n.language)
+                    return;
                 I18n.setLanguage(code);
                 VergeStore.patch({ "language": code });
+                // Fonts and the toolkit's own strings follow the process locale.
+                Notice.info(I18n.t("kde.settings.languageRestart"), "", 10000);
             }
         }
 
@@ -375,7 +392,7 @@ FormCard.FormCardPage {
 
         FormCard.FormTextDelegate {
             text: I18n.t("kde.settings.runningMode")
-            description: RunState.mode + " · " + I18n.t("kde.settings.privilegedService") + ": " + RunState.service
+            description: I18n.runMode(RunState.mode) + " · " + I18n.t("kde.settings.privilegedService") + I18n.colon + " " + I18n.serviceState(RunState.service)
         }
 
         FormCard.FormDelegateSeparator {}

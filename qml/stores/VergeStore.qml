@@ -80,7 +80,7 @@ QtObject {
             return result;
         }, function (err) {
             busy = false;
-            Notice.error(qsTr("Failed to update settings"), (err && err.detail) ? String(err.detail) : "");
+            Notice.error(I18n.t("kde.notice.settingsUpdateFailed"), (err && err.detail) ? String(err.detail) : "");
             throw err;
         });
     }

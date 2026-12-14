@@ -66,12 +66,18 @@ QtObject {
         record("trayAvailable", Backend.trayAvailable === true, "Backend.trayAvailable=" + Backend.trayAvailable);
         record("coreRunning", RunState.coreRunning === true, "mode=" + RunState.mode);
 
-        // 1. i18n en <-> zh live check
+        // 1. i18n en <-> zh live check. Both sides are set explicitly: a fresh
+        //    configuration takes the session's language, whatever it is.
+        I18n.setLanguage("en");
         const enTitle = I18n.t("kde.nav.proxies");
         I18n.setLanguage("zh");
         const zhTitle = I18n.t("kde.nav.proxies");
-        I18n.setLanguage("en");
+        const zhHelper = I18n.t("kde.settings.systemProxy") + I18n.runMode("NotRunning") + I18n.serviceState("notInstalled")
+            + I18n.unlockStatus("No (IP Banned)") + I18n.colon + I18n.t("kde.profiles.usage", { "used": "1", "total": "2" });
+        // Leave the UI in the language the run was asked to screenshot.
+        I18n.setLanguage(Backend.smokeLanguage.length > 0 ? Backend.smokeLanguage : "en");
         record("i18nSwitch", enTitle === "Proxies" && zhTitle === "代理", enTitle + " / " + zhTitle);
+        record("i18nHelpers", zhHelper === "系统代理未运行未安装不可用：1 / 2", zhHelper);
 
         // 2. Config round-trip & structured unknown-command failure
         Api.getVergeConfig().then(function (cfg) {
@@ -184,7 +190,8 @@ QtObject {
 
     function _captureNextPage() {
         if (_pageIndex >= pages.length) {
-            _verifyCloseHides();
+            _dialogIndex = 0;
+            _captureNextDialog();
             return;
         }
         const pageId = pages[_pageIndex];
@@ -202,6 +209,47 @@ QtObject {
             runner.record("page:" + pageId, captured && runner.mainWindow.currentPageId === pageId, path);
             runner._pageIndex++;
             runner._captureNextPage();
+        }
+    }
+
+    /** The pages whose second-level dialog is captured as well. */
+    readonly property var dialogs: ["profiles", "settings"]
+    property int _dialogIndex: 0
+
+    function _captureNextDialog() {
+        if (_dialogIndex >= dialogs.length) {
+            _verifyCloseHides();
+            return;
+        }
+        mainWindow.switchPage(dialogs[_dialogIndex]);
+        dialogOpenTimer.start();
+    }
+
+    readonly property Timer dialogOpenTimer: Timer {
+        interval: 300
+        repeat: false
+        onTriggered: {
+            const page = mainWindow.pageStack.currentItem;
+            if (page && page.smokeOpenDialog)
+                page.smokeOpenDialog();
+            dialogShotTimer.start();
+        }
+    }
+
+    readonly property Timer dialogShotTimer: Timer {
+        interval: 350
+        repeat: false
+        onTriggered: {
+            const pageId = runner.dialogs[runner._dialogIndex];
+            const page = mainWindow.pageStack.currentItem;
+            const path = Backend.smokeDir + "/dialog-" + pageId + ".png";
+            const opened = Boolean(page && page.smokeIsDialogOpen && page.smokeIsDialogOpen());
+            const captured = Backend.captureWindow(path);
+            runner.record("dialog:" + pageId, opened && captured, path);
+            if (page && page.smokeCloseDialog)
+                page.smokeCloseDialog();
+            runner._dialogIndex++;
+            runner._captureNextDialog();
         }
     }
 

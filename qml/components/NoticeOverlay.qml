@@ -43,7 +43,7 @@ ColumnLayout {
                 }
             }
             text: modelData.detail && modelData.detail.length > 0
-                ? modelData.text + ": " + modelData.detail
+                ? modelData.text + I18n.colon + " " + modelData.detail
                 : modelData.text
             onVisibleChanged: {
                 if (!visible)

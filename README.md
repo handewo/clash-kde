@@ -12,6 +12,11 @@ Licensed under **GPL-3.0-only** (see `LICENSE` and `NOTICE`).
   with live traffic sparkline & popover, global toolbar (profile selector,
   `Rule` / `Global` / `Direct`, System Proxy & TUN switches), light/dark override
   via Qt 6 `QStyleHints::setColorScheme`, and `Kirigami.Addons.FormCard` settings.
+- **English and 简体中文**, switched in Settings and applied live. The language
+  also sets the process locale, so Chinese is drawn with Simplified glyphs and
+  the toolkit's own strings (dialog buttons) follow; a language change takes
+  full effect after a restart. `scripts/i18n-check.py` keeps every key
+  translated in both languages.
 - **Full feature parity with Clash Verge Rev** — Proxies (providers, delay test,
   chain mode), Profiles (URL import, share-link import, QR share, syntax-highlighted
   YAML/JS editor with inline validation, Global Merge/Script, runtime viewer),

@@ -60,6 +60,19 @@ Kirigami.ScrollablePage {
         }
     ]
 
+    // Hooks of the headless self-test (`--smoke`): it captures the profile form.
+    function smokeOpenDialog() {
+        profileFormDialog.openNew();
+    }
+
+    function smokeCloseDialog() {
+        profileFormDialog.close();
+    }
+
+    function smokeIsDialogOpen(): bool {
+        return profileFormDialog.visible;
+    }
+
     function formatUpdated(unixSecs: var): string {
         if (!unixSecs || Number(unixSecs) <= 0)
             return I18n.t("kde.profiles.neverUpdated");
@@ -542,7 +555,7 @@ Kirigami.ScrollablePage {
             } else {
                 const payload = {
                     "type": kind,
-                    "name": nameField.text.trim() || (kind === "remote" ? "Remote Profile" : "Local Profile"),
+                    "name": nameField.text.trim() || (kind === "remote" ? I18n.t("kde.profiles.defaultRemoteName") : I18n.t("kde.profiles.defaultLocalName")),
                     "desc": descField.text.trim()
                 };
                 if (kind === "remote") {
@@ -607,20 +620,20 @@ Kirigami.ScrollablePage {
             QQC2.CheckBox {
                 id: withProxyCheck
                 visible: typeCombo.currentIndex === 1
-                Kirigami.FormData.label: "Fetch Options:"
-                text: "Use System Proxy"
+                Kirigami.FormData.label: I18n.t("kde.profiles.fetchOptions") + I18n.colon
+                text: I18n.t("kde.profiles.fetchWithSystemProxy")
             }
 
             QQC2.CheckBox {
                 id: selfProxyCheck
                 visible: typeCombo.currentIndex === 1
-                text: "Use Clash Core Proxy"
+                text: I18n.t("kde.profiles.fetchWithCoreProxy")
             }
 
             QQC2.CheckBox {
                 id: allowInvalidCertsCheck
                 visible: typeCombo.currentIndex === 1
-                text: "Allow Invalid TLS Certificates"
+                text: I18n.t("kde.profiles.allowInvalidCerts")
             }
 
             QQC2.ScrollView {
@@ -663,7 +676,7 @@ Kirigami.ScrollablePage {
         standardButtons: Kirigami.Dialog.Ok | Kirigami.Dialog.Cancel
 
         function openFresh() {
-            shareNameField.text = "Imported Nodes";
+            shareNameField.text = I18n.t("kde.profiles.defaultImportName");
             shareLinksArea.text = "";
             open();
         }
@@ -675,8 +688,8 @@ Kirigami.ScrollablePage {
             Api.parseShareLinks(raw).then(function (parsed) {
                 return ProfilesStore.createItem({
                     "type": "local",
-                    "name": shareNameField.text.trim() || "Imported Nodes",
-                    "desc": parsed.count + " nodes"
+                    "name": shareNameField.text.trim() || I18n.t("kde.profiles.defaultImportName"),
+                    "desc": I18n.t("kde.proxies.nodeCount", { "count": parsed.count })
                 }, parsed.yaml);
             }).then(function () {
                 Notice.success(I18n.t("kde.m4.shareImport"), "");

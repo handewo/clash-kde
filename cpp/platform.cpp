@@ -12,7 +12,12 @@
 #include <QtQuick/QQuickWindow>
 #include <QtCore/QDir>
 #include <QtCore/QFileInfo>
+#include <QtCore/QLibraryInfo>
+#include <QtCore/QLocale>
+#include <QtCore/QStandardPaths>
 #include <QtCore/QString>
+#include <QtCore/QStringList>
+#include <QtCore/QTranslator>
 #include <QtCore/QUrl>
 
 namespace clash_kde {
@@ -154,6 +159,32 @@ setColorScheme(const ::rust::Str mode)
     hints->setColorScheme(Qt::ColorScheme::Light);
   } else {
     hints->unsetColorScheme();
+  }
+}
+
+void
+installQtTranslations()
+{
+  auto* app = QCoreApplication::instance();
+  const QString locale = QLocale::system().name();
+  const QString qtCatalogs = QLibraryInfo::path(QLibraryInfo::TranslationsPath);
+  const QString kdeCatalogs =
+    QStandardPaths::locate(QStandardPaths::GenericDataLocation, QStringLiteral("locale"), QStandardPaths::LocateDirectory);
+  const QStringList catalogs = {
+    // Standard buttons and messages of Qt and Qt Quick Controls.
+    qtCatalogs + QStringLiteral("/qtbase_") + locale + QStringLiteral(".qm"),
+    qtCatalogs + QStringLiteral("/qtdeclarative_") + locale + QStringLiteral(".qm"),
+    // The QML of the KDE libraries.
+    kdeCatalogs + QLatin1Char('/') + locale + QStringLiteral("/LC_MESSAGES/libkirigami6_qt.qm"),
+    kdeCatalogs + QLatin1Char('/') + locale + QStringLiteral("/LC_MESSAGES/qqc2desktopstyle_qt.qm"),
+  };
+  for (const QString& path : catalogs) {
+    auto* translator = new QTranslator(app);
+    if (!translator->load(path)) {
+      delete translator;
+      continue;
+    }
+    app->installTranslator(translator);
   }
 }
 

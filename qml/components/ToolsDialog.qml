@@ -47,7 +47,7 @@ Kirigami.Dialog {
             ipInfo = info;
         }, function (err) {
             loadingIp = false;
-            ipError = (err && err.detail) ? String(err.detail) : "Lookup failed";
+            ipError = (err && err.detail) ? String(err.detail) : I18n.t("kde.tools.lookupFailed");
         });
     }
 
@@ -147,7 +147,7 @@ Kirigami.Dialog {
             QQC2.TextField {
                 id: addNameField
                 Layout.preferredWidth: 110
-                placeholderText: "Label"
+                placeholderText: I18n.t("kde.tools.labelPlaceholder")
             }
             QQC2.TextField {
                 id: addUrlField

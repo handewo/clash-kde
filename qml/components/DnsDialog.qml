@@ -53,7 +53,7 @@ Kirigami.Dialog {
             return Api.validateDnsConfig().then(function (outcome) {
                 if (outcome && outcome.status === "invalid") {
                     statusIsError = true;
-                    statusMsg = outcome.message || "Invalid DNS config";
+                    statusMsg = outcome.message || I18n.t("kde.dns.invalid");
                     return Promise.reject({ "detail": statusMsg });
                 }
                 return Api.applyDnsConfig(true);

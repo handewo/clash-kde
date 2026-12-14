@@ -36,6 +36,28 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 static RESOLVE_DONE: AtomicBool = AtomicBool::new(false);
 
+/// The UI language saved in `verge.yaml`, read before anything else starts.
+///
+/// The application aligns its process locale to it (fonts, the toolkit's own
+/// strings), which has to happen before the toolkit initialises — long before
+/// the configuration is loaded properly.
+pub fn configured_language() -> Option<String> {
+    let text = std::fs::read_to_string(crate::utils::dirs::verge_path().ok()?).ok()?;
+    language_from_verge_yaml(&text)
+}
+
+fn language_from_verge_yaml(text: &str) -> Option<String> {
+    #[derive(serde::Deserialize)]
+    struct Language {
+        language: Option<String>,
+    }
+    let saved: Language = serde_yaml_ng::from_str(text).ok()?;
+    saved
+        .language
+        .map(|language| language.trim().to_owned())
+        .filter(|language| !language.is_empty())
+}
+
 /// Makes sure this is the only instance.
 ///
 /// `Secondary` means another instance is running: it has been asked to show
@@ -297,8 +319,20 @@ pub fn is_resolve_done() -> bool {
 
 #[cfg(test)]
 mod startup_tests {
-    use super::{SingletonDisposition, StartupAction, handle_singleton_startup};
+    use super::{SingletonDisposition, StartupAction, handle_singleton_startup, language_from_verge_yaml};
     use std::cell::Cell;
+
+    #[test]
+    fn the_saved_language_is_read_from_the_verge_config() {
+        assert_eq!(
+            language_from_verge_yaml("language: zh\ntheme_mode: system\n"),
+            Some("zh".to_owned())
+        );
+        // A config written by an older version has no language yet.
+        assert_eq!(language_from_verge_yaml("theme_mode: system\n"), None);
+        assert_eq!(language_from_verge_yaml("language: \"\"\n"), None);
+        assert_eq!(language_from_verge_yaml("not: [valid"), None);
+    }
 
     #[test]
     fn secondary_instance_exits_quietly_and_successfully() {

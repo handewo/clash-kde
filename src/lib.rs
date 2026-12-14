@@ -13,6 +13,7 @@ pub mod bridge;
 pub mod cli;
 pub mod dbus_api;
 pub mod i18n;
+pub mod locale;
 pub mod main_thread;
 pub mod smoke;
 

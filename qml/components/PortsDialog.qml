@@ -43,7 +43,7 @@ Kirigami.Dialog {
     }
 
     function probe(label: string, port: int, transports: var) {
-        probeStatus = label + ":" + port + " …";
+        probeStatus = label + I18n.colon + port + " …";
         probeError = false;
         Api.probeListener({
             "label": label,
@@ -52,10 +52,10 @@ Kirigami.Dialog {
             "transports": transports
         }).then(function () {
             probeError = false;
-            probeStatus = label + " :" + port + " — " + I18n.t("kde.m4.portFree");
+            probeStatus = label + I18n.colon + port + " — " + I18n.t("kde.m4.portFree");
         }, function (err) {
             probeError = true;
-            probeStatus = label + " :" + port + " — " + ((err && err.detail) ? String(err.detail) : I18n.t("kde.m4.portBusy"));
+            probeStatus = label + I18n.colon + port + " — " + ((err && err.detail) ? String(err.detail) : I18n.t("kde.m4.portBusy"));
         });
     }
 
@@ -89,7 +89,7 @@ Kirigami.Dialog {
             Layout.fillWidth: true
 
             RowLayout {
-                Kirigami.FormData.label: I18n.t("kde.settings.mixedPort") + ":"
+                Kirigami.FormData.label: I18n.t("kde.settings.mixedPort") + I18n.colon
                 QQC2.SpinBox { id: mixedSpin; from: 1024; to: 65535; editable: true }
                 QQC2.Button {
                     text: I18n.t("kde.m4.probe")
@@ -98,7 +98,7 @@ Kirigami.Dialog {
             }
 
             RowLayout {
-                Kirigami.FormData.label: I18n.t("kde.settings.socksPort") + ":"
+                Kirigami.FormData.label: I18n.t("kde.settings.socksPort") + I18n.colon
                 QQC2.CheckBox { id: socksCheck }
                 QQC2.SpinBox { id: socksSpin; from: 1024; to: 65535; editable: true; enabled: socksCheck.checked }
                 QQC2.Button {
@@ -108,7 +108,7 @@ Kirigami.Dialog {
             }
 
             RowLayout {
-                Kirigami.FormData.label: I18n.t("kde.settings.httpPort") + ":"
+                Kirigami.FormData.label: I18n.t("kde.settings.httpPort") + I18n.colon
                 QQC2.CheckBox { id: httpCheck }
                 QQC2.SpinBox { id: httpSpin; from: 1024; to: 65535; editable: true; enabled: httpCheck.checked }
                 QQC2.Button {
@@ -118,7 +118,7 @@ Kirigami.Dialog {
             }
 
             RowLayout {
-                Kirigami.FormData.label: "Redir Port:"
+                Kirigami.FormData.label: I18n.t("kde.settings.redirPort") + I18n.colon
                 QQC2.CheckBox { id: redirCheck }
                 QQC2.SpinBox { id: redirSpin; from: 1024; to: 65535; editable: true; enabled: redirCheck.checked }
                 QQC2.Button {
@@ -128,7 +128,7 @@ Kirigami.Dialog {
             }
 
             RowLayout {
-                Kirigami.FormData.label: "TProxy Port:"
+                Kirigami.FormData.label: I18n.t("kde.settings.tproxyPort") + I18n.colon
                 QQC2.CheckBox { id: tproxyCheck }
                 QQC2.SpinBox { id: tproxySpin; from: 1024; to: 65535; editable: true; enabled: tproxyCheck.checked }
                 QQC2.Button {

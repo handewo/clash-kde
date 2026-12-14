@@ -7,8 +7,9 @@
 #   scripts/smoke.sh [OUTPUT_DIR] [--offscreen]
 #
 # Builds, runs `clash-kde --smoke` without a display and leaves a screenshot
-# plus report.json in OUTPUT_DIR (default: build/smoke). The exit code is the
-# application's: 0 pass, 1 a failed check, 2 timeout, 3 the UI never loaded.
+# per page plus report.json in OUTPUT_DIR (default: build/smoke), once in English
+# and once in Simplified Chinese under zh/. The exit code is the application's:
+# 0 pass, 1 a failed check, 2 timeout, 3 the UI never loaded.
 #
 # With Xvfb the window is rendered through the real OpenGL path (Mesa software
 # rasteriser), which is what a session shows. --offscreen, or the fallback when
@@ -60,6 +61,12 @@ run_app() {
 }
 
 run_app "${args[@]}"
+
+# The same run in Simplified Chinese: zh/*.png show the translation and the
+# CJK glyphs, so a review of the screenshots covers both languages.
+mkdir -p "$OUTPUT_DIR/zh"
+rm --force "$OUTPUT_DIR"/zh/*.png "$OUTPUT_DIR"/zh/report.json
+run_app --smoke --screenshot-dir "$OUTPUT_DIR/zh" --smoke-lang zh --exit-after "${SMOKE_TIMEOUT:-60}"
 
 # Verify saved window geometry is restored on a subsequent launch.
 GEOM_DIR="$(mktemp -d)"

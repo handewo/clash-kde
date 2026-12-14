@@ -121,14 +121,14 @@ QtObject {
         switch (status) {
         case "import_sub_url::ok":
             _go("profiles");
-            success(qsTr("Subscription imported"), "");
+            success(I18n.t("kde.notice.subscriptionImported"), "");
             break;
         case "import_sub_url::error":
             _go("profiles");
-            error(qsTr("Failed to import subscription"), detail);
+            error(I18n.t("profiles.page.feedback.errors.importFailed"), detail);
             break;
         case "set_config::error":
-            error(qsTr("Configuration update failed"), detail);
+            error(I18n.t("kde.notice.setConfigError"), detail);
             break;
         case "core_start::error":
             _readCoreStartupError();
@@ -139,7 +139,7 @@ QtObject {
                     if (openServiceDialog)
                         openServiceDialog("serviceLocationRefused");
                     else
-                        warning(qsTr("Privileged service requires repair"), qsTr("Reinstall the service from Settings to restore TUN mode."), 0);
+                        warning(I18n.t("kde.notice.serviceRepairTitle"), I18n.t("kde.notice.serviceRepairDetail"), 0);
                 }
             }).catch(function () {});
             break;
@@ -148,7 +148,7 @@ QtObject {
                 if (command) {
                     if (_shownOwnerNoticeId >= 0)
                         dismiss(_shownOwnerNoticeId);
-                    _shownOwnerNoticeId = warning(qsTr("Application data directory is not owned by the current user"), String(command), 0);
+                    _shownOwnerNoticeId = warning(I18n.t("kde.notice.dataNotOwned"), String(command), 0);
                 }
             }).catch(function () {});
             break;
@@ -157,101 +157,101 @@ QtObject {
                 if (!fallback)
                     return;
                 if (fallback.kind === "coreRejected")
-                    warning(qsTr("Fell back to sidecar mode"), fallback.reason || "", 0);
+                    warning(I18n.t("kde.notice.sidecarFallbackCoreRejected"), fallback.reason || "", 0);
                 else if (fallback.kind === "notAutoStarted")
-                    warning(qsTr("Privileged service is not running"), qsTr("Running in sidecar mode."), 6000);
+                    warning(I18n.t("kde.notice.serviceNotRunning"), I18n.t("kde.notice.serviceNotRunningDetail"), 6000);
                 else
-                    warning(qsTr("Running in sidecar mode"), "", 6000);
+                    warning(I18n.t("kde.notice.sidecarMode"), "", 6000);
             }).catch(function () {});
             break;
         case "dns_override::auto_disabled":
             Api.takeDnsOverrideNotice().then(function (pending) {
                 if (pending)
-                    info(qsTr("DNS override was automatically disabled"), "");
+                    info(I18n.t("kde.notice.dnsOverrideDisabled"), "");
             }).catch(function () {});
             break;
         case "enhance::discarded_keys":
             Api.takeDiscardedKeysNotice().then(function (keys) {
                 if (keys)
-                    warning(qsTr("Some profile keys were discarded during merge"), String(keys));
+                    warning(I18n.t("kde.notice.discardedKeys"), String(keys));
             }).catch(function () {});
             break;
         case "tun_mode::auto_disabled":
-            info(qsTr("TUN mode was disabled because the privileged service is unavailable"), "");
+            info(I18n.t("kde.notice.tunAutoDisabled"), "");
             break;
         case "tun_mode::auto_disable_failed":
-            error(qsTr("Failed to automatically disable TUN mode"), "");
+            error(I18n.t("kde.notice.tunAutoDisableFailed"), "");
             break;
         case "app_restart::core_stop_failed":
-            error(qsTr("Restart cancelled: could not stop the proxy core"), detail);
+            error(I18n.t("kde.notice.restartCoreStopFailed"), detail);
             break;
         case "app_quit::core_stop_failed":
-            error(qsTr("Quit cancelled: could not stop the proxy core"), detail);
+            error(I18n.t("kde.notice.quitCoreStopFailed"), detail);
             break;
         case "update_with_clash_proxy":
-            success(qsTr("Updated via Clash proxy"), detail);
+            success(I18n.t("kde.notice.updatedViaClashProxy"), detail);
             break;
         case "update_failed_even_with_clash":
-            error(qsTr("Update failed even with Clash proxy"), detail);
+            error(I18n.t("kde.notice.updateFailedEvenWithClash"), detail);
             break;
         case "reactivate_profiles::error":
-            error(qsTr("Failed to reactivate profiles"), detail);
+            error(I18n.t("profiles.page.feedback.errors.enhanceFailed"), detail);
             break;
         case "update_failed":
-            error(qsTr("Profile update failed"), detail);
+            error(I18n.t("profiles.page.feedback.errors.updateFailed"), detail);
             break;
         case "config_validate::boot_error":
-            error(qsTr("Configuration boot validation failed"), detail);
+            error(I18n.t("kde.notice.validationBootError"), detail);
             break;
         case "config_validate::error":
-            error(qsTr("Configuration validation failed"), detail);
+            error(I18n.t("shared.feedback.validation.config.failed"), detail);
             break;
         case "config_validate::process_terminated":
-            error(qsTr("Configuration validation process terminated unexpectedly"), "");
+            error(I18n.t("shared.feedback.validation.config.processTerminated"), "");
             break;
         case "config_validate::script_error":
-            error(qsTr("Profile script error"), detail);
+            error(I18n.t("shared.feedback.validation.script.fileError"), detail);
             break;
         case "config_validate::script_syntax_error":
-            error(qsTr("Profile script syntax error"), detail);
+            error(I18n.t("shared.feedback.validation.script.syntaxError"), detail);
             break;
         case "config_validate::script_missing_main":
-            error(qsTr("Profile script is missing main()"), detail);
+            error(I18n.t("shared.feedback.validation.script.missingMain"), detail);
             break;
         case "config_validate::file_not_found":
-            error(qsTr("Profile script file not found"), detail);
+            error(I18n.t("shared.feedback.validation.script.fileNotFound"), detail);
             break;
         case "config_validate::yaml_syntax_error":
-            error(qsTr("YAML syntax error"), detail);
+            error(I18n.t("shared.feedback.validation.yaml.syntaxError"), detail);
             break;
         case "config_validate::yaml_read_error":
-            error(qsTr("Failed to read YAML file"), detail);
+            error(I18n.t("shared.feedback.validation.yaml.readError"), detail);
             break;
         case "config_validate::yaml_mapping_error":
-            error(qsTr("YAML root must be a mapping"), detail);
+            error(I18n.t("shared.feedback.validation.yaml.mappingError"), detail);
             break;
         case "config_validate::merge_syntax_error":
-            error(qsTr("Merge file syntax error"), detail);
+            error(I18n.t("shared.feedback.validation.merge.syntaxError"), detail);
             break;
         case "config_validate::merge_mapping_error":
-            error(qsTr("Merge file root must be a mapping"), detail);
+            error(I18n.t("shared.feedback.validation.merge.mappingError"), detail);
             break;
         case "config_core::change_success":
-            success(qsTr("Switched core to %1").arg(detail), "");
+            success(I18n.t("kde.core.switchedTo", { "name": detail }), "");
             break;
         case "config_core::change_error":
-            error(qsTr("Failed to switch core"), detail);
+            error(I18n.t("kde.core.changeFailed"), detail);
             break;
         case "mixed_port::fallback": {
             const parts = detail.split(",");
             if (parts.length >= 2)
-                info(qsTr("Port %1 is in use; serving on %2 for this session").arg(parts[0]).arg(parts[1]), "");
+                info(I18n.t("kde.notice.mixedPortFallback", { "old": parts[0], "new": parts[1] }), "");
             else
-                info(qsTr("Mixed port fell back to an available port"), detail);
+                info(I18n.t("kde.notice.mixedPortFallbackGeneric"), detail);
             break;
         }
         case "mixed_port::fallback_error":
-            error(qsTr("Failed to fall back from occupied mixed port"), detail);
+            error(I18n.t("kde.notice.mixedPortFallbackError"), detail);
             break;
         default:
             console.warn("clash-kde: unhandled notice status:", status, detail);
@@ -273,8 +273,8 @@ QtObject {
             if (read === _settledStartupErrorRead && _shownStartupError !== key) {
                 _shownStartupError = key;
                 const title = failure.kind === "serviceCoreStopped"
-                    ? qsTr("Service proxy core stopped")
-                    : qsTr("Proxy core failed to start");
+                    ? I18n.t("kde.notice.serviceCoreStopped")
+                    : I18n.t("kde.notice.coreStartFailed");
                 error(title, failure.detail || "", 0);
             }
         }).catch(function () {});

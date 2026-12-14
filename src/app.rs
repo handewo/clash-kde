@@ -3,7 +3,7 @@
 
 //! Process entry: environment normalisation, backend boot, Qt setup, event loop.
 
-use crate::{APP_ID, QML_MODULE_PATH, adapters, bridge, cli, cli::Command, smoke};
+use crate::{APP_ID, QML_MODULE_PATH, adapters, bridge, cli, cli::Command, locale, smoke};
 use clash_core::boot::{self, ResolveOptions, StartupAction};
 use clash_core::runtime::AsyncHandler;
 use cxx_qt_lib::{QGuiApplication, QQmlApplicationEngine, QQuickStyle, QUrl};
@@ -61,6 +61,14 @@ pub fn run() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
+
+    // The toolkit, its translations and fontconfig read the locale once, at
+    // start-up: line it up with the UI language while no other thread exists.
+    let language = smoke::language().map_or_else(clash_core::boot::configured_language, |language| {
+        Some(language.to_owned())
+    });
+    // SAFETY: still the only thread.
+    unsafe { locale::sync(language.as_deref()) };
 
     let exit_code = run_application(is_smoke, start_core, mock_mihomo, deep_link);
 
@@ -154,6 +162,7 @@ fn run_application(is_smoke: bool, start_core: bool, mock_mihomo: bool, deep_lin
     bridge::platform::ffi::setApplicationIdentity("clash-kde", "clash-kde", APP_ID);
     bridge::platform::ffi::ensureIconTheme();
     bridge::platform::ffi::setApplicationIcon(kde_platform::icons::icons().application_png);
+    bridge::platform::ffi::installQtTranslations();
 
     // Install ports before loading QML so any event or window request has a
     // destination.

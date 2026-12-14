@@ -109,7 +109,7 @@ Kirigami.ScrollablePage {
                                     font.pointSize: Kirigami.Theme.smallFont.pointSize
                                     font.bold: true
                                     color: page.statusColor(card.itemStatus)
-                                    text: card.busy ? I18n.t("kde.unlock.checking") : card.itemStatus
+                                    text: card.busy ? I18n.t("kde.unlock.checking") : I18n.unlockStatus(card.itemStatus)
                                 }
                             }
                         }

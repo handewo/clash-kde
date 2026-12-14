@@ -44,7 +44,7 @@ Kirigami.Dialog {
                 statusMsg = String(failure.detail);
             } else {
                 statusError = false;
-                statusMsg = "Switched to " + coreName;
+                statusMsg = I18n.t("kde.core.switchedTo", { "name": coreName });
                 VergeStore.refresh();
                 ClashStore.refresh();
             }
@@ -69,24 +69,24 @@ Kirigami.Dialog {
             Layout.fillWidth: true
 
             QQC2.Label {
-                Kirigami.FormData.label: I18n.t("kde.settings.coreVersion") + ":"
+                Kirigami.FormData.label: I18n.t("kde.settings.coreVersion") + I18n.colon
                 font.bold: true
                 text: VergeStore.clashCore + (ClashStore.version ? (" (" + ClashStore.version + ")") : "")
             }
 
             RowLayout {
-                Kirigami.FormData.label: "Channel:"
+                Kirigami.FormData.label: I18n.t("kde.core.channel") + I18n.colon
                 spacing: Kirigami.Units.smallSpacing
 
                 QQC2.Button {
-                    text: "Mihomo Release"
+                    text: I18n.t("kde.core.release")
                     checked: VergeStore.clashCore === "verge-mihomo"
                     enabled: !dialog.busy
                     onClicked: dialog.switchCore("verge-mihomo")
                 }
 
                 QQC2.Button {
-                    text: "Mihomo Alpha"
+                    text: I18n.t("kde.core.alpha")
                     checked: VergeStore.clashCore === "verge-mihomo-alpha"
                     enabled: !dialog.busy
                     onClicked: dialog.switchCore("verge-mihomo-alpha")
@@ -94,11 +94,11 @@ Kirigami.Dialog {
             }
 
             RowLayout {
-                Kirigami.FormData.label: "Maintenance:"
+                Kirigami.FormData.label: I18n.t("kde.core.maintenance") + I18n.colon
                 spacing: Kirigami.Units.smallSpacing
 
                 QQC2.Button {
-                    text: "Upgrade Core"
+                    text: I18n.t("kde.core.upgrade")
                     icon.name: "system-software-update"
                     enabled: !dialog.busy
                     onClicked: {
@@ -106,7 +106,7 @@ Kirigami.Dialog {
                         Api.upgradeClashCore(false).then(function (report) {
                             dialog.busy = false;
                             dialog.statusError = false;
-                            dialog.statusMsg = report && report.upgraded ? "Core upgraded" : "Core is already up to date";
+                            dialog.statusMsg = report && report.upgraded ? I18n.t("kde.core.upgraded") : I18n.t("kde.core.upToDate");
                             ClashStore.refresh();
                         }, function (err) {
                             dialog.busy = false;
@@ -117,7 +117,7 @@ Kirigami.Dialog {
                 }
 
                 QQC2.Button {
-                    text: "Update GeoData"
+                    text: I18n.t("kde.core.updateGeo")
                     icon.name: "globe"
                     enabled: !dialog.busy && RunState.coreRunning
                     onClicked: {
@@ -125,7 +125,7 @@ Kirigami.Dialog {
                         Api.mihomoUpdateGeo().then(function () {
                             dialog.busy = false;
                             dialog.statusError = false;
-                            dialog.statusMsg = "GeoIP / GeoSite updated";
+                            dialog.statusMsg = I18n.t("kde.core.geoUpdated");
                         }, function (err) {
                             dialog.busy = false;
                             dialog.statusError = true;

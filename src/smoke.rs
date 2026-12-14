@@ -37,6 +37,13 @@ pub fn output_dir() -> Option<&'static Path> {
     OPTIONS.get().map(|options| options.output_dir.as_path())
 }
 
+/// Language the smoke run leaves the UI in after its checks; `None` keeps
+/// English. Drives the process locale as well, so the screenshots show the
+/// fonts of that language.
+pub fn language() -> Option<&'static str> {
+    OPTIONS.get().and_then(|options| options.language.as_deref())
+}
+
 /// Fails the run unless the UI reports within the configured timeout.
 ///
 /// Must be called after the engine has been told to load the UI.

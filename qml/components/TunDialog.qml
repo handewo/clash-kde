@@ -65,13 +65,13 @@ Kirigami.Dialog {
     Kirigami.FormLayout {
         QQC2.ComboBox {
             id: stackCombo
-            Kirigami.FormData.label: "Stack:"
+            Kirigami.FormData.label: I18n.t("kde.tun.stack") + I18n.colon
             model: dialog.stacks
         }
 
         QQC2.TextField {
             id: deviceField
-            Kirigami.FormData.label: "Device:"
+            Kirigami.FormData.label: I18n.t("kde.tun.device") + I18n.colon
             Layout.fillWidth: true
         }
 
@@ -86,25 +86,25 @@ Kirigami.Dialog {
 
         QQC2.TextField {
             id: dnsHijackField
-            Kirigami.FormData.label: "DNS Hijack:"
+            Kirigami.FormData.label: I18n.t("kde.tun.dnsHijack") + I18n.colon
             Layout.fillWidth: true
             placeholderText: "any:53"
         }
 
         QQC2.CheckBox {
             id: autoRouteCheck
-            Kirigami.FormData.label: "Routing:"
-            text: "Auto Route"
+            Kirigami.FormData.label: I18n.t("kde.tun.routing") + I18n.colon
+            text: I18n.t("kde.tun.autoRoute")
         }
 
         QQC2.CheckBox {
             id: autoDetectCheck
-            text: "Auto Detect Interface"
+            text: I18n.t("kde.tun.autoDetectInterface")
         }
 
         QQC2.CheckBox {
             id: strictRouteCheck
-            text: "Strict Route"
+            text: I18n.t("kde.tun.strictRoute")
         }
     }
 }

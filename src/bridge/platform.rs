@@ -23,5 +23,6 @@ pub mod ffi {
         fn setApplicationIdentity(app_name: &str, org_name: &str, org_domain: &str);
         fn setClipboardText(text: &str);
         fn setColorScheme(mode: &str);
+        fn installQtTranslations();
     }
 }

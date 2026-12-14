@@ -19,14 +19,14 @@ Kirigami.Dialog {
     id: dialog
 
     readonly property var actionsList: [
-        { "id": "open_or_close_dashboard", "label": "Show / Hide Window" },
-        { "id": "clash_mode_rule", "label": "Switch to Rule Mode" },
-        { "id": "clash_mode_global", "label": "Switch to Global Mode" },
-        { "id": "clash_mode_direct", "label": "Switch to Direct Mode" },
-        { "id": "toggle_system_proxy", "label": "Toggle System Proxy" },
-        { "id": "toggle_tun_mode", "label": "Toggle TUN Mode" },
-        { "id": "reactivate_profiles", "label": "Reactivate Profiles" },
-        { "id": "quit", "label": "Quit Clash KDE" }
+        { "id": "open_or_close_dashboard", "label": I18n.t("kde.hotkey.openOrCloseDashboard") },
+        { "id": "clash_mode_rule", "label": I18n.t("kde.hotkey.clashModeRule") },
+        { "id": "clash_mode_global", "label": I18n.t("kde.hotkey.clashModeGlobal") },
+        { "id": "clash_mode_direct", "label": I18n.t("kde.hotkey.clashModeDirect") },
+        { "id": "toggle_system_proxy", "label": I18n.t("kde.hotkey.toggleSystemProxy") },
+        { "id": "toggle_tun_mode", "label": I18n.t("kde.hotkey.toggleTunMode") },
+        { "id": "reactivate_profiles", "label": I18n.t("kde.hotkey.reactivateProfiles") },
+        { "id": "quit", "label": I18n.t("kde.hotkey.quit") }
     ]
 
     property var draftMap: ({})
@@ -80,7 +80,7 @@ Kirigami.Dialog {
 
         QQC2.CheckBox {
             id: enableCheck
-            text: "Enable KDE Plasma global shortcuts (KGlobalAccel)"
+            text: I18n.t("kde.hotkey.enable")
         }
 
         Kirigami.FormLayout {
@@ -98,7 +98,7 @@ Kirigami.Dialog {
                     QQC2.TextField {
                         Layout.fillWidth: true
                         enabled: enableCheck.checked
-                        placeholderText: "e.g. Ctrl+Shift+P"
+                        placeholderText: I18n.t("kde.hotkey.placeholder")
                         text: dialog.draftMap[hkRow.modelData.id] || ""
                         onTextEdited: dialog.setBinding(hkRow.modelData.id, text)
                     }

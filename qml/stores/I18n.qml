@@ -10,7 +10,9 @@ import io.github.handewo.clash_kde
 
 /**
  * UI localization singleton backed by Clash Verge Rev's bundled locales plus
- * `kde.json` overlays (en + zh in M3, fallback to `en` for missing keys).
+ * `kde.json` overlays (en + zh, fallback to `en` for missing keys). All
+ * user-visible text goes through here; `scripts/i18n-check.py` verifies that
+ * every key resolves in both languages and that nothing uses `qsTr`.
  *
  * Every call to `t(key, vars)` reads `revision` so QML property bindings
  * automatically re-evaluate when the active language changes.
@@ -51,6 +53,58 @@ QtObject {
         language = next;
         _active = _parse(Backend.localeJson(next));
         revision++;
+    }
+
+    /** The colon of the active language: half-width in Latin scripts, full-width in CJK. */
+    readonly property string colon: ["zh", "zhtw", "jp", "ko"].indexOf(language) >= 0 ? "：" : ":"
+
+    /** The name of a core running mode as the backend reports it (`Sidecar`, `Service`, `NotRunning`). */
+    function runMode(mode: string): string {
+        switch (mode) {
+        case "Sidecar":
+            return t("kde.runMode.sidecar");
+        case "Service":
+            return t("kde.runMode.service");
+        case "NotRunning":
+            return t("kde.runMode.notRunning");
+        default:
+            return t("kde.runMode.unknown");
+        }
+    }
+
+    /** The name of a privileged-service state as the backend reports it (`notInstalled`, `ready`, …). */
+    function serviceState(state: string): string {
+        const keys = {
+            "unknown": "kde.serviceState.unknown",
+            "notInstalled": "kde.serviceState.notInstalled",
+            "ready": "kde.serviceState.ready",
+            "versionMismatch": "kde.serviceState.versionMismatch",
+            "unavailable": "kde.serviceState.unavailable"
+        };
+        return t(keys[state] || "kde.serviceState.unknown");
+    }
+
+    /**
+     * A streaming-service check result. The checker reports English text with
+     * an optional reason in parentheses; only the verdict is translated.
+     */
+    function unlockStatus(status: string): string {
+        const s = String(status || "");
+        if (s === "Yes" || s.startsWith("Yes ("))
+            return t("kde.unlock.statusYes");
+        if (s === "No" || s.startsWith("No ("))
+            return t("kde.unlock.statusNo");
+        if (s.startsWith("Failed"))
+            return t("kde.unlock.statusFailed");
+        if (s === "Soon")
+            return t("kde.unlock.statusSoon");
+        if (s === "Originals Only")
+            return t("kde.unlock.statusOriginals");
+        if (s === "Unsupported Country/Region")
+            return t("kde.unlock.statusUnsupported");
+        if (s === "Pending")
+            return t("kde.unlock.statusPending");
+        return s;
     }
 
     function _lookup(tree: var, key: string): var {

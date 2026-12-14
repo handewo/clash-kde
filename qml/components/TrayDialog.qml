@@ -49,8 +49,8 @@ Kirigami.Dialog {
 
     FileDialog {
         id: iconFileDialog
-        title: "Choose Tray Icon"
-        nameFilters: ["Images (*.png *.ico)"]
+        title: I18n.t("kde.tray.chooseIconFile")
+        nameFilters: [I18n.t("kde.tray.iconFilter")]
         onAccepted: {
             const path = dialog._toLocalPath(selectedFile);
             Api.copyIconFile(path, { "icon_type": dialog.pendingIconKind }).then(function () {
@@ -82,31 +82,36 @@ Kirigami.Dialog {
     Kirigami.FormLayout {
         QQC2.ComboBox {
             id: clickCombo
-            Kirigami.FormData.label: "Left-click Action:"
-            model: ["Show Window", "Toggle System Proxy", "Toggle TUN Mode", "Open Tray Menu"]
+            Kirigami.FormData.label: I18n.t("kde.tray.clickAction") + I18n.colon
+            model: [
+                I18n.t("kde.tray.clickShowWindow"),
+                I18n.t("kde.tray.clickToggleSystemProxy"),
+                I18n.t("kde.tray.clickToggleTun"),
+                I18n.t("kde.tray.clickOpenMenu")
+            ]
         }
 
         QQC2.ComboBox {
             id: groupsCombo
-            Kirigami.FormData.label: "Proxy Groups:"
-            model: ["Submenu", "Inline", "Hidden"]
+            Kirigami.FormData.label: I18n.t("kde.tray.groups") + I18n.colon
+            model: [I18n.t("kde.tray.groupsSubmenu"), I18n.t("kde.tray.groupsInline"), I18n.t("kde.tray.groupsHidden")]
         }
 
         QQC2.CheckBox {
             id: inlineModesCheck
-            Kirigami.FormData.label: "Outbound Modes:"
-            text: "Show Rule / Global / Direct inline"
+            Kirigami.FormData.label: I18n.t("kde.tray.outboundModes") + I18n.colon
+            text: I18n.t("kde.tray.outboundModesInline")
         }
 
         QQC2.CheckBox {
             id: traySpeedCheck
-            Kirigami.FormData.label: "Speed Label:"
-            text: "Show live upload/download speed in tray"
+            Kirigami.FormData.label: I18n.t("kde.tray.speedLabel") + I18n.colon
+            text: I18n.t("kde.tray.speedLabelShow")
         }
 
         RowLayout {
-            Kirigami.FormData.label: "Common Icon:"
-            QQC2.CheckBox { id: commonCustomCheck; text: "Custom" }
+            Kirigami.FormData.label: I18n.t("kde.tray.commonIcon") + I18n.colon
+            QQC2.CheckBox { id: commonCustomCheck; text: I18n.t("kde.tray.custom") }
             QQC2.Button {
                 text: I18n.t("kde.m4.browse")
                 onClicked: { dialog.pendingIconKind = "common"; iconFileDialog.open(); }
@@ -114,8 +119,8 @@ Kirigami.Dialog {
         }
 
         RowLayout {
-            Kirigami.FormData.label: "System Proxy Icon:"
-            QQC2.CheckBox { id: sysproxyCustomCheck; text: "Custom" }
+            Kirigami.FormData.label: I18n.t("kde.tray.sysproxyIcon") + I18n.colon
+            QQC2.CheckBox { id: sysproxyCustomCheck; text: I18n.t("kde.tray.custom") }
             QQC2.Button {
                 text: I18n.t("kde.m4.browse")
                 onClicked: { dialog.pendingIconKind = "sysproxy"; iconFileDialog.open(); }
@@ -123,8 +128,8 @@ Kirigami.Dialog {
         }
 
         RowLayout {
-            Kirigami.FormData.label: "TUN Icon:"
-            QQC2.CheckBox { id: tunCustomCheck; text: "Custom" }
+            Kirigami.FormData.label: I18n.t("kde.tray.tunIcon") + I18n.colon
+            QQC2.CheckBox { id: tunCustomCheck; text: I18n.t("kde.tray.custom") }
             QQC2.Button {
                 text: I18n.t("kde.m4.browse")
                 onClicked: { dialog.pendingIconKind = "tun"; iconFileDialog.open(); }

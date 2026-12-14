@@ -55,7 +55,8 @@
     "directModeHint": "直连模式下所有流量均绕过代理分组。",
     "nodeCount": "{{count}} 个节点",
     "selected": "当前选中：{{name}}",
-    "clearFilter": "清除筛选"
+    "clearFilter": "清除筛选",
+    "switchFailed": "切换代理节点失败"
   },
   "profiles": {
     "importPlaceholder": "输入订阅链接（http:// 或 https://）…",
@@ -101,7 +102,14 @@
     "updatedAgo": "更新于 {{time}}",
     "neverUpdated": "尚未更新",
     "expiresOn": "到期时间：{{date}}",
-    "usage": "{{used}} / {{total}}"
+    "usage": "{{used}} / {{total}}",
+    "fetchOptions": "下载选项",
+    "fetchWithSystemProxy": "使用系统代理",
+    "fetchWithCoreProxy": "使用 Clash 内核代理",
+    "allowInvalidCerts": "接受无效的 TLS 证书",
+    "defaultRemoteName": "远程配置",
+    "defaultLocalName": "本地配置",
+    "defaultImportName": "导入的节点"
   },
   "connections": {
     "activeTab": "活跃（{{count}}）",
@@ -241,7 +249,12 @@
     "toolsConfig": "延迟测试与 IP 信息",
     "toolsConfigDesc": "测试常用网站延迟并查询当前出口 IP",
     "importCvr": "从 Clash Verge Rev 导入",
-    "importCvrDesc": "一键迁移现有 Clash Verge Rev 的配置与订阅文件"
+    "importCvrDesc": "一键迁移现有 Clash Verge Rev 的配置与订阅文件",
+    "mixedPortTag": "（混合端口：{{port}}）",
+    "stateTag": "（{{state}}）",
+    "redirPort": "Redir 透明代理端口",
+    "tproxyPort": "Tproxy 透明代理端口",
+    "languageRestart": "语言已更改。字体与系统对话框将在重启后完全生效。"
   },
   "unlock": {
     "checkAll": "全部检测",
@@ -249,7 +262,14 @@
     "checking": "检测中…",
     "region": "地区：{{region}}",
     "updated": "检测于 {{time}}",
-    "subtitle": "通过当前代理检测流媒体与 AI 平台的区域解锁情况"
+    "subtitle": "通过当前代理检测流媒体与 AI 平台的区域解锁情况",
+    "statusPending": "待检测",
+    "statusYes": "可用",
+    "statusNo": "不可用",
+    "statusFailed": "检测失败",
+    "statusSoon": "即将上线",
+    "statusOriginals": "仅限自制内容",
+    "statusUnsupported": "不支持该国家 / 地区"
   },
   "m4": {
     "providers": "代理提供者",
@@ -299,6 +319,152 @@
     "apply": "应用",
     "add": "添加",
     "clear": "清空",
-    "open": "打开"
+    "open": "打开",
+    "cvrImported": "已导入 {{count}} 个文件"
+  },
+  "unit": {
+    "hour": "小时",
+    "minute": "分",
+    "second": "秒"
+  },
+  "runMode": {
+    "sidecar": "Sidecar",
+    "service": "系统服务",
+    "notRunning": "未运行",
+    "unknown": "未知"
+  },
+  "serviceState": {
+    "unknown": "状态未知",
+    "notInstalled": "未安装",
+    "ready": "已就绪",
+    "versionMismatch": "版本不匹配",
+    "unavailable": "不可用"
+  },
+  "service": {
+    "tunReady": "已就绪",
+    "tunNeedsService": "需要系统服务"
+  },
+  "sysproxy": {
+    "statusLabel": "KDE 状态",
+    "statusOn": "已启用",
+    "statusOff": "未启用",
+    "host": "代理主机",
+    "guard": "系统代理守卫",
+    "guardDesc": "定期重新应用系统代理设置",
+    "guardInterval": "守卫间隔（秒）",
+    "bypass": "代理绕过",
+    "bypassDefault": "始终使用默认绕过",
+    "bypassCustom": "自定义代理绕过",
+    "pac": "PAC 模式",
+    "pacDesc": "使用 PAC 模式（提供代理自动配置脚本）"
+  },
+  "tun": {
+    "stack": "TUN 模式堆栈",
+    "device": "虚拟网卡名称",
+    "dnsHijack": "DNS 劫持",
+    "routing": "路由",
+    "autoRoute": "自动设置全局路由",
+    "autoDetectInterface": "自动选择流量出口接口",
+    "strictRoute": "严格路由"
+  },
+  "dns": {
+    "invalid": "DNS 配置无效"
+  },
+  "core": {
+    "switchedTo": "已切换内核为 {{name}}",
+    "channel": "内核渠道",
+    "release": "Mihomo 稳定版",
+    "alpha": "Mihomo Alpha 版",
+    "maintenance": "维护",
+    "upgrade": "升级内核",
+    "upgraded": "内核已升级",
+    "upToDate": "内核已是最新版本",
+    "updateGeo": "更新地理数据库",
+    "geoUpdated": "GeoIP / GeoSite 已更新",
+    "changeFailed": "切换内核失败"
+  },
+  "extctrl": {
+    "tcpController": "TCP 控制器",
+    "listenAddress": "监听地址",
+    "secret": "访问密钥",
+    "cors": "CORS",
+    "allowPrivateNetwork": "允许私有网络访问",
+    "allowOrigins": "允许的来源",
+    "webUi": "网页界面"
+  },
+  "backup": {
+    "fileFilter": "备份归档 (*.zip)",
+    "allFilesFilter": "所有文件 (*)",
+    "webdavUrl": "WebDAV 地址",
+    "username": "用户名",
+    "password": "密码",
+    "trigger": "触发方式",
+    "onChange": "设置变更时自动备份",
+    "schedule": "定时备份",
+    "scheduleEnable": "启用周期性定时备份",
+    "interval": "间隔（小时）"
+  },
+  "hotkey": {
+    "openOrCloseDashboard": "显示 / 隐藏窗口",
+    "clashModeRule": "切换到规则模式",
+    "clashModeGlobal": "切换到全局模式",
+    "clashModeDirect": "切换到直连模式",
+    "toggleSystemProxy": "开关系统代理",
+    "toggleTunMode": "开关 TUN 模式",
+    "reactivateProfiles": "重新激活订阅",
+    "quit": "退出 Clash KDE",
+    "enable": "启用 KDE Plasma 全局快捷键（KGlobalAccel）",
+    "placeholder": "例如：Ctrl+Shift+P"
+  },
+  "tray": {
+    "chooseIconFile": "选择托盘图标",
+    "iconFilter": "图像 (*.png *.ico)",
+    "clickAction": "左键点击动作",
+    "clickShowWindow": "显示窗口",
+    "clickToggleSystemProxy": "开关系统代理",
+    "clickToggleTun": "开关 TUN 模式",
+    "clickOpenMenu": "打开托盘菜单",
+    "groups": "代理分组",
+    "groupsSubmenu": "子菜单",
+    "groupsInline": "直接显示",
+    "groupsHidden": "隐藏",
+    "outboundModes": "出站模式",
+    "outboundModesInline": "直接显示“规则 / 全局 / 直连”",
+    "speedLabel": "速度显示",
+    "speedLabelShow": "在托盘中显示实时上传 / 下载速度",
+    "commonIcon": "常规图标",
+    "custom": "自定义",
+    "sysproxyIcon": "系统代理图标",
+    "tunIcon": "TUN 图标"
+  },
+  "tools": {
+    "lookupFailed": "查询失败",
+    "labelPlaceholder": "名称"
+  },
+  "notice": {
+    "settingsUpdateFailed": "设置保存失败",
+    "subscriptionImported": "订阅导入成功",
+    "setConfigError": "配置更新失败",
+    "serviceRepairTitle": "系统服务需要修复",
+    "serviceRepairDetail": "请在设置中重新安装系统服务，以恢复 TUN 模式。",
+    "dataNotOwned": "应用数据目录不属于当前用户",
+    "sidecarFallbackCoreRejected": "已回退为 Sidecar 模式",
+    "serviceNotRunning": "系统服务未运行",
+    "serviceNotRunningDetail": "正在以 Sidecar 模式运行。",
+    "sidecarMode": "正在以 Sidecar 模式运行",
+    "dnsOverrideDisabled": "DNS 覆写已自动关闭",
+    "discardedKeys": "合并配置时丢弃了部分字段",
+    "tunAutoDisabled": "系统服务不可用，TUN 模式已自动关闭",
+    "tunAutoDisableFailed": "自动关闭 TUN 模式失败",
+    "restartCoreStopFailed": "已取消重启：无法停止代理内核",
+    "quitCoreStopFailed": "已取消退出：无法停止代理内核",
+    "updatedViaClashProxy": "已通过 Clash 代理完成更新",
+    "updateFailedEvenWithClash": "通过 Clash 代理更新仍然失败",
+    "validationBootError": "启动时配置校验失败",
+    "serviceCoreStopped": "系统服务代理内核已停止",
+    "coreStartFailed": "代理内核启动失败",
+    "mixedPortFallback": "端口 {{old}} 已被占用，本次会话改用 {{new}}",
+    "mixedPortFallbackGeneric": "混合端口已回退到可用端口",
+    "mixedPortFallbackError": "混合端口被占用，且回退失败"
   }
 }

@@ -26,6 +26,7 @@ pub mod qobject {
         #[qproperty(bool, ready)]
         #[qproperty(bool, smoke)]
         #[qproperty(QString, smoke_dir, cxx_name = "smokeDir")]
+        #[qproperty(QString, smoke_language, cxx_name = "smokeLanguage")]
         #[qproperty(bool, tray_available, cxx_name = "trayAvailable")]
         #[qproperty(QString, app_version, cxx_name = "appVersion")]
         #[qproperty(QString, startup_error, cxx_name = "startupError")]
@@ -101,6 +102,7 @@ pub struct BackendRust {
     ready: bool,
     smoke: bool,
     smoke_dir: QString,
+    smoke_language: QString,
     tray_available: bool,
     app_version: QString,
     startup_error: QString,
@@ -114,6 +116,7 @@ impl Default for BackendRust {
             ready: false,
             smoke: crate::smoke::active(),
             smoke_dir,
+            smoke_language: crate::smoke::language().map_or_else(QString::default, |language| language.into()),
             tray_available: false,
             app_version: env!("CARGO_PKG_VERSION").into(),
             startup_error: QString::default(),

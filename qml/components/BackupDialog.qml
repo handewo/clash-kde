@@ -72,7 +72,7 @@ Kirigami.Dialog {
     FileDialog {
         id: importFileDialog
         title: I18n.t("kde.m4.importBackup")
-        nameFilters: ["Backup archives (*.zip)", "All files (*)"]
+        nameFilters: [I18n.t("kde.backup.fileFilter"), I18n.t("kde.backup.allFilesFilter")]
         onAccepted: {
             const path = dialog._toLocalPath(selectedFile);
             Api.importLocalBackup(path).then(function () {
@@ -88,7 +88,7 @@ Kirigami.Dialog {
         id: exportFileDialog
         title: I18n.t("kde.m4.exportBackup")
         fileMode: FileDialog.SaveFile
-        nameFilters: ["Backup archives (*.zip)"]
+        nameFilters: [I18n.t("kde.backup.fileFilter")]
         onAccepted: {
             const path = dialog._toLocalPath(selectedFile);
             Api.exportLocalBackup(dialog.pendingExportFile, path).then(function () {
@@ -226,9 +226,9 @@ Kirigami.Dialog {
 
             Kirigami.FormLayout {
                 Layout.fillWidth: true
-                QQC2.TextField { id: webdavUrl; Kirigami.FormData.label: "WebDAV URL:"; Layout.fillWidth: true }
-                QQC2.TextField { id: webdavUser; Kirigami.FormData.label: "Username:"; Layout.fillWidth: true }
-                QQC2.TextField { id: webdavPass; Kirigami.FormData.label: "Password:"; Layout.fillWidth: true; echoMode: TextInput.Password }
+                QQC2.TextField { id: webdavUrl; Kirigami.FormData.label: I18n.t("kde.backup.webdavUrl") + I18n.colon; Layout.fillWidth: true }
+                QQC2.TextField { id: webdavUser; Kirigami.FormData.label: I18n.t("kde.backup.username") + I18n.colon; Layout.fillWidth: true }
+                QQC2.TextField { id: webdavPass; Kirigami.FormData.label: I18n.t("kde.backup.password") + I18n.colon; Layout.fillWidth: true; echoMode: TextInput.Password }
             }
 
             RowLayout {
@@ -312,21 +312,21 @@ Kirigami.Dialog {
 
             QQC2.CheckBox {
                 id: autoOnChangeCheck
-                Kirigami.FormData.label: "Trigger:"
-                text: "Back up automatically when settings change"
+                Kirigami.FormData.label: I18n.t("kde.backup.trigger") + I18n.colon
+                text: I18n.t("kde.backup.onChange")
                 onToggled: VergeStore.patch({ "auto_backup_on_change": checked })
             }
 
             QQC2.CheckBox {
                 id: autoScheduleCheck
-                Kirigami.FormData.label: "Schedule:"
-                text: "Enable periodic scheduled backups"
+                Kirigami.FormData.label: I18n.t("kde.backup.schedule") + I18n.colon
+                text: I18n.t("kde.backup.scheduleEnable")
                 onToggled: VergeStore.patch({ "enable_auto_backup_schedule": checked })
             }
 
             QQC2.SpinBox {
                 id: autoIntervalSpin
-                Kirigami.FormData.label: "Interval (hours):"
+                Kirigami.FormData.label: I18n.t("kde.backup.interval") + I18n.colon
                 from: 1
                 to: 720
                 editable: true

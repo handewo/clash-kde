@@ -49,7 +49,7 @@ Kirigami.Dialog {
         errorMsg = "";
         Api.importFromClashVergeRev(pathField.text.trim() || null).then(function (report) {
             busy = false;
-            Notice.success(I18n.t("kde.settings.importCvr"), String(report.copiedFiles || 0) + " files imported");
+            Notice.success(I18n.t("kde.settings.importCvr"), I18n.t("kde.m4.cvrImported", { "count": Number(report.copiedFiles || 0) }));
             ProfilesStore.refresh();
             VergeStore.refresh();
             ClashStore.refresh();

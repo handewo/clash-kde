@@ -87,20 +87,20 @@ Kirigami.Dialog {
 
             QQC2.CheckBox {
                 id: enableCtrlCheck
-                Kirigami.FormData.label: "TCP Controller:"
+                Kirigami.FormData.label: I18n.t("kde.extctrl.tcpController") + I18n.colon
                 text: I18n.t("kde.settings.externalController")
             }
 
             QQC2.TextField {
                 id: addrField
-                Kirigami.FormData.label: "Listen Address:"
+                Kirigami.FormData.label: I18n.t("kde.extctrl.listenAddress") + I18n.colon
                 Layout.fillWidth: true
                 enabled: enableCtrlCheck.checked
             }
 
             QQC2.TextField {
                 id: secretField
-                Kirigami.FormData.label: "Secret:"
+                Kirigami.FormData.label: I18n.t("kde.extctrl.secret") + I18n.colon
                 Layout.fillWidth: true
                 echoMode: TextInput.PasswordEchoOnEdit
                 enabled: enableCtrlCheck.checked
@@ -108,14 +108,14 @@ Kirigami.Dialog {
 
             QQC2.CheckBox {
                 id: corsPrivateCheck
-                Kirigami.FormData.label: "CORS:"
-                text: "Allow Private Network"
+                Kirigami.FormData.label: I18n.t("kde.extctrl.cors") + I18n.colon
+                text: I18n.t("kde.extctrl.allowPrivateNetwork")
                 enabled: enableCtrlCheck.checked
             }
 
             QQC2.TextField {
                 id: corsOriginsField
-                Kirigami.FormData.label: "Allow Origins:"
+                Kirigami.FormData.label: I18n.t("kde.extctrl.allowOrigins") + I18n.colon
                 Layout.fillWidth: true
                 enabled: enableCtrlCheck.checked
                 placeholderText: "*"
@@ -126,7 +126,7 @@ Kirigami.Dialog {
 
         Kirigami.Heading {
             level: 4
-            text: "Web UI"
+            text: I18n.t("kde.extctrl.webUi")
         }
 
         RowLayout {

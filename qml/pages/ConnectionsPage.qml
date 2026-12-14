@@ -360,41 +360,41 @@ Kirigami.Page {
             readonly property var conn: page.selectedConnection || ({})
 
             QQC2.Label {
-                Kirigami.FormData.label: I18n.t("kde.connections.host") + ":"
+                Kirigami.FormData.label: I18n.t("kde.connections.host") + I18n.colon
                 text: parent.conn.host || "—"
             }
             QQC2.Label {
-                Kirigami.FormData.label: I18n.t("kde.connections.network") + ":"
+                Kirigami.FormData.label: I18n.t("kde.connections.network") + I18n.colon
                 text: (parent.conn.network || "").toUpperCase() + (parent.conn.type ? (" (" + parent.conn.type + ")") : "")
             }
             QQC2.Label {
-                Kirigami.FormData.label: I18n.t("kde.connections.source") + ":"
+                Kirigami.FormData.label: I18n.t("kde.connections.source") + I18n.colon
                 text: parent.conn.source || "—"
             }
             QQC2.Label {
-                Kirigami.FormData.label: I18n.t("kde.connections.destination") + ":"
+                Kirigami.FormData.label: I18n.t("kde.connections.destination") + I18n.colon
                 text: parent.conn.destination || "—"
             }
             QQC2.Label {
-                Kirigami.FormData.label: I18n.t("kde.connections.process") + ":"
+                Kirigami.FormData.label: I18n.t("kde.connections.process") + I18n.colon
                 text: parent.conn.processPath || parent.conn.process || "—"
                 wrapMode: Text.WrapAnywhere
             }
             QQC2.Label {
-                Kirigami.FormData.label: I18n.t("kde.connections.rule") + ":"
+                Kirigami.FormData.label: I18n.t("kde.connections.rule") + I18n.colon
                 text: (parent.conn.rule || "—") + (parent.conn.rulePayload ? (" · " + parent.conn.rulePayload) : "")
             }
             QQC2.Label {
-                Kirigami.FormData.label: I18n.t("kde.connections.chains") + ":"
+                Kirigami.FormData.label: I18n.t("kde.connections.chains") + I18n.colon
                 text: parent.conn.chainsText || "—"
                 wrapMode: Text.WordWrap
             }
             QQC2.Label {
-                Kirigami.FormData.label: I18n.t("kde.connections.traffic") + ":"
+                Kirigami.FormData.label: I18n.t("kde.connections.traffic") + I18n.colon
                 text: "↑ " + Traffic.formatBytes(parent.conn.upload || 0) + "  /  ↓ " + Traffic.formatBytes(parent.conn.download || 0)
             }
             QQC2.Label {
-                Kirigami.FormData.label: I18n.t("kde.connections.started") + ":"
+                Kirigami.FormData.label: I18n.t("kde.connections.started") + I18n.colon
                 text: parent.conn.start || "—"
             }
             QQC2.Button {

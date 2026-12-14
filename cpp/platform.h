@@ -53,4 +53,11 @@ setClipboardText(::rust::Str text);
 void
 setColorScheme(::rust::Str mode);
 
+// Loads Qt's and Kirigami's own translation catalogs for the process locale:
+// the texts the application does not translate itself (standard buttons,
+// search fields). Call once on the Qt thread, after the application exists
+// and before the UI is loaded.
+void
+installQtTranslations();
+
 } // namespace clash_kde

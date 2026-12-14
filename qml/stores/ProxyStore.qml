@@ -133,7 +133,7 @@ QtObject {
         }).then(function () {
             return refresh();
         }, function (err) {
-            Notice.error(I18n.t("proxies.page.messages.delayCheckFailed"), (err && err.detail) ? String(err.detail) : "");
+            Notice.error(I18n.t("kde.proxies.switchFailed"), (err && err.detail) ? String(err.detail) : "");
         });
     }
 }

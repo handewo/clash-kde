@@ -69,19 +69,19 @@ Kirigami.Dialog {
             Layout.fillWidth: true
 
             QQC2.Label {
-                Kirigami.FormData.label: I18n.t("kde.settings.privilegedService") + ":"
+                Kirigami.FormData.label: I18n.t("kde.settings.privilegedService") + I18n.colon
                 font.bold: true
-                text: RunState.service
+                text: I18n.serviceState(RunState.service)
             }
 
             QQC2.Label {
-                Kirigami.FormData.label: I18n.t("kde.settings.runningMode") + ":"
-                text: RunState.mode
+                Kirigami.FormData.label: I18n.t("kde.settings.runningMode") + I18n.colon
+                text: I18n.runMode(RunState.mode)
             }
 
             QQC2.Label {
-                Kirigami.FormData.label: I18n.t("kde.toolbar.tun") + ":"
-                text: RunState.tunCapable ? "Ready" : "Requires privileged service"
+                Kirigami.FormData.label: I18n.t("kde.toolbar.tun") + I18n.colon
+                text: RunState.tunCapable ? I18n.t("kde.service.tunReady") : I18n.t("kde.service.tunNeedsService")
             }
         }
 

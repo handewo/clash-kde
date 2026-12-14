@@ -55,7 +55,8 @@
     "directModeHint": "All traffic bypasses proxy groups in Direct mode.",
     "nodeCount": "{{count}} nodes",
     "selected": "Selected: {{name}}",
-    "clearFilter": "Clear filter"
+    "clearFilter": "Clear filter",
+    "switchFailed": "Failed to switch proxy node"
   },
   "profiles": {
     "importPlaceholder": "Enter subscription URL (http:// or https://)…",
@@ -101,7 +102,14 @@
     "updatedAgo": "Updated {{time}}",
     "neverUpdated": "Not updated yet",
     "expiresOn": "Expires {{date}}",
-    "usage": "{{used}} / {{total}}"
+    "usage": "{{used}} / {{total}}",
+    "fetchOptions": "Fetch options",
+    "fetchWithSystemProxy": "Use system proxy",
+    "fetchWithCoreProxy": "Use Clash core proxy",
+    "allowInvalidCerts": "Accept invalid TLS certificates",
+    "defaultRemoteName": "Remote Profile",
+    "defaultLocalName": "Local Profile",
+    "defaultImportName": "Imported Nodes"
   },
   "connections": {
     "activeTab": "Active ({{count}})",
@@ -241,7 +249,12 @@
     "toolsConfig": "Latency Test & IP Info",
     "toolsConfigDesc": "Test endpoint latencies and inspect current egress IP",
     "importCvr": "Import from Clash Verge Rev",
-    "importCvrDesc": "Migrate profiles and settings from an existing Clash Verge Rev installation"
+    "importCvrDesc": "Migrate profiles and settings from an existing Clash Verge Rev installation",
+    "mixedPortTag": "(mixed port: {{port}})",
+    "stateTag": "({{state}})",
+    "redirPort": "Redir port",
+    "tproxyPort": "TProxy port",
+    "languageRestart": "Language changed. Fonts and system dialogs take effect after a restart."
   },
   "unlock": {
     "checkAll": "Check All",
@@ -249,7 +262,14 @@
     "checking": "Checking…",
     "region": "Region: {{region}}",
     "updated": "Checked {{time}}",
-    "subtitle": "Test streaming & AI platform availability through the active proxy"
+    "subtitle": "Test streaming & AI platform availability through the active proxy",
+    "statusPending": "Pending",
+    "statusYes": "Available",
+    "statusNo": "Unavailable",
+    "statusFailed": "Failed",
+    "statusSoon": "Coming soon",
+    "statusOriginals": "Originals only",
+    "statusUnsupported": "Unsupported country/region"
   },
   "m4": {
     "providers": "Proxy Providers",
@@ -299,6 +319,152 @@
     "apply": "Apply",
     "add": "Add",
     "clear": "Clear",
-    "open": "Open"
+    "open": "Open",
+    "cvrImported": "{{count}} files imported"
+  },
+  "unit": {
+    "hour": "h",
+    "minute": "m",
+    "second": "s"
+  },
+  "runMode": {
+    "sidecar": "Sidecar",
+    "service": "Service",
+    "notRunning": "Not running",
+    "unknown": "Unknown"
+  },
+  "serviceState": {
+    "unknown": "Status unknown",
+    "notInstalled": "Not installed",
+    "ready": "Ready",
+    "versionMismatch": "Version mismatch",
+    "unavailable": "Unavailable"
+  },
+  "service": {
+    "tunReady": "Ready",
+    "tunNeedsService": "Requires the privileged service"
+  },
+  "sysproxy": {
+    "statusLabel": "KDE status",
+    "statusOn": "Enabled",
+    "statusOff": "Disabled",
+    "host": "Proxy host",
+    "guard": "Proxy guard",
+    "guardDesc": "Re-apply the system proxy periodically",
+    "guardInterval": "Guard interval (s)",
+    "bypass": "Bypass",
+    "bypassDefault": "Always use the default bypass list",
+    "bypassCustom": "Custom bypass",
+    "pac": "PAC mode",
+    "pacDesc": "Use PAC mode (serve the proxy auto-config script)"
+  },
+  "tun": {
+    "stack": "Stack",
+    "device": "Device",
+    "dnsHijack": "DNS hijack",
+    "routing": "Routing",
+    "autoRoute": "Auto route",
+    "autoDetectInterface": "Auto-detect interface",
+    "strictRoute": "Strict route"
+  },
+  "dns": {
+    "invalid": "The DNS configuration is invalid"
+  },
+  "core": {
+    "switchedTo": "Switched core to {{name}}",
+    "channel": "Channel",
+    "release": "Mihomo Release",
+    "alpha": "Mihomo Alpha",
+    "maintenance": "Maintenance",
+    "upgrade": "Upgrade core",
+    "upgraded": "Core upgraded",
+    "upToDate": "Core is already up to date",
+    "updateGeo": "Update GeoData",
+    "geoUpdated": "GeoIP / GeoSite updated",
+    "changeFailed": "Failed to switch core"
+  },
+  "extctrl": {
+    "tcpController": "TCP controller",
+    "listenAddress": "Listen address",
+    "secret": "Secret",
+    "cors": "CORS",
+    "allowPrivateNetwork": "Allow private network",
+    "allowOrigins": "Allowed origins",
+    "webUi": "Web UI"
+  },
+  "backup": {
+    "fileFilter": "Backup archives (*.zip)",
+    "allFilesFilter": "All files (*)",
+    "webdavUrl": "WebDAV URL",
+    "username": "Username",
+    "password": "Password",
+    "trigger": "Trigger",
+    "onChange": "Back up automatically when settings change",
+    "schedule": "Schedule",
+    "scheduleEnable": "Enable periodic scheduled backups",
+    "interval": "Interval (hours)"
+  },
+  "hotkey": {
+    "openOrCloseDashboard": "Show / hide the window",
+    "clashModeRule": "Switch to Rule mode",
+    "clashModeGlobal": "Switch to Global mode",
+    "clashModeDirect": "Switch to Direct mode",
+    "toggleSystemProxy": "Toggle system proxy",
+    "toggleTunMode": "Toggle TUN mode",
+    "reactivateProfiles": "Reactivate profiles",
+    "quit": "Quit Clash KDE",
+    "enable": "Enable KDE Plasma global shortcuts (KGlobalAccel)",
+    "placeholder": "e.g. Ctrl+Shift+P"
+  },
+  "tray": {
+    "chooseIconFile": "Choose tray icon",
+    "iconFilter": "Images (*.png *.ico)",
+    "clickAction": "Left-click action",
+    "clickShowWindow": "Show window",
+    "clickToggleSystemProxy": "Toggle system proxy",
+    "clickToggleTun": "Toggle TUN mode",
+    "clickOpenMenu": "Open tray menu",
+    "groups": "Proxy groups",
+    "groupsSubmenu": "Submenu",
+    "groupsInline": "Inline",
+    "groupsHidden": "Hidden",
+    "outboundModes": "Outbound modes",
+    "outboundModesInline": "Show Rule / Global / Direct inline",
+    "speedLabel": "Speed label",
+    "speedLabelShow": "Show live upload/download speed in the tray",
+    "commonIcon": "Common icon",
+    "custom": "Custom",
+    "sysproxyIcon": "System proxy icon",
+    "tunIcon": "TUN icon"
+  },
+  "tools": {
+    "lookupFailed": "Lookup failed",
+    "labelPlaceholder": "Label"
+  },
+  "notice": {
+    "settingsUpdateFailed": "Failed to update settings",
+    "subscriptionImported": "Subscription imported",
+    "setConfigError": "Failed to update the configuration",
+    "serviceRepairTitle": "Privileged service needs repair",
+    "serviceRepairDetail": "Reinstall the service under Settings to restore TUN mode.",
+    "dataNotOwned": "The application data directory is not owned by the current user",
+    "sidecarFallbackCoreRejected": "Fell back to sidecar mode",
+    "serviceNotRunning": "The privileged service is not running",
+    "serviceNotRunningDetail": "Running in sidecar mode.",
+    "sidecarMode": "Running in sidecar mode",
+    "dnsOverrideDisabled": "DNS override was turned off automatically",
+    "discardedKeys": "Some keys were discarded while merging the profile",
+    "tunAutoDisabled": "TUN mode was turned off because the privileged service is unavailable",
+    "tunAutoDisableFailed": "Failed to turn off TUN mode automatically",
+    "restartCoreStopFailed": "Restart cancelled: the proxy core could not be stopped",
+    "quitCoreStopFailed": "Quit cancelled: the proxy core could not be stopped",
+    "updatedViaClashProxy": "Updated through the Clash proxy",
+    "updateFailedEvenWithClash": "Update failed even through the Clash proxy",
+    "validationBootError": "Configuration validation failed at startup",
+    "serviceCoreStopped": "The service proxy core stopped",
+    "coreStartFailed": "The proxy core failed to start",
+    "mixedPortFallback": "Port {{old}} is in use; using {{new}} for this session",
+    "mixedPortFallbackGeneric": "The mixed port fell back to an available port",
+    "mixedPortFallbackError": "Failed to fall back from the occupied mixed port"
   }
 }

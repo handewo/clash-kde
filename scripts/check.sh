@@ -68,6 +68,7 @@ run "tests" quiet cargo test --workspace --locked
 run "build" quiet cargo build --bins
 
 QML_FILES="$(find qml -name '*.qml' | sort)"
+run "i18n" python3 scripts/i18n-check.py
 run "qmllint" quiet /usr/lib/qt6/bin/qmllint \
     -I /usr/lib/x86_64-linux-gnu/qt6/qml -I target/cxxqt/qml_modules $QML_FILES
 

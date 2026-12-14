@@ -50,6 +50,8 @@ pub struct SmokeOptions {
     pub data_dir: Option<PathBuf>,
     /// The run fails if the UI has not finished checking itself by then.
     pub timeout: Duration,
+    /// Language the UI is left in for the screenshots; English when `None`.
+    pub language: Option<String>,
 }
 
 const USAGE: &str = "\
@@ -60,6 +62,7 @@ Usage: clash-kde [OPTION]...
   --mock-mihomo               use an in-process mock mihomo API instead of the core
   --smoke                     run the headless self-test and exit
   --screenshot-dir DIR        where a smoke run writes its files
+  --smoke-lang LANG           language a smoke run leaves the UI in (e.g. zh)
   --exit-after SECONDS        fail a smoke run that has not finished by then
   --notify SUMMARY BODY       show one desktop notification and exit
   -h, --help                  show this help
@@ -78,6 +81,7 @@ pub fn parse<I: IntoIterator<Item = OsString>>(args: I) -> Result<Command, Strin
     let mut mock_mihomo = false;
     let mut data_dir = None;
     let mut deep_link = None;
+    let mut smoke_language = None;
     let mut notify = None;
     let mut screenshot_dir = None;
     let mut timeout = Duration::from_secs(30);
@@ -90,6 +94,9 @@ pub fn parse<I: IntoIterator<Item = OsString>>(args: I) -> Result<Command, Strin
         match argument {
             "-h" | "--help" => return Ok(Command::Help),
             "--smoke" => smoke = true,
+            "--smoke-lang" => {
+                smoke_language = Some(next(&mut args, argument)?);
+            }
             "--no-core" => no_core = true,
             "--mock-mihomo" => mock_mihomo = true,
             "--data-dir" => {
@@ -129,7 +136,11 @@ pub fn parse<I: IntoIterator<Item = OsString>>(args: I) -> Result<Command, Strin
             output_dir,
             data_dir,
             timeout,
+            language: smoke_language,
         }));
+    }
+    if smoke_language.is_some() {
+        return Err("--smoke-lang is only used with --smoke".to_owned());
     }
     match screenshot_dir {
         Some(_) => Err("--screenshot-dir is only used with --smoke".to_owned()),
@@ -228,12 +239,23 @@ mod tests {
             "/tmp/out",
             "--data-dir",
             "/tmp/data",
+            "--smoke-lang",
+            "zh",
             "--exit-after",
             "2.5",
         ]);
         assert_eq!(options.output_dir, Path::new("/tmp/out"));
         assert_eq!(options.data_dir.as_deref(), Some(Path::new("/tmp/data")));
+        assert_eq!(options.language.as_deref(), Some("zh"));
         assert_eq!(options.timeout, Duration::from_millis(2500));
+    }
+
+    #[test]
+    fn a_smoke_language_needs_a_smoke_run() {
+        assert_eq!(
+            parse_arguments(&["--smoke-lang", "zh"]),
+            Err("--smoke-lang is only used with --smoke".to_owned())
+        );
     }
 
     #[test]
