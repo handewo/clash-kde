@@ -23,10 +23,20 @@ Kirigami.ScrollablePage {
 
     property string searchText: ""
     property string sortMode: "default" // "default" | "delay" | "name"
-    property int columnSetting: 0 // 0 = auto, 1..4 = fixed
+    property int columnSetting: 0 // 0 = auto, 1..5 = fixed
     property var collapsedGroups: ({})
     property bool chainMode: false
     property var chainNodes: []
+
+    // The orders the "Sort by" selector offers; `tip` says what each one means.
+    readonly property var sortOrders: [
+        { "id": "default", "key": "kde.proxies.sortDefault", "tip": "kde.proxies.sortDefaultTip" },
+        { "id": "delay", "key": "kde.proxies.sortDelay", "tip": "kde.proxies.sortDelayTip" },
+        { "id": "name", "key": "kde.proxies.sortName", "tip": "kde.proxies.sortNameTip" }
+    ]
+
+    // Width of the two selectors in the filter bar.
+    readonly property int selectorWidth: 130
 
     readonly property var activeGroups: ProxyStore.visibleGroups(ClashStore.mode)
     readonly property int effectiveColumns: {
@@ -157,7 +167,7 @@ Kirigami.ScrollablePage {
     }
 
     // Rows the filter bar is laid out on: 1 while all of its controls fit side
-    // by side, 2 once the sort buttons have to move below the search field, 3
+    // by side, 2 once the sort selector has to move below the search field, 3
     // only in a very narrow window. Measured on the controls themselves, so it
     // holds for every language and font size.
     readonly property int toolbarRows: {
@@ -216,27 +226,23 @@ Kirigami.ScrollablePage {
                     color: Kirigami.Theme.disabledTextColor
                 }
 
-                RowLayout {
-                    spacing: 2
-
-                    Repeater {
-                        model: [
-                            { "id": "default", "key": "kde.proxies.sortDefault", "tip": "kde.proxies.sortDefaultTip", "icon": "view-sort" },
-                            { "id": "delay", "key": "kde.proxies.sortDelay", "tip": "kde.proxies.sortDelayTip", "icon": "speedometer" },
-                            { "id": "name", "key": "kde.proxies.sortName", "tip": "kde.proxies.sortNameTip", "icon": "view-sort-ascending-name" }
-                        ]
-
-                        delegate: QQC2.ToolButton {
-                            required property var modelData
-                            text: I18n.t(modelData.key)
-                            icon.name: modelData.icon
-                            checkable: true
-                            autoExclusive: true
-                            checked: page.sortMode === modelData.id
-                            QQC2.ToolTip.visible: hovered
-                            QQC2.ToolTip.text: I18n.t(modelData.tip)
-                            onClicked: page.sortMode = modelData.id
-                        }
+                QQC2.ComboBox {
+                    id: sortBox
+                    Layout.preferredWidth: page.selectorWidth
+                    QQC2.ToolTip.visible: hovered
+                    QQC2.ToolTip.delay: 500
+                    // Says what the chosen order means.
+                    QQC2.ToolTip.text: sortBox.currentIndex < page.sortOrders.length ? I18n.t(page.sortOrders[sortBox.currentIndex].tip) : ""
+                    model: page.sortOrders.map(function (order) {
+                        return { "label": I18n.t(order.key) };
+                    })
+                    textRole: "label"
+                    currentIndex: Math.max(0, page.sortOrders.map(function (order) {
+                        return order.id;
+                    }).indexOf(page.sortMode))
+                    onActivated: function (idx) {
+                        if (idx >= 0 && idx < page.sortOrders.length)
+                            page.sortMode = page.sortOrders[idx].id;
                     }
                 }
             }
@@ -263,7 +269,7 @@ Kirigami.ScrollablePage {
                 }
 
                 QQC2.ComboBox {
-                    Layout.preferredWidth: 130
+                    Layout.preferredWidth: page.selectorWidth
                     QQC2.ToolTip.visible: hovered
                     QQC2.ToolTip.delay: 500
                     QQC2.ToolTip.text: page.columnSetting === 0 ? I18n.t("kde.proxies.autoColumnsTip") : ""
@@ -272,7 +278,8 @@ Kirigami.ScrollablePage {
                         { "value": 1, "label": I18n.t("kde.proxies.columnsOne") },
                         { "value": 2, "label": I18n.t("kde.proxies.columnsMany", { "count": 2 }) },
                         { "value": 3, "label": I18n.t("kde.proxies.columnsMany", { "count": 3 }) },
-                        { "value": 4, "label": I18n.t("kde.proxies.columnsMany", { "count": 4 }) }
+                        { "value": 4, "label": I18n.t("kde.proxies.columnsMany", { "count": 4 }) },
+                        { "value": 5, "label": I18n.t("kde.proxies.columnsMany", { "count": 5 }) }
                     ]
                     textRole: "label"
                     currentIndex: page.columnSetting
