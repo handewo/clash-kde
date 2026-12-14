@@ -137,7 +137,7 @@ Kirigami.Dialog {
             Item { Layout.fillWidth: true }
             QQC2.Button {
                 text: I18n.t("kde.m4.runAllTests")
-                icon.name: "speedometer"
+                icon.name: "kt-start"
                 onClicked: dialog.testAll()
             }
         }
@@ -206,7 +206,7 @@ Kirigami.Dialog {
                 }
 
                 QQC2.ToolButton {
-                    icon.name: "speedometer"
+                    icon.name: "kt-start"
                     onClicked: dialog.testOne(tRow.index)
                 }
 

@@ -103,7 +103,7 @@ Kirigami.Page {
         },
         Kirigami.Action {
             text: I18n.t("kde.connections.closeAll")
-            icon.name: "edit-clear-all"
+            icon.name: "network-disconnect"
             visible: !page.showClosed
             enabled: RunState.coreRunning && ConnectionsStore.activeList.length > 0
             onTriggered: ConnectionsStore.closeAll()

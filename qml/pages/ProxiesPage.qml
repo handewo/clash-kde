@@ -53,7 +53,7 @@ Kirigami.ScrollablePage {
         },
         Kirigami.Action {
             text: I18n.t("kde.proxies.testAll")
-            icon.name: "speedometer"
+            icon.name: "kt-start"
             enabled: RunState.coreRunning && page.activeGroups.length > 0 && !Delay.testingAny
             onTriggered: Delay.testAll(page.activeGroups)
         },
@@ -371,7 +371,7 @@ Kirigami.ScrollablePage {
 
                         QQC2.ToolButton {
                             text: I18n.t("kde.proxies.testGroup")
-                            icon.name: "speedometer"
+                            icon.name: "kt-start"
                             display: QQC2.AbstractButton.TextBesideIcon
                             onClicked: Delay.testGroup(groupCard.modelData)
                         }

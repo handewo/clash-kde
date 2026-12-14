@@ -24,7 +24,7 @@ Kirigami.ScrollablePage {
     actions: [
         Kirigami.Action {
             text: UnlockStore.checkingAll ? I18n.t("kde.unlock.checking") : I18n.t("kde.unlock.checkAll")
-            icon.name: "speedometer"
+            icon.name: "kt-start"
             enabled: RunState.coreRunning && !UnlockStore.checkingAll
             onTriggered: UnlockStore.checkAll()
         }
@@ -129,7 +129,7 @@ Kirigami.ScrollablePage {
 
                             QQC2.ToolButton {
                                 text: I18n.t("kde.unlock.checkOne")
-                                icon.name: "speedometer"
+                                icon.name: "kt-start"
                                 display: QQC2.AbstractButton.TextBesideIcon
                                 enabled: RunState.coreRunning && !card.busy
                                 onClicked: UnlockStore.checkOne(card.itemName)
