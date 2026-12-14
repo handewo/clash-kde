@@ -194,8 +194,7 @@ QtObject {
 
     function _captureNextPage() {
         if (_pageIndex >= pages.length) {
-            _dialogIndex = 0;
-            _captureNextDialog();
+            _startNarrowPass();
             return;
         }
         const pageId = pages[_pageIndex];
@@ -214,6 +213,96 @@ QtObject {
             runner._pageIndex++;
             runner._captureNextPage();
         }
+    }
+
+    /** Pages with a filter bar, checked in the smallest-window pass below. */
+    readonly property var toolbarPages: ["proxies", "connections", "rules", "logs"]
+
+    /** Sidebar widths (px) of that pass: the default, then the widest, which leaves the pages their narrowest. */
+    readonly property var narrowSidebarWidths: [220, 360]
+
+    property int _narrowPage: 0
+    property int _narrowWidth: 0
+    property size _sizeBeforeNarrow
+    property int _sidebarBeforeNarrow: 0
+
+    /**
+     * Smallest-window pass: the window at its minimum size. A filter bar must
+     * still keep every control inside the window instead of cutting the last
+     * ones off.
+     */
+    function _startNarrowPass() {
+        _sizeBeforeNarrow = Qt.size(mainWindow.width, mainWindow.height);
+        _sidebarBeforeNarrow = mainWindow.sidebarWidth;
+        _narrowPage = 0;
+        _narrowWidth = 0;
+        mainWindow.width = mainWindow.minSafeWidth;
+        mainWindow.height = mainWindow.minSafeHeight;
+        _captureNextNarrow();
+    }
+
+    function _captureNextNarrow() {
+        if (_narrowPage >= toolbarPages.length) {
+            _narrowPage = 0;
+            _narrowWidth++;
+        }
+        if (_narrowWidth >= narrowSidebarWidths.length) {
+            mainWindow.sidebarWidth = _sidebarBeforeNarrow;
+            mainWindow.width = _sizeBeforeNarrow.width;
+            mainWindow.height = _sizeBeforeNarrow.height;
+            _dialogIndex = 0;
+            _captureNextDialog();
+            return;
+        }
+        mainWindow.sidebarWidth = narrowSidebarWidths[_narrowWidth];
+        mainWindow.switchPage(toolbarPages[_narrowPage]);
+        narrowPaintTimer.start();
+    }
+
+    readonly property Timer narrowPaintTimer: Timer {
+        interval: 300
+        repeat: false
+        onTriggered: {
+            const pageId = runner.toolbarPages[runner._narrowPage];
+            const sidebar = runner.narrowSidebarWidths[runner._narrowWidth];
+            const page = runner.mainWindow.pageStack.currentItem;
+            const bar = page ? page.header : null;
+            const layout = (bar && bar.contentItem) ? bar.contentItem : null;
+            const outside = _controlsOutside(layout);
+            const path = Backend.smokeDir + "/narrow-" + pageId + "-" + sidebar + ".png";
+            const captured = Backend.captureWindow(path);
+            const detail = (outside === null)
+                ? "the page has no filter bar"
+                : ("bar " + Math.round(layout.width) + "px wide, " + (outside === "" ? "all controls inside" : "cut off:" + outside));
+            runner.record("narrowBar:" + pageId + "@" + sidebar, outside === "" && captured, detail);
+            // The window-wide toolbar above the pages is checked once, not per sidebar width.
+            if (runner._narrowWidth === 0 && runner._narrowPage === 0) {
+                const globalBar = runner.mainWindow.header.children[0];
+                const globalLayout = globalBar ? globalBar.contentItem : null;
+                const globalOutside = _controlsOutside(globalLayout);
+                runner.record("narrowGlobalBar", globalOutside === "",
+                    globalOutside === null ? "not found" : (globalOutside === "" ? "all controls inside" : "cut off:" + globalOutside));
+            }
+            runner._narrowPage++;
+            runner._captureNextNarrow();
+        }
+    }
+
+    /** "" when every visible control of a layout lies inside it, what lies outside otherwise, null without a layout. */
+    function _controlsOutside(layout) {
+        if (!layout)
+            return null;
+        let report = "";
+        for (let i = 0; i < layout.children.length; ++i) {
+            const child = layout.children[i];
+            if (!child.visible)
+                continue;
+            if (child.x + child.width > layout.width + 0.5)
+                report += " one ending at x=" + Math.round(child.x + child.width);
+            else if (child.y + child.height > layout.height + 0.5)
+                report += " one ending at y=" + Math.round(child.y + child.height);
+        }
+        return report;
     }
 
     /** The pages whose second-level dialog is captured as well. */

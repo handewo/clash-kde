@@ -99,12 +99,28 @@ Kirigami.Page {
         }
     ]
 
+    // The type filter and the rule count move below the search field once the
+    // bar is too narrow for all of them side by side.
+    readonly property int toolbarRows: {
+        const gap = toolbarLayout.columnSpacing;
+        const needed = filterField.Layout.minimumWidth + typeBox.Layout.preferredWidth + ruleCountLabel.implicitWidth + gap * 3;
+        return toolbarLayout.width >= needed ? 1 : 2;
+    }
+
     header: QQC2.ToolBar {
-        contentItem: RowLayout {
-            spacing: Kirigami.Units.smallSpacing
+        contentItem: GridLayout {
+            id: toolbarLayout
+            columns: page.toolbarRows === 1 ? 4 : 3
+            columnSpacing: Kirigami.Units.smallSpacing
+            rowSpacing: Kirigami.Units.smallSpacing
 
             Kirigami.SearchField {
+                id: filterField
+                Layout.row: 0
+                Layout.column: 0
+                Layout.columnSpan: page.toolbarRows
                 Layout.fillWidth: true
+                Layout.minimumWidth: 120
                 Layout.maximumWidth: 380
                 placeholderText: I18n.t("kde.rules.searchPlaceholder")
                 text: page.searchText
@@ -112,6 +128,9 @@ Kirigami.Page {
             }
 
             QQC2.ComboBox {
+                id: typeBox
+                Layout.row: page.toolbarRows - 1
+                Layout.column: page.toolbarRows === 1 ? 1 : 0
                 Layout.preferredWidth: 165
                 model: page.availableTypes
                 displayText: currentIndex <= 0 ? I18n.t("kde.rules.allTypes") : currentText
@@ -123,9 +142,14 @@ Kirigami.Page {
 
             Item {
                 Layout.fillWidth: true
+                Layout.row: page.toolbarRows - 1
+                Layout.column: page.toolbarRows === 1 ? 2 : 1
             }
 
             QQC2.Label {
+                id: ruleCountLabel
+                Layout.row: page.toolbarRows - 1
+                Layout.column: page.toolbarRows === 1 ? 3 : 2
                 font.pointSize: Kirigami.Theme.smallFont.pointSize
                 color: Kirigami.Theme.disabledTextColor
                 text: I18n.t("kde.rules.ruleCount", { "count": page.filteredRules.length })

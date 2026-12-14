@@ -110,42 +110,103 @@ Kirigami.Page {
         }
     ]
 
+    // Rows the filter bar is laid out on. 1 while all of its controls fit side
+    // by side; 2 once the network filter and the sort order have to move below
+    // the tabs and search field; 3 when the tabs and the search field need a
+    // row each as well; 4 when the network filter and the sort order cannot
+    // share a row either. Measured on the controls themselves, so it holds for
+    // every language and font size.
+    readonly property int toolbarRows: {
+        const gap = toolbarLayout.columnSpacing;
+        const tabs = tabGroup.implicitWidth;
+        const search = filterField.Layout.minimumWidth;
+        const network = networkGroup.implicitWidth;
+        const sort = sortGroup.implicitWidth;
+        const width = toolbarLayout.width;
+        if (width >= tabs + search + network + sort + networkSeparator.implicitWidth + gap * 5)
+            return 1;
+        if (width >= Math.max(tabs, network) + gap + Math.max(search, sort + gap))
+            return 2;
+        if (width >= network + sort + gap * 2)
+            return 3;
+        return 4;
+    }
+
     header: QQC2.ToolBar {
-        contentItem: RowLayout {
-            spacing: Kirigami.Units.smallSpacing
+        contentItem: GridLayout {
+            id: toolbarLayout
+            columns: page.toolbarRows === 1 ? 6 : 3
+            columnSpacing: Kirigami.Units.smallSpacing
+            rowSpacing: Kirigami.Units.smallSpacing
 
             // Active / Closed tabs
             RowLayout {
-                spacing: 2
-                QQC2.ToolButton {
-                    text: I18n.t("kde.connections.activeTab", { "count": ConnectionsStore.activeList.length })
-                    checkable: true
-                    autoExclusive: true
-                    checked: !page.showClosed
-                    onClicked: page.showClosed = false
+                id: tabGroup
+                Layout.row: 0
+                Layout.column: 0
+                Layout.columnSpan: page.toolbarRows === 1 ? 1 : 3
+                Layout.fillHeight: true
+                spacing: Kirigami.Units.smallSpacing
+
+                RowLayout {
+                    spacing: 2
+
+                    QQC2.ToolButton {
+                        text: I18n.t("kde.connections.activeTab", { "count": ConnectionsStore.activeList.length })
+                        checkable: true
+                        autoExclusive: true
+                        checked: !page.showClosed
+                        onClicked: page.showClosed = false
+                    }
+
+                    QQC2.ToolButton {
+                        text: I18n.t("kde.connections.closedTab", { "count": ConnectionsStore.closedList.length })
+                        checkable: true
+                        autoExclusive: true
+                        checked: page.showClosed
+                        onClicked: page.showClosed = true
+                    }
                 }
-                QQC2.ToolButton {
-                    text: I18n.t("kde.connections.closedTab", { "count": ConnectionsStore.closedList.length })
-                    checkable: true
-                    autoExclusive: true
-                    checked: page.showClosed
-                    onClicked: page.showClosed = true
-                }
+
+                QQC2.ToolSeparator {}
             }
 
-            QQC2.ToolSeparator {}
-
             Kirigami.SearchField {
+                id: filterField
+                Layout.row: page.toolbarRows >= 3 ? 1 : 0
+                Layout.column: page.toolbarRows === 1 ? 1 : 0
+                Layout.columnSpan: page.toolbarRows === 1 ? 1 : 3
                 Layout.fillWidth: true
+                Layout.minimumWidth: 120
                 Layout.maximumWidth: 320
                 placeholderText: I18n.t("kde.connections.searchPlaceholder")
                 text: page.searchText
                 onTextChanged: page.searchText = text
             }
 
+            // Pushes the filters on the last row to the right edge.
+            Item {
+                visible: page.toolbarRows !== 4
+                Layout.fillWidth: true
+                Layout.row: page.toolbarRows - 1
+                Layout.column: page.toolbarRows === 1 ? 2 : 1
+            }
+
+            QQC2.ToolSeparator {
+                id: networkSeparator
+                visible: page.toolbarRows === 1
+                Layout.row: 0
+                Layout.column: 3
+            }
+
             // Network filter
             RowLayout {
+                id: networkGroup
+                Layout.row: page.toolbarRows - 1
+                Layout.column: page.toolbarRows === 1 ? 4 : 0
+                Layout.fillHeight: true
                 spacing: 2
+
                 Repeater {
                     model: [
                         { "id": "all", "key": "kde.connections.allNetworks" },
@@ -164,24 +225,32 @@ Kirigami.Page {
             }
 
             // What the connections are ordered by.
-            QQC2.Label {
-                text: I18n.t("kde.sortBy") + I18n.colon
-                color: Kirigami.Theme.disabledTextColor
-            }
+            RowLayout {
+                id: sortGroup
+                Layout.row: page.toolbarRows - 1
+                Layout.column: page.toolbarRows === 1 ? 5 : (page.toolbarRows === 4 ? 0 : 2)
+                Layout.fillHeight: true
+                spacing: Kirigami.Units.smallSpacing
 
-            QQC2.ComboBox {
-                Layout.preferredWidth: 120
-                model: [
-                    { "id": "newest", "label": I18n.t("kde.connections.sortNewest") },
-                    { "id": "download", "label": I18n.t("kde.connections.sortDownload") },
-                    { "id": "upload", "label": I18n.t("kde.connections.sortUpload") },
-                    { "id": "host", "label": I18n.t("kde.connections.sortHost") }
-                ]
-                textRole: "label"
-                onActivated: function (idx) {
-                    const order = ["newest", "download", "upload", "host"];
-                    if (idx >= 0 && idx < order.length)
-                        page.sortBy = order[idx];
+                QQC2.Label {
+                    text: I18n.t("kde.sortBy") + I18n.colon
+                    color: Kirigami.Theme.disabledTextColor
+                }
+
+                QQC2.ComboBox {
+                    Layout.preferredWidth: 120
+                    model: [
+                        { "id": "newest", "label": I18n.t("kde.connections.sortNewest") },
+                        { "id": "download", "label": I18n.t("kde.connections.sortDownload") },
+                        { "id": "upload", "label": I18n.t("kde.connections.sortUpload") },
+                        { "id": "host", "label": I18n.t("kde.connections.sortHost") }
+                    ]
+                    textRole: "label"
+                    onActivated: function (idx) {
+                        const order = ["newest", "download", "upload", "host"];
+                        if (idx >= 0 && idx < order.length)
+                            page.sortBy = order[idx];
+                    }
                 }
             }
         }

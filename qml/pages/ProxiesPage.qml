@@ -156,81 +156,129 @@ Kirigami.ScrollablePage {
         return Kirigami.Theme.positiveTextColor;
     }
 
+    // Rows the filter bar is laid out on: 1 while all of its controls fit side
+    // by side, 2 once the sort buttons have to move below the search field, 3
+    // only in a very narrow window. Measured on the controls themselves, so it
+    // holds for every language and font size.
+    readonly property int toolbarRows: {
+        const gap = toolbarLayout.columnSpacing;
+        const search = filterField.Layout.minimumWidth;
+        const sort = sortGroup.implicitWidth;
+        const columns = columnGroup.implicitWidth;
+        const width = toolbarLayout.width;
+        if (width >= search + sort + sortSeparator.implicitWidth + columns + gap * 4)
+            return 1;
+        if (width >= Math.max(search + columns + gap, sort))
+            return 2;
+        return 3;
+    }
+
     header: QQC2.ToolBar {
         visible: RunState.coreRunning && ClashStore.mode !== "direct"
 
-        contentItem: RowLayout {
-            spacing: Kirigami.Units.smallSpacing
+        contentItem: GridLayout {
+            id: toolbarLayout
+            columns: page.toolbarRows === 1 ? 5 : page.toolbarRows
+            columnSpacing: Kirigami.Units.smallSpacing
+            rowSpacing: Kirigami.Units.smallSpacing
 
             Kirigami.SearchField {
                 id: filterField
+                Layout.row: 0
+                Layout.column: 0
                 Layout.fillWidth: true
+                Layout.minimumWidth: 120
                 Layout.maximumWidth: 320
                 placeholderText: I18n.t("kde.proxies.filterPlaceholder")
                 text: page.searchText
                 onTextChanged: page.searchText = text
             }
 
+            // Space between the search field and the other controls.
             Item {
+                visible: page.toolbarRows === 1
                 Layout.fillWidth: true
+                Layout.row: 0
+                Layout.column: 1
             }
 
             // What the node cards are ordered by.
-            QQC2.Label {
-                text: I18n.t("kde.sortBy") + I18n.colon
-                color: Kirigami.Theme.disabledTextColor
-            }
-
-            // Sort selector
             RowLayout {
-                spacing: 2
+                id: sortGroup
+                Layout.row: page.toolbarRows === 1 ? 0 : 1
+                Layout.column: page.toolbarRows === 1 ? 2 : 0
+                Layout.columnSpan: page.toolbarRows === 2 ? 2 : 1
+                Layout.fillHeight: true
+                spacing: Kirigami.Units.smallSpacing
 
-                Repeater {
-                    model: [
-                        { "id": "default", "key": "kde.proxies.sortDefault", "tip": "kde.proxies.sortDefaultTip", "icon": "view-sort" },
-                        { "id": "delay", "key": "kde.proxies.sortDelay", "tip": "kde.proxies.sortDelayTip", "icon": "speedometer" },
-                        { "id": "name", "key": "kde.proxies.sortName", "tip": "kde.proxies.sortNameTip", "icon": "view-sort-ascending-name" }
-                    ]
+                QQC2.Label {
+                    text: I18n.t("kde.sortBy") + I18n.colon
+                    color: Kirigami.Theme.disabledTextColor
+                }
 
-                    delegate: QQC2.ToolButton {
-                        required property var modelData
-                        text: I18n.t(modelData.key)
-                        icon.name: modelData.icon
-                        checkable: true
-                        autoExclusive: true
-                        checked: page.sortMode === modelData.id
-                        QQC2.ToolTip.visible: hovered
-                        QQC2.ToolTip.text: I18n.t(modelData.tip)
-                        onClicked: page.sortMode = modelData.id
+                RowLayout {
+                    spacing: 2
+
+                    Repeater {
+                        model: [
+                            { "id": "default", "key": "kde.proxies.sortDefault", "tip": "kde.proxies.sortDefaultTip", "icon": "view-sort" },
+                            { "id": "delay", "key": "kde.proxies.sortDelay", "tip": "kde.proxies.sortDelayTip", "icon": "speedometer" },
+                            { "id": "name", "key": "kde.proxies.sortName", "tip": "kde.proxies.sortNameTip", "icon": "view-sort-ascending-name" }
+                        ]
+
+                        delegate: QQC2.ToolButton {
+                            required property var modelData
+                            text: I18n.t(modelData.key)
+                            icon.name: modelData.icon
+                            checkable: true
+                            autoExclusive: true
+                            checked: page.sortMode === modelData.id
+                            QQC2.ToolTip.visible: hovered
+                            QQC2.ToolTip.text: I18n.t(modelData.tip)
+                            onClicked: page.sortMode = modelData.id
+                        }
                     }
                 }
             }
 
-            QQC2.ToolSeparator {}
-
-            // How many node cards sit side by side.
-            QQC2.Label {
-                text: I18n.t("kde.proxies.columns") + I18n.colon
-                color: Kirigami.Theme.disabledTextColor
+            QQC2.ToolSeparator {
+                id: sortSeparator
+                visible: page.toolbarRows === 1
+                Layout.row: 0
+                Layout.column: 3
             }
 
-            // Column selector
-            QQC2.ComboBox {
-                Layout.preferredWidth: 130
-                QQC2.ToolTip.visible: hovered
-                QQC2.ToolTip.delay: 500
-                QQC2.ToolTip.text: page.columnSetting === 0 ? I18n.t("kde.proxies.autoColumnsTip") : ""
-                model: [
-                    { "value": 0, "label": I18n.t("kde.proxies.autoColumns") },
-                    { "value": 1, "label": I18n.t("kde.proxies.columnsOne") },
-                    { "value": 2, "label": I18n.t("kde.proxies.columnsMany", { "count": 2 }) },
-                    { "value": 3, "label": I18n.t("kde.proxies.columnsMany", { "count": 3 }) },
-                    { "value": 4, "label": I18n.t("kde.proxies.columnsMany", { "count": 4 }) }
-                ]
-                textRole: "label"
-                currentIndex: page.columnSetting
-                onActivated: function (idx) {
-                    page.columnSetting = idx;
+            // How many node cards sit side by side.
+            RowLayout {
+                id: columnGroup
+                Layout.row: page.toolbarRows === 3 ? 2 : 0
+                Layout.column: page.toolbarRows === 1 ? 4 : (page.toolbarRows === 2 ? 1 : 0)
+                Layout.alignment: page.toolbarRows === 2 ? Qt.AlignRight : Qt.AlignLeft
+                Layout.fillHeight: true
+                spacing: Kirigami.Units.smallSpacing
+
+                QQC2.Label {
+                    text: I18n.t("kde.proxies.columns") + I18n.colon
+                    color: Kirigami.Theme.disabledTextColor
+                }
+
+                QQC2.ComboBox {
+                    Layout.preferredWidth: 130
+                    QQC2.ToolTip.visible: hovered
+                    QQC2.ToolTip.delay: 500
+                    QQC2.ToolTip.text: page.columnSetting === 0 ? I18n.t("kde.proxies.autoColumnsTip") : ""
+                    model: [
+                        { "value": 0, "label": I18n.t("kde.proxies.autoColumns") },
+                        { "value": 1, "label": I18n.t("kde.proxies.columnsOne") },
+                        { "value": 2, "label": I18n.t("kde.proxies.columnsMany", { "count": 2 }) },
+                        { "value": 3, "label": I18n.t("kde.proxies.columnsMany", { "count": 3 }) },
+                        { "value": 4, "label": I18n.t("kde.proxies.columnsMany", { "count": 4 }) }
+                    ]
+                    textRole: "label"
+                    currentIndex: page.columnSetting
+                    onActivated: function (idx) {
+                        page.columnSetting = idx;
+                    }
                 }
             }
         }

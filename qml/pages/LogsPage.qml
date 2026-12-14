@@ -146,12 +146,27 @@ Kirigami.Page {
         }
     ]
 
+    // The level buttons move below the search field once the bar is too
+    // narrow for both side by side.
+    readonly property int toolbarRows: {
+        const gap = toolbarLayout.columnSpacing;
+        const needed = filterField.Layout.minimumWidth + levelGroup.implicitWidth + gap * 2;
+        return toolbarLayout.width >= needed ? 1 : 2;
+    }
+
     header: QQC2.ToolBar {
-        contentItem: RowLayout {
-            spacing: Kirigami.Units.smallSpacing
+        contentItem: GridLayout {
+            id: toolbarLayout
+            columns: page.toolbarRows === 1 ? 3 : 1
+            columnSpacing: Kirigami.Units.smallSpacing
+            rowSpacing: Kirigami.Units.smallSpacing
 
             Kirigami.SearchField {
+                id: filterField
+                Layout.row: 0
+                Layout.column: 0
                 Layout.fillWidth: true
+                Layout.minimumWidth: 120
                 Layout.maximumWidth: 360
                 placeholderText: I18n.t("kde.logs.searchPlaceholder")
                 text: page.searchText
@@ -159,11 +174,20 @@ Kirigami.Page {
             }
 
             Item {
+                visible: page.toolbarRows === 1
                 Layout.fillWidth: true
+                Layout.row: 0
+                Layout.column: 1
             }
 
+            // Log levels
             RowLayout {
+                id: levelGroup
+                Layout.row: page.toolbarRows - 1
+                Layout.column: page.toolbarRows === 1 ? 2 : 0
+                Layout.fillHeight: true
                 spacing: 2
+
                 Repeater {
                     model: [
                         { "id": "all", "key": "kde.logs.levelAll" },

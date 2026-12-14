@@ -27,8 +27,13 @@ QQC2.ToolBar {
         spacing: Kirigami.Units.smallSpacing
 
         // ---- Profile selector ----
+        // Takes the space left over at the narrowest window size, where the
+        // rest of the toolbar needs every pixel, and shows more of a long
+        // profile name on a wide one.
         QQC2.ComboBox {
             id: profileBox
+            Layout.fillWidth: true
+            Layout.minimumWidth: 120
             Layout.preferredWidth: 190
             Layout.maximumWidth: 240
             model: ProfilesStore.selectableItems

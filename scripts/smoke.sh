@@ -8,7 +8,9 @@
 #
 # Builds, runs `clash-kde --smoke` without a display and leaves a screenshot
 # per page plus report.json in OUTPUT_DIR (default: build/smoke), once in English
-# and once in Simplified Chinese under zh/. The exit code is the application's:
+# and once in Simplified Chinese under zh/. narrow-<page>-<sidebar>.png show the
+# pages with a filter bar at the smallest window size, which must not cut off any
+# of their controls. The exit code is the application's:
 # 0 pass, 1 a failed check, 2 timeout, 3 the UI never loaded.
 #
 # With Xvfb the window is rendered through the real OpenGL path (Mesa software
