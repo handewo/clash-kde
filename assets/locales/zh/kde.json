@@ -60,7 +60,13 @@
     "refresh": "刷新",
     "refreshed": "代理分组已刷新",
     "groupCount": "{{count}} 个分组",
-    "refreshFailed": "刷新代理分组失败"
+    "refreshFailed": "刷新代理分组失败",
+    "columnsOne": "1 列",
+    "columnsMany": "{{count}} 列",
+    "sortDefaultTip": "按配置文件中的顺序",
+    "sortDelayTip": "延迟从低到高",
+    "sortNameTip": "按名称排序",
+    "autoColumnsTip": "随窗口宽度自动调整"
   },
   "profiles": {
     "importPlaceholder": "输入订阅链接（http:// 或 https://）…",
@@ -472,5 +478,6 @@
     "mixedPortFallback": "端口 {{old}} 已被占用，本次会话改用 {{new}}",
     "mixedPortFallbackGeneric": "混合端口已回退到可用端口",
     "mixedPortFallbackError": "混合端口被占用，且回退失败"
-  }
+  },
+  "sortBy": "排序方式"
 }

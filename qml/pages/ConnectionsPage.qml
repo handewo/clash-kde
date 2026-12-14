@@ -163,7 +163,12 @@ Kirigami.Page {
                 }
             }
 
-            // Sort selector
+            // What the connections are ordered by.
+            QQC2.Label {
+                text: I18n.t("kde.sortBy") + I18n.colon
+                color: Kirigami.Theme.disabledTextColor
+            }
+
             QQC2.ComboBox {
                 Layout.preferredWidth: 120
                 model: [

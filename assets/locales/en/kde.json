@@ -41,7 +41,7 @@
     "testAll": "Test All",
     "testGroup": "Test Group",
     "columns": "Columns",
-    "autoColumns": "Auto",
+    "autoColumns": "Automatic",
     "filterPlaceholder": "Filter nodes…",
     "sortDefault": "Default",
     "sortDelay": "Latency",
@@ -60,7 +60,13 @@
     "refresh": "Refresh",
     "refreshed": "Proxy groups reloaded",
     "groupCount": "{{count}} groups",
-    "refreshFailed": "Failed to reload the proxy groups"
+    "refreshFailed": "Failed to reload the proxy groups",
+    "columnsOne": "1 column",
+    "columnsMany": "{{count}} columns",
+    "sortDefaultTip": "As listed in the profile",
+    "sortDelayTip": "Fastest first",
+    "sortNameTip": "Alphabetically",
+    "autoColumnsTip": "Fits the window width"
   },
   "profiles": {
     "importPlaceholder": "Enter subscription URL (http:// or https://)…",
@@ -472,5 +478,6 @@
     "mixedPortFallback": "Port {{old}} is in use; using {{new}} for this session",
     "mixedPortFallbackGeneric": "The mixed port fell back to an available port",
     "mixedPortFallbackError": "Failed to fall back from the occupied mixed port"
-  }
+  },
+  "sortBy": "Sort by"
 }

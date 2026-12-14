@@ -175,15 +175,21 @@ Kirigami.ScrollablePage {
                 Layout.fillWidth: true
             }
 
+            // What the node cards are ordered by.
+            QQC2.Label {
+                text: I18n.t("kde.sortBy") + I18n.colon
+                color: Kirigami.Theme.disabledTextColor
+            }
+
             // Sort selector
             RowLayout {
                 spacing: 2
 
                 Repeater {
                     model: [
-                        { "id": "default", "key": "kde.proxies.sortDefault", "icon": "view-sort" },
-                        { "id": "delay", "key": "kde.proxies.sortDelay", "icon": "speedometer" },
-                        { "id": "name", "key": "kde.proxies.sortName", "icon": "view-sort-ascending-name" }
+                        { "id": "default", "key": "kde.proxies.sortDefault", "tip": "kde.proxies.sortDefaultTip", "icon": "view-sort" },
+                        { "id": "delay", "key": "kde.proxies.sortDelay", "tip": "kde.proxies.sortDelayTip", "icon": "speedometer" },
+                        { "id": "name", "key": "kde.proxies.sortName", "tip": "kde.proxies.sortNameTip", "icon": "view-sort-ascending-name" }
                     ]
 
                     delegate: QQC2.ToolButton {
@@ -193,6 +199,8 @@ Kirigami.ScrollablePage {
                         checkable: true
                         autoExclusive: true
                         checked: page.sortMode === modelData.id
+                        QQC2.ToolTip.visible: hovered
+                        QQC2.ToolTip.text: I18n.t(modelData.tip)
                         onClicked: page.sortMode = modelData.id
                     }
                 }
@@ -200,15 +208,24 @@ Kirigami.ScrollablePage {
 
             QQC2.ToolSeparator {}
 
+            // How many node cards sit side by side.
+            QQC2.Label {
+                text: I18n.t("kde.proxies.columns") + I18n.colon
+                color: Kirigami.Theme.disabledTextColor
+            }
+
             // Column selector
             QQC2.ComboBox {
-                Layout.preferredWidth: 105
+                Layout.preferredWidth: 130
+                QQC2.ToolTip.visible: hovered
+                QQC2.ToolTip.delay: 500
+                QQC2.ToolTip.text: page.columnSetting === 0 ? I18n.t("kde.proxies.autoColumnsTip") : ""
                 model: [
                     { "value": 0, "label": I18n.t("kde.proxies.autoColumns") },
-                    { "value": 1, "label": "1" },
-                    { "value": 2, "label": "2" },
-                    { "value": 3, "label": "3" },
-                    { "value": 4, "label": "4" }
+                    { "value": 1, "label": I18n.t("kde.proxies.columnsOne") },
+                    { "value": 2, "label": I18n.t("kde.proxies.columnsMany", { "count": 2 }) },
+                    { "value": 3, "label": I18n.t("kde.proxies.columnsMany", { "count": 3 }) },
+                    { "value": 4, "label": I18n.t("kde.proxies.columnsMany", { "count": 4 }) }
                 ]
                 textRole: "label"
                 currentIndex: page.columnSetting
