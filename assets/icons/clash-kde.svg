@@ -1,5 +1,13 @@
 <!-- SPDX-FileCopyrightText: 2026 clash-kde contributors -->
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!--
+  Origami Cat on a Breeze-blue disc.
+
+  The artwork is drawn for a disc 40 units wide, as much of the 48-unit canvas
+  as Breeze app icons fill, and then enlarged by a tenth. A circle has no
+  corners, so at 40 it looks smaller next to the rounded squares of the other
+  icons; at 44 it covers about the same area as a 40 by 40 rounded square.
+-->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
   <defs>
     <linearGradient id="bg" x1="0" y1="4" x2="0" y2="44" gradientUnits="userSpaceOnUse">
@@ -20,16 +28,18 @@
     </linearGradient>
     <clipPath id="clip"><circle cx="24" cy="24" r="20"/></clipPath>
   </defs>
-  <circle cx="24" cy="24" r="20" fill="url(#bg)"/>
-  <g clip-path="url(#clip)">
-    <path d="M4.02 23.5 A20 20 0 0 0 43.98 23.5 A20 20 0 0 1 4.02 23.5 Z" fill="#0d47a1" opacity="0.26"/>
-    <polygon points="35,12 50,27 36,48 15,30 13,12 24,18" fill="url(#sh)"/>
-    <polygon points="13,12 20,18.5 24,18.5 24,37 14,30 12,22" fill="url(#faceL)"/>
-    <polygon points="35,12 28,18.5 24,18.5 24,37 34,30 36,22" fill="url(#faceR)"/>
-    <polygon points="15.2,15.6 18.8,19.1 14.8,21" fill="#2980b9" opacity="0.55"/>
-    <polygon points="32.8,15.6 29.2,19.1 33.2,21" fill="#1b5e91" opacity="0.55"/>
-    <polygon points="16,24.5 21.2,26 19.8,28.5 16.5,27.2" fill="#1d70c9"/>
-    <polygon points="32,24.5 26.8,26 28.2,28.5 31.5,27.2" fill="#165aa6"/>
-    <polygon points="24,30.2 26,32 24,33.6 22,32" fill="#197cf1"/>
+  <g transform="translate(24 24) scale(1.1) translate(-24 -24)">
+    <circle cx="24" cy="24" r="20" fill="url(#bg)"/>
+    <g clip-path="url(#clip)">
+      <path d="M4.02 23.5 A20 20 0 0 0 43.98 23.5 A20 20 0 0 1 4.02 23.5 Z" fill="#0d47a1" opacity="0.26"/>
+      <polygon points="35,12 50,27 36,48 15,30 13,12 24,18" fill="url(#sh)"/>
+      <polygon points="13,12 20,18.5 24,18.5 24,37 14,30 12,22" fill="url(#faceL)"/>
+      <polygon points="35,12 28,18.5 24,18.5 24,37 34,30 36,22" fill="url(#faceR)"/>
+      <polygon points="15.2,15.6 18.8,19.1 14.8,21" fill="#2980b9" opacity="0.55"/>
+      <polygon points="32.8,15.6 29.2,19.1 33.2,21" fill="#1b5e91" opacity="0.55"/>
+      <polygon points="16,24.5 21.2,26 19.8,28.5 16.5,27.2" fill="#1d70c9"/>
+      <polygon points="32,24.5 26.8,26 28.2,28.5 31.5,27.2" fill="#165aa6"/>
+      <polygon points="24,30.2 26,32 24,33.6 22,32" fill="#197cf1"/>
+    </g>
   </g>
 </svg>
