@@ -8,10 +8,12 @@ Licensed under **GPL-3.0-only** (see `LICENSE` and `NOTICE`).
 
 ## Highlights
 
-- **Idiomatic KDE Plasma 6 UI** — native Breeze styling, collapsible `GlobalDrawer`
-  with live traffic sparkline & popover, global toolbar (profile selector,
-  `Rule` / `Global` / `Direct`, System Proxy & TUN switches), light/dark override
-  via Qt 6 `QStyleHints::setColorScheme`, and `Kirigami.Addons.FormCard` settings.
+- **Idiomatic KDE Plasma 6 UI** — native Breeze styling, a resizable `GlobalDrawer`
+  whose footer shows the active profile, live download/upload rates and the
+  egress IP in a status card (click it for history, totals and IP details),
+  global toolbar (profile selector, `Rule` / `Global` / `Direct`, System Proxy &
+  TUN switches), light/dark override via Qt 6 `QStyleHints::setColorScheme`,
+  and `Kirigami.Addons.FormCard` settings.
 - **English and 简体中文**, switched in Settings and applied live. The language
   also sets the process locale, so Chinese is drawn with Simplified glyphs and
   the toolkit's own strings (dialog buttons) follow; a language change takes

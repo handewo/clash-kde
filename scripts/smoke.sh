@@ -11,8 +11,9 @@
 # once in Simplified Chinese under zh/: one per page (<page>.png), the pages
 # with a filter bar at the smallest window size (narrow-<page>-<sidebar>.png,
 # where no control may be cut off), the Proxies cards in five columns
-# (proxies-5-columns.png) and on "Automatic" in a wide window
-# (proxies-automatic-wide.png). The exit code is the application's:
+# (proxies-5-columns.png), on "Automatic" in a wide window
+# (proxies-automatic-wide.png) and the traffic popover with the IP details
+# (popover-traffic.png). The exit code is the application's:
 # 0 pass, 1 a failed check, 2 timeout, 3 the UI never loaded.
 #
 # With Xvfb the window is rendered through the real OpenGL path (Mesa software

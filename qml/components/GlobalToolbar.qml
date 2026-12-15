@@ -14,14 +14,11 @@ import io.github.handewo.clash_kde
 /**
  * Global toolbar replacing Clash Verge Rev's Home dashboard cards:
  * active profile selector + update, outbound mode switcher (Rule / Global /
- * Direct), network tools button, system proxy toggle with observed-state
- * indicator, and live TUN toggle (routes to Privileged Service setup when not
- * yet capable).
+ * Direct), system proxy toggle with observed-state indicator, and live TUN
+ * toggle (routes to Privileged Service setup when not yet capable).
  */
 QQC2.ToolBar {
     id: toolbar
-
-    signal openTools()
 
     contentItem: RowLayout {
         spacing: Kirigami.Units.smallSpacing
@@ -87,18 +84,6 @@ QQC2.ToolBar {
 
         Item {
             Layout.fillWidth: true
-        }
-
-        QQC2.ToolButton {
-            visible: !VergeStore.liteMode
-            icon.name: "tools"
-            QQC2.ToolTip.visible: hovered
-            QQC2.ToolTip.text: I18n.t("kde.toolbar.tools")
-            onClicked: toolbar.openTools()
-        }
-
-        QQC2.ToolSeparator {
-            visible: !VergeStore.liteMode
         }
 
         // ---- System proxy switch + observed indicator ----

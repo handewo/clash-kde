@@ -22,8 +22,7 @@
     "systemProxyActive": "System proxy active ({{server}})",
     "systemProxyOff": "System proxy is currently off in KDE settings",
     "tun": "TUN",
-    "tunUnavailable": "Click to set up the privileged service for TUN mode",
-    "tools": "Network Tools"
+    "tunUnavailable": "Click to set up the privileged service for TUN mode"
   },
   "traffic": {
     "title": "Traffic",
@@ -35,7 +34,14 @@
     "totalUploaded": "Total uploaded",
     "totalDownloaded": "Total downloaded",
     "activeConnections": "Active connections",
-    "coreMemory": "Core memory"
+    "coreMemory": "Core memory",
+    "ipLookingUp": "Looking up…",
+    "ipUnavailable": "Unavailable",
+    "ipCountry": "Country",
+    "ipRegion": "Region",
+    "ipCity": "City",
+    "ipIsp": "ISP",
+    "ipAsn": "ASN"
   },
   "proxies": {
     "testAll": "Test All",

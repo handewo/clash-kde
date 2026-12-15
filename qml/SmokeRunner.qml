@@ -17,6 +17,18 @@ QtObject {
     required property var mainWindow
 
     readonly property var pages: ["proxies", "profiles", "connections", "rules", "logs", "unlock", "settings"]
+
+    /** What the sidebar footer is told the egress address is: the self-test has no network to ask. */
+    readonly property var sampleIpInfo: ({
+        "ip": "203.0.113.24",
+        "country": "Singapore",
+        "country_code": "SG",
+        "region": "Central Singapore",
+        "city": "Singapore",
+        "isp": "Example Hosting Ltd",
+        "asn": "AS64500"
+    })
+
     property var checks: []
     property int _pageIndex: 0
     property bool _started: false
@@ -65,6 +77,7 @@ QtObject {
         record("backendReady", Backend.ready === true, "Backend.ready=" + Backend.ready);
         record("trayAvailable", Backend.trayAvailable === true, "Backend.trayAvailable=" + Backend.trayAvailable);
         record("coreRunning", RunState.coreRunning === true, "mode=" + RunState.mode);
+        mainWindow.globalDrawer.footer.smokeShowIpInfo(sampleIpInfo);
 
         // 1. i18n en <-> zh live check. Both sides are set explicitly: a fresh
         //    configuration takes the session's language, whatever it is.
@@ -130,12 +143,14 @@ QtObject {
         }).then(function () {
             // 4. Refresh proxies, switch Proxy -> Singapore 01, verify `now` updates
             // A manual reload reports its outcome: reloading alone changes nothing visible.
+            let egressBeforeSwitch = "";
             return ProxyStore.refresh(true).then(function () {
                 runner.record("manualRefreshReports", Notice.items.some(function (item) {
                     return item.text === I18n.t("kde.proxies.refreshed");
                 }), JSON.stringify(Notice.items));
                 const hasGroups = ProxyStore.groups.length >= 3;
                 record("proxyGroupsLoaded", hasGroups, "groups=" + ProxyStore.groups.length);
+                egressBeforeSwitch = mainWindow.globalDrawer.footer.egressKey;
                 return ProxyStore.switchNode("Proxy", "Singapore 01");
             }).then(function () {
                 const grp = _findGroup("Proxy");
@@ -143,6 +158,11 @@ QtObject {
                 const memberCount = (grp && grp.members && typeof grp.members.length === "number") ? grp.members.length : 0;
                 record("proxyNodesRendered", memberCount >= 5, "Proxy.members=" + memberCount);
                 record("switchProxyNode", now === "Singapore 01", "Proxy.now=" + now);
+                // Another node is another egress address: the sidebar footer forgets the old one and looks it up again.
+                const footer = mainWindow.globalDrawer.footer;
+                record("footerReschedulesIp", footer.egressKey !== egressBeforeSwitch && footer.ipLookupTimer.running && footer.ipText.length === 0, footer.egressKey);
+                // What the lookup would answer, as far as this run is concerned.
+                footer.smokeShowIpInfo(sampleIpInfo);
             });
         }).then(function () {
             // 5. Measure delay on Tokyo 01 against mock mihomo
@@ -187,6 +207,11 @@ QtObject {
         onTriggered: {
             runner.record("connectionsStream", ConnectionsStore.activeList.length > 0, "active=" + ConnectionsStore.activeList.length);
             runner.record("logsStream", Logs.entries.length > 0, "entries=" + Logs.entries.length);
+            // The sidebar footer shows the address with where it is and who runs it.
+            const footer = runner.mainWindow.globalDrawer.footer;
+            const where = runner.sampleIpInfo.city + "  ·  " + runner.sampleIpInfo.isp;
+            runner.record("footerShowsIp", footer.ipText === runner.sampleIpInfo.ip && footer.ipWhere === where,
+                footer.ipStatusText + " / " + footer.ipWhere);
             runner._pageIndex = 0;
             runner._captureNextPage();
         }
@@ -337,6 +362,25 @@ QtObject {
                 "columns=" + page.effectiveColumns + " of " + page.maxColumns + " at window width " + runner.mainWindow.width);
             runner.mainWindow.width = runner._sizeBeforeNarrow.width;
             runner.mainWindow.height = runner._sizeBeforeNarrow.height;
+            _startPopoverCapture();
+        }
+    }
+
+    /** Captures the traffic popover the sidebar footer opens, which carries the IP details. */
+    function _startPopoverCapture() {
+        mainWindow.globalDrawer.footer.smokeOpenPopover();
+        popoverCaptureTimer.start();
+    }
+
+    readonly property Timer popoverCaptureTimer: Timer {
+        interval: 350
+        repeat: false
+        onTriggered: {
+            const footer = runner.mainWindow.globalDrawer.footer;
+            const path = Backend.smokeDir + "/popover-traffic.png";
+            const opened = footer.smokeIsPopoverOpen();
+            runner.record("popover:traffic", opened && Backend.captureWindow(path), path);
+            footer.smokeClosePopover();
             runner._dialogIndex = 0;
             runner._captureNextDialog();
         }

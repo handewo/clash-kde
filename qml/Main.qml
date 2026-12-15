@@ -175,7 +175,6 @@ Kirigami.ApplicationWindow {
             id: globalToolbar
             x: -headerContainer.x
             width: root.width
-            onOpenTools: globalToolsDialog.loadAndOpen()
         }
     }
 
@@ -308,7 +307,6 @@ Kirigami.ApplicationWindow {
     }
 
     ServiceDialog { id: globalServiceDialog }
-    ToolsDialog { id: globalToolsDialog }
 
     Component { id: proxiesPageComponent; ProxiesPage {} }
     Component { id: profilesPageComponent; ProfilesPage {} }

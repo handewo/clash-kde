@@ -13,9 +13,12 @@ import org.kde.quickcharts as Charts
 import io.github.handewo.clash_kde
 
 /**
- * Plasma System Monitor–style sidebar footer showing the active profile name
- * and live Download / Upload speeds. Clicking opens the detailed traffic
- * popover (1/5/10m history, session totals, connections, and memory).
+ * Sidebar footer: the active profile above a status card with the live
+ * Download / Upload speeds and the egress IP. Clicking opens the traffic
+ * popover (1/5/10m history, session totals, connections, memory, IP details).
+ *
+ * The IP is looked up through the running core whenever what it depends on
+ * changes: the profile, the outbound mode, or the node selected in a group.
  */
 Item {
     id: footer
@@ -23,16 +26,167 @@ Item {
     implicitHeight: summaryCard.implicitHeight
     implicitWidth: summaryCard.implicitWidth
 
+    // ---- Egress IP ----
+
+    property var ipInfo: null
+    property bool ipLoading: false
+    property string ipError: ""
+    property int _ipRequest: 0
+    property int _ipRetryDelay: 10000
+
+    /** The address itself, or "" while it is unknown. */
+    readonly property string ipText: ipInfo && ipInfo.ip ? String(ipInfo.ip) : ""
+
+    /** The flag of the country the address is in, as a flag emoji; "" without a country code. */
+    readonly property string ipFlag: {
+        const info = ipInfo;
+        const code = (info && info.country_code) ? String(info.country_code).toUpperCase() : "";
+        const first = code.length === 2 ? code.charCodeAt(0) : 0;
+        const second = code.length === 2 ? code.charCodeAt(1) : 0;
+        if (first < 65 || first > 90 || second < 65 || second > 90)
+            return "";
+        // Two regional indicator symbols, one per letter of the code.
+        return String.fromCodePoint(0x1F1E6 + first - 65, 0x1F1E6 + second - 65);
+    }
+
+    /** One line under the address: where it is and who runs it. */
+    readonly property string ipWhere: {
+        const info = ipInfo;
+        if (!info || ipText.length === 0)
+            return "";
+        return [info.city || info.region || info.country || "", info.isp || ""].filter(Boolean).join("  ·  ");
+    }
+
+    /** What the card says in place of an address. */
+    readonly property string ipStatusText: {
+        if (ipText.length > 0)
+            return ipText;
+        if (!RunState.coreRunning)
+            return "—";
+        if (ipError.length > 0)
+            return I18n.t("kde.traffic.ipUnavailable");
+        return I18n.t("kde.traffic.ipLookingUp");
+    }
+
+    /** Everything known about the address, for the tooltip. */
+    readonly property string ipTooltip: {
+        if (ipError.length > 0)
+            return I18n.t("kde.tools.lookupFailed") + I18n.colon + " " + ipError;
+        const info = ipInfo;
+        if (!info || ipText.length === 0)
+            return "";
+        return [info.country, info.region, info.city].filter(Boolean).join(", ") + (info.asn ? (" · " + info.asn) : "");
+    }
+
+    /**
+     * Everything the egress address depends on. A lookup is scheduled whenever
+     * it changes, so switching profile, mode or node updates the card.
+     */
+    readonly property string egressKey: {
+        if (!RunState.coreRunning)
+            return "";
+        const parts = [ProfilesStore.current, ClashStore.mode];
+        const groups = ProxyStore.groups;
+        for (let i = 0; i < groups.length; ++i)
+            parts.push(String(groups[i].name) + "=" + String(groups[i].now || ""));
+        return parts.join("|");
+    }
+
+    onEgressKeyChanged: {
+        // What was known belongs to the previous egress: forget it, and drop
+        // any answer still on its way.
+        _ipRequest++;
+        ipRetryTimer.stop();
+        ipLoading = false;
+        ipInfo = null;
+        ipError = "";
+        _ipRetryDelay = 10000;
+        if (egressKey === "")
+            ipLookupTimer.stop();
+        else
+            ipLookupTimer.restart();
+    }
+
+    function refreshIp() {
+        // The headless self-test has no network to ask.
+        if (Backend.smoke || !RunState.coreRunning)
+            return;
+        const request = ++_ipRequest;
+        ipRetryTimer.stop();
+        ipLoading = true;
+        ipError = "";
+        Api.getIpInfo().then(function (info) {
+            // A later request has superseded this one.
+            if (request !== _ipRequest)
+                return;
+            ipLoading = false;
+            ipInfo = info;
+            _ipRetryDelay = 10000;
+        }, function (err) {
+            if (request !== _ipRequest)
+                return;
+            ipLoading = false;
+            ipInfo = null;
+            ipError = (err && err.detail) ? String(err.detail) : I18n.t("kde.tools.lookupFailed");
+            // The core may still be coming up or the node may be down: ask again
+            // soon, then less and less often.
+            ipRetryTimer.interval = _ipRetryDelay;
+            _ipRetryDelay = Math.min(_ipRetryDelay * 2, 300000);
+            ipRetryTimer.start();
+        });
+    }
+
+    /** Lets the core settle after a switch before asking for the address. */
+    readonly property Timer ipLookupTimer: Timer {
+        interval: 1500
+        onTriggered: footer.refreshIp()
+    }
+
+    /** Asks again after a failed lookup: after 10 s, then at most every 5 minutes. */
+    readonly property Timer ipRetryTimer: Timer {
+        interval: 10000
+        onTriggered: footer.refreshIp()
+    }
+
+    // ---- Hooks of the headless self-test (`--smoke`), which has no network ----
+
+    function smokeShowIpInfo(info: var) {
+        ipInfo = info;
+    }
+
+    function smokeOpenPopover() {
+        trafficPopover.open();
+    }
+
+    function smokeIsPopoverOpen(): bool {
+        return trafficPopover.visible;
+    }
+
+    function smokeClosePopover() {
+        trafficPopover.close();
+    }
+
     QQC2.ItemDelegate {
         id: summaryCard
         anchors.left: parent.left
         anchors.right: parent.right
         leftPadding: Kirigami.Units.smallSpacing
         rightPadding: Kirigami.Units.smallSpacing
-        topPadding: Kirigami.Units.smallSpacing
+        topPadding: 0
         bottomPadding: Kirigami.Units.mediumSpacing
         hoverEnabled: true
         onClicked: trafficPopover.open()
+
+        QQC2.ToolTip.visible: hovered && footer.ipTooltip.length > 0 && !trafficPopover.visible
+        QQC2.ToolTip.delay: 600
+        QQC2.ToolTip.text: footer.ipTooltip
+
+        background: Rectangle {
+            radius: Kirigami.Units.cornerRadius
+            color: summaryCard.hovered
+                ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.06)
+                : "transparent"
+        }
 
         contentItem: ColumnLayout {
             spacing: Kirigami.Units.smallSpacing
@@ -65,47 +219,142 @@ Item {
                 }
             }
 
-            // Download row
-            RowLayout {
+            // Status card: live speeds over the egress address
+            Rectangle {
                 Layout.fillWidth: true
-                spacing: Kirigami.Units.smallSpacing
+                Layout.margins: Kirigami.Units.smallSpacing
+                implicitHeight: status.implicitHeight + Kirigami.Units.mediumSpacing * 2
+                radius: Kirigami.Units.cornerRadius
+                color: Kirigami.Theme.backgroundColor
+                border.width: 1
+                border.color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.12)
 
-                QQC2.Label {
-                    font.pointSize: Kirigami.Theme.smallFont.pointSize
-                    color: Kirigami.Theme.disabledTextColor
-                    text: I18n.t("kde.traffic.download")
-                }
+                ColumnLayout {
+                    id: status
+                    anchors.fill: parent
+                    anchors.margins: Kirigami.Units.mediumSpacing
+                    spacing: Kirigami.Units.smallSpacing
 
-                Item {
-                    Layout.fillWidth: true
-                }
+                    GridLayout {
+                        Layout.fillWidth: true
+                        columns: 5
+                        rowSpacing: Kirigami.Units.smallSpacing
+                        columnSpacing: Kirigami.Units.smallSpacing
 
-                QQC2.Label {
-                    font.pointSize: Kirigami.Theme.smallFont.pointSize
-                    font.family: "monospace"
-                    text: Traffic.formatRate(Traffic.down)
-                }
-            }
+                        // The Plasma network monitor uses these two arrows in these two colours.
+                        Kirigami.Icon {
+                            Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+                            Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+                            source: "arrow-down"
+                            isMask: true
+                            color: Kirigami.Theme.highlightColor
+                        }
+                        QQC2.Label {
+                            text: I18n.t("kde.traffic.download")
+                            color: Kirigami.Theme.disabledTextColor
+                        }
+                        Item {
+                            Layout.fillWidth: true
+                        }
+                        QQC2.Label {
+                            // The numbers share a right edge and the units a left one,
+                            // so the two rows line up whatever the rates are.
+                            Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                            font.bold: true
+                            font.features: ({
+                                "tnum": 1
+                            })
+                            text: Traffic.formatBytes(Traffic.down).split(" ")[0]
+                        }
+                        QQC2.Label {
+                            color: Kirigami.Theme.disabledTextColor
+                            text: Traffic.formatBytes(Traffic.down).split(" ")[1] + "/s"
+                        }
 
-            // Upload row
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: Kirigami.Units.smallSpacing
+                        Kirigami.Icon {
+                            Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+                            Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+                            source: "arrow-up"
+                            isMask: true
+                            color: Kirigami.Theme.positiveTextColor
+                        }
+                        QQC2.Label {
+                            text: I18n.t("kde.traffic.upload")
+                            color: Kirigami.Theme.disabledTextColor
+                        }
+                        Item {
+                            Layout.fillWidth: true
+                        }
+                        QQC2.Label {
+                            Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                            font.bold: true
+                            font.features: ({
+                                "tnum": 1
+                            })
+                            text: Traffic.formatBytes(Traffic.up).split(" ")[0]
+                        }
+                        QQC2.Label {
+                            color: Kirigami.Theme.disabledTextColor
+                            text: Traffic.formatBytes(Traffic.up).split(" ")[1] + "/s"
+                        }
 
-                QQC2.Label {
-                    font.pointSize: Kirigami.Theme.smallFont.pointSize
-                    color: Kirigami.Theme.disabledTextColor
-                    text: I18n.t("kde.traffic.upload")
-                }
+                        Kirigami.Separator {
+                            Layout.fillWidth: true
+                            Layout.columnSpan: 5
+                            Layout.topMargin: Kirigami.Units.smallSpacing
+                            Layout.bottomMargin: Kirigami.Units.smallSpacing
+                        }
 
-                Item {
-                    Layout.fillWidth: true
-                }
+                        // Egress address: its country's flag, a spinner while it is
+                        // looked up, a globe while the core is stopped.
+                        Item {
+                            id: flagSlot
+                            Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+                            Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
 
-                QQC2.Label {
-                    font.pointSize: Kirigami.Theme.smallFont.pointSize
-                    font.family: "monospace"
-                    text: Traffic.formatRate(Traffic.up)
+                            QQC2.Label {
+                                anchors.centerIn: parent
+                                visible: footer.ipFlag.length > 0
+                                text: footer.ipFlag
+                                font.pixelSize: 18
+                            }
+
+                            QQC2.BusyIndicator {
+                                anchors.fill: parent
+                                visible: footer.ipLoading
+                                running: visible
+                            }
+
+                            Kirigami.Icon {
+                                anchors.fill: parent
+                                visible: footer.ipFlag.length === 0 && !footer.ipLoading
+                                source: footer.ipError.length > 0 ? "network-server-symbolic" : "globe-symbolic"
+                            }
+                        }
+                        QQC2.Label {
+                            Layout.columnSpan: 4
+                            Layout.fillWidth: true
+                            elide: Text.ElideMiddle
+                            font.bold: footer.ipText.length > 0
+                            font.features: ({
+                                "tnum": 1
+                            })
+                            color: footer.ipText.length > 0 ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
+                            text: footer.ipStatusText
+                        }
+                        Item {
+                            Layout.preferredWidth: flagSlot.Layout.preferredWidth
+                        }
+                        QQC2.Label {
+                            Layout.columnSpan: 4
+                            Layout.fillWidth: true
+                            visible: footer.ipWhere.length > 0
+                            elide: Text.ElideRight
+                            font.pointSize: Kirigami.Theme.smallFont.pointSize
+                            color: Kirigami.Theme.disabledTextColor
+                            text: footer.ipWhere
+                        }
+                    }
                 }
             }
         }
@@ -240,6 +489,130 @@ Item {
                     Layout.alignment: Qt.AlignRight
                     text: Traffic.formatBytes(Traffic.memory)
                 }
+            }
+
+            Kirigami.Separator {
+                Layout.fillWidth: true
+            }
+
+            // ---- Egress IP ----
+            RowLayout {
+                Layout.fillWidth: true
+
+                Kirigami.Heading {
+                    Layout.fillWidth: true
+                    level: 4
+                    text: I18n.t("kde.m4.ipInfo")
+                }
+
+                QQC2.BusyIndicator {
+                    Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+                    Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+                    visible: footer.ipLoading
+                    running: visible
+                }
+
+                QQC2.ToolButton {
+                    icon.name: "view-refresh"
+                    enabled: !footer.ipLoading && RunState.coreRunning
+                    QQC2.ToolTip.visible: hovered
+                    QQC2.ToolTip.text: I18n.t("kde.m4.refresh")
+                    onClicked: footer.refreshIp()
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                visible: footer.ipText.length > 0
+
+                QQC2.Label {
+                    visible: footer.ipFlag.length > 0
+                    text: footer.ipFlag
+                    font.pixelSize: 20
+                }
+                QQC2.Label {
+                    Layout.fillWidth: true
+                    font.bold: true
+                    elide: Text.ElideMiddle
+                    text: footer.ipText
+                }
+            }
+
+            GridLayout {
+                Layout.fillWidth: true
+                visible: footer.ipText.length > 0
+                columns: 4
+                columnSpacing: Kirigami.Units.largeSpacing
+                rowSpacing: Kirigami.Units.smallSpacing
+
+                QQC2.Label {
+                    text: I18n.t("kde.traffic.ipCountry")
+                    color: Kirigami.Theme.disabledTextColor
+                }
+                QQC2.Label {
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                    text: footer.ipInfo && footer.ipInfo.country ? String(footer.ipInfo.country) : "—"
+                }
+                QQC2.Label {
+                    text: I18n.t("kde.traffic.ipIsp")
+                    color: Kirigami.Theme.disabledTextColor
+                }
+                QQC2.Label {
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                    text: footer.ipInfo && footer.ipInfo.isp ? String(footer.ipInfo.isp) : "—"
+                }
+
+                QQC2.Label {
+                    text: I18n.t("kde.traffic.ipRegion")
+                    color: Kirigami.Theme.disabledTextColor
+                }
+                QQC2.Label {
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                    text: footer.ipInfo && footer.ipInfo.region ? String(footer.ipInfo.region) : "—"
+                }
+                QQC2.Label {
+                    text: I18n.t("kde.traffic.ipAsn")
+                    color: Kirigami.Theme.disabledTextColor
+                }
+                QQC2.Label {
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                    text: footer.ipInfo && footer.ipInfo.asn ? String(footer.ipInfo.asn) : "—"
+                }
+
+                QQC2.Label {
+                    text: I18n.t("kde.traffic.ipCity")
+                    color: Kirigami.Theme.disabledTextColor
+                }
+                QQC2.Label {
+                    Layout.fillWidth: true
+                    Layout.columnSpan: 3
+                    elide: Text.ElideRight
+                    text: footer.ipInfo && footer.ipInfo.city ? String(footer.ipInfo.city) : "—"
+                }
+            }
+
+            QQC2.Label {
+                Layout.fillWidth: true
+                visible: footer.ipText.length === 0 && RunState.coreRunning && !footer.ipLoading && footer.ipError.length > 0
+                color: Kirigami.Theme.negativeTextColor
+                text: I18n.t("kde.tools.lookupFailed")
+            }
+            QQC2.Label {
+                Layout.fillWidth: true
+                visible: footer.ipText.length === 0 && RunState.coreRunning && !footer.ipLoading && footer.ipError.length > 0
+                wrapMode: Text.WordWrap
+                color: Kirigami.Theme.disabledTextColor
+                text: footer.ipError
+            }
+            QQC2.Label {
+                Layout.fillWidth: true
+                visible: footer.ipText.length === 0 && !footer.ipLoading && footer.ipError.length === 0
+                color: Kirigami.Theme.disabledTextColor
+                text: footer.ipStatusText
             }
         }
     }

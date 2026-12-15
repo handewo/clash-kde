@@ -22,8 +22,7 @@
     "systemProxyActive": "系统代理已启用（{{server}}）",
     "systemProxyOff": "KDE 系统设置中代理当前未开启",
     "tun": "TUN",
-    "tunUnavailable": "点击配置系统服务以启用 TUN 模式",
-    "tools": "网络工具"
+    "tunUnavailable": "点击配置系统服务以启用 TUN 模式"
   },
   "traffic": {
     "title": "流量统计",
@@ -35,7 +34,14 @@
     "totalUploaded": "累计上传",
     "totalDownloaded": "累计下载",
     "activeConnections": "活跃连接",
-    "coreMemory": "核心内存"
+    "coreMemory": "核心内存",
+    "ipLookingUp": "正在查询…",
+    "ipUnavailable": "不可用",
+    "ipCountry": "国家或地区",
+    "ipRegion": "省/州",
+    "ipCity": "城市",
+    "ipIsp": "运营商",
+    "ipAsn": "ASN"
   },
   "proxies": {
     "testAll": "全部测速",
