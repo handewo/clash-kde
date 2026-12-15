@@ -34,8 +34,12 @@ export QT_QPA_PLATFORM=offscreen
 APP=./target/debug/clash-kde
 CTL=./target/debug/clash-kde-ctl
 NAME=io.github.handewo.clash_kde
+# Every temporary directory of the check, removed by `cleanup` on every way out.
+TEMP_DIRS=()
 TMPDIR=$(mktemp -d)
+TEMP_DIRS+=("$TMPDIR")
 LOGDIR=$(mktemp -d)
+TEMP_DIRS+=("$LOGDIR")
 SECOND_PID=""
 
 "$APP" --data-dir "$TMPDIR" --mock-mihomo 2> /tmp/clash-kde-dbus-check.stderr &
@@ -44,7 +48,7 @@ APP_PID=$!
 cleanup() {
     kill "$APP_PID" ${SECOND_PID:+"$SECOND_PID"} 2> /dev/null || true
     wait "$APP_PID" ${SECOND_PID:+"$SECOND_PID"} 2> /dev/null || true
-    rm -rf "$TMPDIR" "$LOGDIR"
+    rm -rf -- "${TEMP_DIRS[@]}"
 }
 trap cleanup EXIT
 
@@ -104,6 +108,7 @@ EOF
 # newcomer and left the first instance without a control interface for good.
 # (The application logs to stdout.)
 SECOND_DIR=$(mktemp -d)
+TEMP_DIRS+=("$SECOND_DIR")
 "$APP" --data-dir "$SECOND_DIR" --no-core > "$LOGDIR/second-instance.log" 2>&1 &
 SECOND_PID=$!
 for _ in $(seq 1 100); do
@@ -123,7 +128,6 @@ grep -q "is owned by another instance" "$LOGDIR/second-instance.log" ||
 kill "$SECOND_PID"
 wait "$SECOND_PID" 2> /dev/null || true
 SECOND_PID=""
-rm -rf "$SECOND_DIR"
 [[ "$(name_owner)" == "$APP_PID" ]] || fail "$NAME lost after the second instance left"
 echo "ok: a second instance left the control name to the running one"
 
@@ -138,6 +142,6 @@ for _ in $(seq 1 50); do
 done
 kill -0 "$APP_PID" 2> /dev/null && fail "app ignored quit"
 wait "$APP_PID"
+rm -rf -- "${TEMP_DIRS[@]}"
 trap - EXIT
-rm -rf "$TMPDIR" "$LOGDIR"
 echo "dbus-check: PASS"

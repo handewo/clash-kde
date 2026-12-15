@@ -128,6 +128,7 @@ kill -0 "$APP_PID" 2> /dev/null && fail "the application ignored Quit"
 
 wait "$APP_PID"
 STATUS=$?
+rm -rf "$TMPDIR"
 trap - EXIT
 [[ "$STATUS" == 0 ]] || fail "Quit exited with $STATUS, expected 0"
 echo "ok: Quit exited with 0"

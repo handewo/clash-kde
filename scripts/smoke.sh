@@ -4,7 +4,7 @@
 #
 # Headless self-test of the UI.
 #
-#   scripts/smoke.sh [OUTPUT_DIR] [--offscreen]
+#   scripts/smoke.sh [OUTPUT_DIR] [--offscreen] [--dark]
 #
 # Builds, runs `clash-kde --smoke` without a display and leaves screenshots
 # plus report.json in OUTPUT_DIR (default: build/smoke), once in English and
@@ -24,6 +24,10 @@
 # The application runs on a session bus of its own (dbus-run-session with
 # dbus-check-session.conf), so its tray entry does not show up in the session
 # and nothing of the session is started for it.
+#
+# --dark renders with the Breeze Dark colour scheme, as a session in dark mode
+# shows the application. Give such a run its own OUTPUT_DIR, for example
+#   scripts/smoke.sh build/smoke-dark --dark
 
 set -euo pipefail
 
@@ -41,9 +45,11 @@ fi
 
 OUTPUT_DIR="build/smoke"
 PLATFORM_MODE=""
+DARK=false
 for argument in "$@"; do
     case "$argument" in
         --offscreen) PLATFORM_MODE="offscreen" ;;
+        --dark) DARK=true ;;
         -h | --help)
             # The leading comment block, without its first three lines.
             sed -n '4,/^$/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'
@@ -64,6 +70,27 @@ cargo build --bin clash-kde
 # Qt and the tray talk to the session bus; a non-login shell may not export it.
 export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$(id -u)/bus}"
 
+# --dark: KDE's platform theme takes the palette from kdeglobals, so every run
+# gets a data directory of its own with the shipped Breeze Dark scheme in it.
+# Without that platform theme the window stays light.
+DARK_DIRS=()
+DARK_ARGS=()
+if $DARK; then
+    export QT_QPA_PLATFORMTHEME=kde
+fi
+
+new_dark_run() {
+    DARK_ARGS=()
+    if $DARK; then
+        local dir
+        dir="$(mktemp -d)"
+        mkdir --parents "$dir/config"
+        cat /usr/share/color-schemes/BreezeDark.colors > "$dir/config/kdeglobals"
+        DARK_DIRS+=("$dir")
+        DARK_ARGS=(--data-dir "$dir")
+    fi
+}
+
 mkdir -p "$OUTPUT_DIR"
 OUTPUT_DIR="$(cd "$OUTPUT_DIR" && pwd)"
 rm --force "$OUTPUT_DIR"/*.png "$OUTPUT_DIR"/report.json
@@ -80,18 +107,23 @@ run_app() {
     fi
 }
 
-run_app "${args[@]}"
+new_dark_run
+run_app "${args[@]}" "${DARK_ARGS[@]}"
 
 # The same run in Simplified Chinese: zh/*.png show the translation and the
 # CJK glyphs, so a review of the screenshots covers both languages.
 mkdir -p "$OUTPUT_DIR/zh"
 rm --force "$OUTPUT_DIR"/zh/*.png "$OUTPUT_DIR"/zh/report.json
-run_app --smoke --screenshot-dir "$OUTPUT_DIR/zh" --smoke-lang zh --exit-after "${SMOKE_TIMEOUT:-60}"
+new_dark_run
+run_app --smoke --screenshot-dir "$OUTPUT_DIR/zh" --smoke-lang zh --exit-after "${SMOKE_TIMEOUT:-60}" "${DARK_ARGS[@]}"
 
 # Verify saved window geometry is restored on a subsequent launch.
 GEOM_DIR="$(mktemp -d)"
-trap 'rm -rf "$GEOM_DIR"' EXIT
+trap 'rm -rf "$GEOM_DIR" "${DARK_DIRS[@]}"' EXIT
 mkdir -p "$GEOM_DIR/config/clash-kde" "$GEOM_DIR/out"
+if $DARK; then
+    cat /usr/share/color-schemes/BreezeDark.colors > "$GEOM_DIR/config/kdeglobals"
+fi
 cat > "$GEOM_DIR/config/clash-kde/clash-kde.conf" <<'EOF'
 [window]
 savedWidth=880
