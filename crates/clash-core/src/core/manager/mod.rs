@@ -303,8 +303,11 @@ singleton!(CoreManager, CORE_MANAGER);
 mod startup_error_tests {
     use super::{CoreFailure, CoreManager, RunningMode};
 
-    #[test]
-    fn recovery_invalidates_an_unread_startup_error_even_after_a_later_exit() {
+    // Inside a runtime: `core_started` asks for TUN reconciliation, and the
+    // first such request starts that job on the runtime in use. Outside one it
+    // panics, and the panic poisons the job for every test that comes after.
+    #[tokio::test]
+    async fn recovery_invalidates_an_unread_startup_error_even_after_a_later_exit() {
         for mode in [RunningMode::Sidecar, RunningMode::Service] {
             let manager = CoreManager::isolated();
             manager.record_startup_error(CoreFailure::StartFailed("startup failed".into()));
