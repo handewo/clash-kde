@@ -57,7 +57,7 @@ Kirigami.ScrollablePage {
         if (columnSetting > 0)
             return columnSetting;
         const w = Math.max(320, page.width - Kirigami.Units.largeSpacing * 4);
-        return Math.max(1, Math.min(4, Math.floor(w / (VergeStore.liteMode ? 190 : 225))));
+        return Math.max(1, Math.min(maxColumns, Math.floor(w / (VergeStore.liteMode ? 190 : 225))));
     }
 
     actions: [

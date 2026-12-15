@@ -292,7 +292,8 @@ QtObject {
     /**
      * Chooses a sort order and a column count on Proxies, leaves the page and
      * comes back: both must still be in effect, and five columns of node cards
-     * must show at the default window size.
+     * must show at the default window size. Then, back on "Automatic", a wide
+     * window must get as many columns as the selector offers at most.
      */
     function _startViewSettings() {
         _viewSettingsStep = 0;
@@ -319,10 +320,23 @@ QtObject {
                 runner.viewSettingsTimer.start();
                 return;
             }
-            const kept = page.sortMode === "name" && page.columnSetting === 5 && page.effectiveColumns === 5;
-            const path = Backend.smokeDir + "/proxies-5-columns.png";
-            runner.record("proxiesViewSettingsKept", kept && Backend.captureWindow(path),
-                "sort=" + page.sortMode + " columns=" + page.columnSetting + " effective=" + page.effectiveColumns);
+            if (runner._viewSettingsStep === 2) {
+                runner._viewSettingsStep = 3;
+                const kept = page.sortMode === "name" && page.columnSetting === 5 && page.effectiveColumns === 5;
+                const path = Backend.smokeDir + "/proxies-5-columns.png";
+                runner.record("proxiesViewSettingsKept", kept && Backend.captureWindow(path),
+                    "sort=" + page.sortMode + " columns=" + page.columnSetting + " effective=" + page.effectiveColumns);
+                page.columnSetting = 0;
+                runner.mainWindow.width = 1400;
+                runner.viewSettingsTimer.start();
+                return;
+            }
+            const automatic = page.columnSetting === 0 && page.effectiveColumns === page.maxColumns;
+            const automaticPath = Backend.smokeDir + "/proxies-automatic-wide.png";
+            runner.record("automaticColumnsReachMax", automatic && Backend.captureWindow(automaticPath),
+                "columns=" + page.effectiveColumns + " of " + page.maxColumns + " at window width " + runner.mainWindow.width);
+            runner.mainWindow.width = runner._sizeBeforeNarrow.width;
+            runner.mainWindow.height = runner._sizeBeforeNarrow.height;
             runner._dialogIndex = 0;
             runner._captureNextDialog();
         }

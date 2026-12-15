@@ -10,8 +10,9 @@
 # plus report.json in OUTPUT_DIR (default: build/smoke), once in English and
 # once in Simplified Chinese under zh/: one per page (<page>.png), the pages
 # with a filter bar at the smallest window size (narrow-<page>-<sidebar>.png,
-# where no control may be cut off) and the Proxies cards in five columns
-# (proxies-5-columns.png). The exit code is the application's:
+# where no control may be cut off), the Proxies cards in five columns
+# (proxies-5-columns.png) and on "Automatic" in a wide window
+# (proxies-automatic-wide.png). The exit code is the application's:
 # 0 pass, 1 a failed check, 2 timeout, 3 the UI never loaded.
 #
 # With Xvfb the window is rendered through the real OpenGL path (Mesa software
@@ -29,7 +30,8 @@ for argument in "$@"; do
     case "$argument" in
         --offscreen) PLATFORM_MODE="offscreen" ;;
         -h | --help)
-            sed -n '4,17p' "$0" | sed 's/^# \{0,1\}//'
+            # The leading comment block, without its first three lines.
+            sed -n '4,/^$/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'
             exit 0
             ;;
         -*)
