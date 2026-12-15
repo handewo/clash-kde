@@ -6,16 +6,31 @@
 #
 #   scripts/tray-check.sh
 #
-# Starts the application on Qt's offscreen platform against the session bus,
-# waits for its StatusNotifierItem to be registered, reads back the properties
-# a tray host would read, clicks "Open" (the application must keep running) and
-# "Quit" (it must exit with 0).
+# Starts the application on Qt's offscreen platform, waits for its
+# StatusNotifierItem to be registered, reads back the properties a tray host
+# would read, clicks "Open" (the application must keep running) and "Quit" (it
+# must exit with 0).
+#
+# Runs on a session bus of its own (dbus-run-session with
+# dbus-check-session.conf), so an instance that is running in the session keeps
+# its tray entry and control name and nothing of the session is started over
+# this one.
 #
 # Exit code: 0 pass, 1 a check failed, 2 the tray never registered.
 
 set -uo pipefail
 
-cd "$(dirname "$0")/.."
+SELF="$(readlink -f "$0")"
+cd "$(dirname "$SELF")/.."
+
+if [[ -z "${CLASH_KDE_CHECK_PRIVATE_BUS:-}" ]]; then
+    if ! command -v dbus-run-session > /dev/null; then
+        echo "tray-check: FAIL: dbus-run-session is needed to run on a private session bus" >&2
+        exit 1
+    fi
+    export CLASH_KDE_CHECK_PRIVATE_BUS=1
+    exec dbus-run-session --config-file=scripts/dbus-check-session.conf -- "$SELF" "$@"
+fi
 
 export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$(id -u)/bus}"
 export QT_QPA_PLATFORM=offscreen

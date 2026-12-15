@@ -19,10 +19,24 @@
 # rasteriser), which is what a session shows. --offscreen, or the fallback when
 # Xvfb is missing, uses Qt's software renderer: layout and text are right, but
 # not effects that need a GPU.
+#
+# The application runs on a session bus of its own (dbus-run-session with
+# dbus-check-session.conf), so its tray entry does not show up in the session
+# and nothing of the session is started for it.
 
 set -euo pipefail
 
-cd "$(dirname "$0")/.."
+SELF="$(readlink -f "$0")"
+cd "$(dirname "$SELF")/.."
+
+if [[ -z "${CLASH_KDE_CHECK_PRIVATE_BUS:-}" ]]; then
+    if ! command -v dbus-run-session > /dev/null; then
+        echo "smoke.sh: dbus-run-session is needed to run on a private session bus, using the session bus instead" >&2
+    else
+        export CLASH_KDE_CHECK_PRIVATE_BUS=1
+        exec dbus-run-session --config-file=scripts/dbus-check-session.conf -- "$SELF" "$@"
+    fi
+fi
 
 OUTPUT_DIR="build/smoke"
 PLATFORM_MODE=""

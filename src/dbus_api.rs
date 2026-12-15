@@ -326,6 +326,11 @@ pub fn start(smoke: bool) {
             telemetry: telemetry_for_dbus,
         };
         let built = zbus::connection::Builder::session()
+            // An instance that already owns the name keeps it. zbus asks for the
+            // name so that a newcomer takes it over, which moved the plasmoid and
+            // `clash-kde-ctl` to whichever instance started last and left the
+            // other without a control interface for good.
+            .map(|b| b.allow_name_replacements(false).replace_existing_names(false))
             .and_then(|b| b.name(BUS_NAME))
             .and_then(|b| b.serve_at(OBJECT_PATH, control));
         match built {
@@ -337,6 +342,9 @@ pub fn start(smoke: bool) {
                         tokio::time::sleep(Duration::from_secs(1)).await;
                     }
                     drop(connection);
+                }
+                Err(zbus::Error::NameTaken) => {
+                    tracing::warn!("D-Bus control interface not registered: {BUS_NAME} is owned by another instance");
                 }
                 Err(error) => {
                     tracing::warn!("could not start D-Bus control service: {error}");
