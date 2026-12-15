@@ -352,7 +352,8 @@ QtObject {
                 runner.record("proxiesViewSettingsKept", kept && Backend.captureWindow(path),
                     "sort=" + page.sortMode + " columns=" + page.columnSetting + " effective=" + page.effectiveColumns);
                 page.columnSetting = 0;
-                runner.mainWindow.width = 1400;
+                // Wide enough for five columns whatever the sidebar takes.
+                runner.mainWindow.width = runner.mainWindow.sidebarWidth + 1220;
                 runner.viewSettingsTimer.start();
                 return;
             }

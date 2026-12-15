@@ -68,16 +68,6 @@ Item {
         return I18n.t("kde.traffic.ipLookingUp");
     }
 
-    /** Everything known about the address, for the tooltip. */
-    readonly property string ipTooltip: {
-        if (ipError.length > 0)
-            return I18n.t("kde.tools.lookupFailed") + I18n.colon + " " + ipError;
-        const info = ipInfo;
-        if (!info || ipText.length === 0)
-            return "";
-        return [info.country, info.region, info.city].filter(Boolean).join(", ") + (info.asn ? (" · " + info.asn) : "");
-    }
-
     /**
      * Everything the egress address depends on. A lookup is scheduled whenever
      * it changes, so switching profile, mode or node updates the card.
@@ -176,10 +166,6 @@ Item {
         bottomPadding: Kirigami.Units.mediumSpacing
         hoverEnabled: true
         onClicked: trafficPopover.open()
-
-        QQC2.ToolTip.visible: hovered && footer.ipTooltip.length > 0 && !trafficPopover.visible
-        QQC2.ToolTip.delay: 600
-        QQC2.ToolTip.text: footer.ipTooltip
 
         background: Rectangle {
             radius: Kirigami.Units.cornerRadius
@@ -342,11 +328,10 @@ Item {
                             color: footer.ipText.length > 0 ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
                             text: footer.ipStatusText
                         }
-                        Item {
-                            Layout.preferredWidth: flagSlot.Layout.preferredWidth
-                        }
+                        // Starts under the flag rather than under the address: the
+                        // whole width of the card for a place and a provider name.
                         QQC2.Label {
-                            Layout.columnSpan: 4
+                            Layout.columnSpan: 5
                             Layout.fillWidth: true
                             visible: footer.ipWhere.length > 0
                             elide: Text.ElideRight

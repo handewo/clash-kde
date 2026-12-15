@@ -39,7 +39,8 @@ Kirigami.ApplicationWindow {
     property string currentPageId: "proxies"
     property bool _appliedStartPage: false
     property int sidebarWidth: 220
-    readonly property int minSidebarWidth: 160
+    // Narrower than this and the status card in the sidebar footer no longer fits.
+    readonly property int minSidebarWidth: 220
     readonly property int maxSidebarWidth: 360
 
     // Persist window geometry and sidebar width with minimum-size sanity bounds.
