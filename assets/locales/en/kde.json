@@ -210,6 +210,8 @@
     "ipv6Desc": "Enable IPv6 inbound and DNS handling",
     "unifiedDelay": "Unified Delay",
     "unifiedDelayDesc": "Measure handshake-free round-trip latency",
+    "processNames": "Process names",
+    "processNamesDesc": "Show which program each connection comes from. Looking it up takes a little processor time on every new connection.",
     "logLevel": "Core Log Level",
     "mixedPort": "Mixed Port",
     "socksPort": "SOCKS5 Port",

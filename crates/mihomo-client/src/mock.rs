@@ -77,6 +77,7 @@ struct MockState {
     ipv6: bool,
     unified_delay: bool,
     log_level: String,
+    find_process_mode: String,
     mixed_port: u16,
     socks_port: u16,
     http_port: u16,
@@ -201,6 +202,8 @@ impl MockState {
             ipv6: true,
             unified_delay: true,
             log_level: "info".into(),
+            // What the real core reports with the configuration the app gives it.
+            find_process_mode: "always".into(),
             mixed_port: 7897,
             socks_port: 7898,
             http_port: 7899,
@@ -316,7 +319,8 @@ impl MockState {
             "mode": self.mode,
             "unified-delay": self.unified_delay,
             "log-level": self.log_level,
-            "ipv6": self.ipv6
+            "ipv6": self.ipv6,
+            "find-process-mode": self.find_process_mode
         })
     }
 
@@ -517,6 +521,9 @@ fn handle_http(method: &str, path: &str, body: &[u8], state: &Arc<Mutex<MockStat
                 if let Some(v) = patch.get("log-level").and_then(Value::as_str) {
                     st.log_level = v.to_owned();
                 }
+                if let Some(v) = patch.get("find-process-mode").and_then(Value::as_str) {
+                    st.find_process_mode = v.to_owned();
+                }
                 if let Some(v) = patch.get("mixed-port").and_then(Value::as_u64) {
                     st.mixed_port = v as u16;
                 }
@@ -529,7 +536,21 @@ fn handle_http(method: &str, path: &str, body: &[u8], state: &Arc<Mutex<MockStat
             }
             ("204 No Content", None)
         }
-        ("PUT", "/configs") => ("204 No Content", None),
+        ("PUT", "/configs") => {
+            // The core loads the whole configuration from the file at `path`. Of
+            // it, the mock takes the process lookup mode, so that reloading the
+            // configuration changes it as it does in the real core.
+            if let Ok(body) = serde_json::from_slice::<Value>(body)
+                && let Some(path) = body.get("path").and_then(Value::as_str)
+                && let Ok(text) = std::fs::read_to_string(path)
+                && let Some(mode) = text
+                    .lines()
+                    .find_map(|line| line.trim().strip_prefix("find-process-mode:"))
+            {
+                st.find_process_mode = mode.trim().trim_matches(['"', '\'']).to_owned();
+            }
+            ("204 No Content", None)
+        }
         ("GET", "/proxies") => ("200 OK", Some(st.proxies_json().to_string())),
         ("GET", "/providers/proxies") => (
             "200 OK",

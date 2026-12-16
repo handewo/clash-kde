@@ -151,7 +151,7 @@ pub(super) fn clash_effects(patch: &serde_yaml_ng::Mapping) -> EffectPlan {
     for key in patch.keys() {
         effects.extend(match key.as_str() {
             Some("secret" | "external-controller") => &[Effect::RestartCore][..],
-            Some("allow-lan") => &[Effect::ClashConfig][..],
+            Some("allow-lan" | "find-process-mode") => &[Effect::ClashConfig][..],
             Some("mode") => &[Effect::ClashConfig, Effect::TrayMenu, Effect::TrayIcon][..],
             _ => {
                 logging!(
@@ -278,9 +278,13 @@ mod tests {
 
     #[test]
     fn clash_keys_map_to_frozen_effects() {
-        let cases: [(serde_yaml_ng::Mapping, &[Effect]); 7] = [
+        let cases: [(serde_yaml_ng::Mapping, &[Effect]); 8] = [
             (clash_mapping(&[]), &[Effect::ClashConfig]),
             (clash_mapping(&[("secret", "s")]), &[Effect::RestartCore]),
+            (
+                clash_mapping(&[("find-process-mode", "always")]),
+                &[Effect::ClashConfig],
+            ),
             (
                 clash_mapping(&[("mode", "rule")]),
                 &[Effect::ClashConfig, Effect::TrayIcon, Effect::TrayMenu],

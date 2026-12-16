@@ -175,6 +175,18 @@ QtObject {
                 record("rulesLoaded", ClashStore.ruleCount >= 10, "rules=" + ClashStore.ruleCount);
             });
         }).then(function () {
+            // 6b. Whether the core looks up the program behind each connection, as the
+            //     Settings page switches it. The core's own default leaves the Process column empty.
+            return ClashStore.patchConfig({ "find-process-mode": "strict" }).then(function () {
+                const off = ClashStore.findProcessMode === "strict";
+                return ClashStore.patchConfig({ "find-process-mode": "always" }).then(function () {
+                    record("processNamesSwitch", off && ClashStore.findProcessMode === "always",
+                        "strict -> " + off + ", always -> " + (ClashStore.findProcessMode === "always") + " (reported: " + ClashStore.findProcessMode + ")");
+                });
+            }, function (err) {
+                record("processNamesSwitch", false, JSON.stringify(err));
+            });
+        }).then(function () {
             // 7. M4 parity checks: unlock items, QR SVG, share links, proxy providers, CVR detect, color scheme
             Backend.setColorScheme("dark");
             Backend.setColorScheme("system");

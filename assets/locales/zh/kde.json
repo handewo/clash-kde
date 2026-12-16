@@ -210,6 +210,8 @@
     "ipv6Desc": "允许入站与 DNS 处理 IPv6 流量",
     "unifiedDelay": "统一延迟测速",
     "unifiedDelayDesc": "测量去除握手开销后的真实往返延迟",
+    "processNames": "显示进程名",
+    "processNamesDesc": "显示每条连接来自哪个程序，每条新连接都会多花一点处理器时间。",
     "logLevel": "核心日志级别",
     "mixedPort": "混合端口",
     "socksPort": "SOCKS5 端口",

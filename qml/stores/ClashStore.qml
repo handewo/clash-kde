@@ -29,6 +29,12 @@ QtObject {
     readonly property bool allowLan: Boolean(baseConfig && baseConfig.allowLan)
     readonly property bool ipv6: Boolean(baseConfig && baseConfig.ipv6)
     readonly property bool unifiedDelay: Boolean(baseConfig && baseConfig.unifiedDelay)
+    /**
+     * How the core looks up the program behind a connection: "always", "strict"
+     * (only where a rule needs it) or "off"; "" while unknown. The core reports
+     * it capitalised ("Always"), and takes it in lower case.
+     */
+    readonly property string findProcessMode: (baseConfig && baseConfig.findProcessMode) ? String(baseConfig.findProcessMode).toLowerCase() : ""
     readonly property string logLevel: (baseConfig && baseConfig.logLevel) ? String(baseConfig.logLevel).toLowerCase() : "info"
 
     /**
