@@ -12,10 +12,10 @@ import org.kde.kirigami as Kirigami
 import io.github.handewo.clash_kde
 
 /**
- * Connections page: a table with column headings whose widths the user drags
- * and whose columns give way one by one as the page gets narrower, with
- * active/closed tabs, network filter, search, sort, pause, close one/all,
- * clear closed, and a detail sheet.
+ * Connections page: a table with column headings whose widths the user drags,
+ * which scrolls sideways rather than dropping a column when the page is
+ * narrow, with active/closed tabs, network filter, search, sort, pause, close
+ * one/all, clear closed, and a detail sheet.
  */
 Kirigami.Page {
     id: page
@@ -31,10 +31,12 @@ Kirigami.Page {
 
     // ---- Columns of the table ----
     // Host takes the width the other columns leave. The others have a default
-    // width, which the user changes by dragging the line between two
-    // headings, and their widths decide whether they fit at all.
+    // width, which the user changes by dragging the line between two headings.
+    // Every column is always on show: when they do not fit in the window, the
+    // table scrolls sideways instead of dropping a column.
+    readonly property var columns: ["network", "host", "rule", "chain", "process", "traffic"]
     readonly property int columnSpacing: Kirigami.Units.smallSpacing
-    readonly property int hostColumnMinWidth: 150
+    readonly property int hostColumnMinWidth: 100
     readonly property int closeColumnWidth: 30
     readonly property var defaultColumnWidths: ConnectionsView.defaultWidths
     readonly property var minColumnWidths: ConnectionsView.minWidths
@@ -48,48 +50,31 @@ Kirigami.Page {
         "traffic": "kde.m4.colTraffic"
     })
 
-    /**
-     * The columns that fit, from left to right. Host and Traffic always do.
-     * The others stay only while they fit next to them, in order of
-     * importance: when one has to go, the less important ones after it go too.
-     */
-    readonly property var columnsThatFit: {
-        // What is left of the row once Host, Traffic and the close button have theirs.
-        const chain = columnWidth("chain");
-        const rule = columnWidth("rule");
-        const network = columnWidth("network");
-        const spare = listView.width - Kirigami.Units.largeSpacing * 2
-            - hostColumnMinWidth - columnWidth("traffic") - (showClosed ? 0 : closeColumnWidth) - columnSpacing * 2;
-        const fits = {
-            "host": true,
-            "traffic": true,
-            "chain": spare >= chain + columnSpacing,
-            "rule": spare >= chain + rule + columnSpacing * 2,
-            "network": spare >= chain + rule + network + columnSpacing * 3,
-            "process": spare >= chain + rule + network + columnWidth("process") + columnSpacing * 4
-        };
-        return ["network", "host", "rule", "chain", "process", "traffic"].filter(function (id) {
-            return fits[id];
-        });
+    /** What the columns other than Host take, the close button included. */
+    readonly property int otherColumnsWidth: {
+        let used = showClosed ? 0 : closeColumnWidth + columnSpacing;
+        for (let i = 0; i < columns.length; ++i) {
+            if (columns[i] !== "host")
+                used += columnWidth(columns[i]) + columnSpacing;
+        }
+        return used;
     }
 
     /**
-     * The columns on show. While a line is dragged they are the ones that were
-     * on show when the drag began: one appearing halfway through, because the
-     * drag made room for it, would move the line from under the pointer. They
-     * are worked out again when the drag ends.
+     * The width of a row, margins included: that of the list, or what the
+     * columns take with Host at its narrowest, whichever is more. Past the
+     * width of the list it scrolls sideways.
      */
-    property var _columnsAtDragStart: null
-    readonly property var columnsShown: _columnsAtDragStart !== null ? _columnsAtDragStart : columnsThatFit
+    readonly property int tableWidth: Math.max(listView.width,
+        otherColumnsWidth + hostColumnMinWidth + Kirigami.Units.largeSpacing * 2)
 
-    function columnShown(name: string): bool {
-        return columnsShown.indexOf(name) >= 0;
-    }
+    /** What is left for Host. */
+    readonly property int hostColumnWidth: tableWidth - otherColumnsWidth - Kirigami.Units.largeSpacing * 2
 
-    /** The column on show to the right of the given one: "" after the last one. */
+    /** The column to the right of the given one: "" after the last one. */
     function columnRightOf(name: string): string {
-        const at = columnsShown.indexOf(name);
-        return (at >= 0 && at + 1 < columnsShown.length) ? columnsShown[at + 1] : "";
+        const at = columns.indexOf(name);
+        return (at >= 0 && at + 1 < columns.length) ? columns[at + 1] : "";
     }
 
     function columnWidth(name: string): int {
@@ -108,17 +93,6 @@ Kirigami.Page {
         return name === "host" ? hostColumnMinWidth : defaultColumnWidths[name];
     }
 
-    /** What is left for Host: the table less the other columns on show and the close button. */
-    readonly property int hostColumnWidth: {
-        let used = showClosed ? 0 : closeColumnWidth + columnSpacing;
-        const shown = columnsShown;
-        for (let i = 0; i < shown.length; ++i) {
-            if (shown[i] !== "host")
-                used += columnWidth(shown[i]) + columnSpacing;
-        }
-        return listView.width - Kirigami.Units.largeSpacing * 2 - used;
-    }
-
     // The line being dragged, and the widths on both sides of it when the drag began.
     property string _draggedLeft: ""
     property int _dragLeftWidth: 0
@@ -127,15 +101,13 @@ Kirigami.Page {
     /** A drag of the line right of the column `left` begins. */
     function beginColumnDrag(left: string) {
         _draggedLeft = left;
-        _columnsAtDragStart = columnsShown;
         _dragLeftWidth = columnWidth(left);
         _dragRightWidth = columnWidth(columnRightOf(left));
     }
 
-    /** The drag has ended: the columns that fit are worked out again. */
+    /** The drag has ended. */
     function endColumnDrag() {
         _draggedLeft = "";
-        _columnsAtDragStart = null;
     }
 
     /**
@@ -186,6 +158,16 @@ Kirigami.Page {
         return -1;
     }
 
+    /** Hook of the headless self-test: scrolls the table sideways by `x` pixels. */
+    function smokeScrollTable(x: int) {
+        listView.contentX = x;
+    }
+
+    /** Hook of the headless self-test: how far the table is scrolled sideways. */
+    function smokeTableScrollX(): real {
+        return listView.contentX;
+    }
+
     /**
      * Hook of the headless self-test: "" when every column header sits exactly
      * over its column in the first row, and what is off otherwise.
@@ -222,8 +204,8 @@ Kirigami.Page {
             if (Math.abs(head.width - cell.width) > 0.5)
                 report += " " + id + " widths " + head.width + " and " + cell.width;
         }
-        if (headCount !== columnsShown.length)
-            report += " " + headCount + " headers for " + columnsShown.length + " columns";
+        if (headCount !== columns.length)
+            report += " " + headCount + " headings for " + columns.length + " columns";
         return report;
     }
 
@@ -449,19 +431,22 @@ Kirigami.Page {
             id: tableHeader
             Layout.fillWidth: true
             implicitHeight: 30
+            clip: true
             color: Kirigami.Theme.alternateBackgroundColor
 
             RowLayout {
                 id: headerRow
-                x: Kirigami.Units.largeSpacing
+                // As wide as the content of the rows, so that each heading sits over
+                // its column, and scrolled sideways with them when the table is too wide.
+                x: Kirigami.Units.largeSpacing - listView.contentX
                 y: 0
                 height: parent.height
-                // As wide as the content of the rows, so that each heading sits over its column.
-                width: listView.width - Kirigami.Units.largeSpacing * 2
+                // Without the margins the rows have on either side.
+                width: page.tableWidth - Kirigami.Units.largeSpacing * 2
                 spacing: page.columnSpacing
 
                 Repeater {
-                    model: page.columnsShown
+                    model: page.columns
 
                     delegate: Item {
                         id: headingCell
@@ -527,6 +512,7 @@ Kirigami.Page {
                 id: listView
                 clip: true
                 model: page.filteredConnections
+                contentWidth: page.tableWidth
 
                 Kirigami.PlaceholderMessage {
                     anchors.centerIn: parent
@@ -545,19 +531,10 @@ Kirigami.Page {
                     readonly property string ruleText: modelData.rule
                         ? (modelData.rule + (modelData.rulePayload ? ("(" + modelData.rulePayload + ")") : ""))
                         : ""
-                    // Shown under the host: the address the connection goes to or,
-                    // when the table is too narrow for their columns, the rule and
-                    // the chain.
-                    readonly property string subtitle: {
-                        const parts = [];
-                        if (!page.columnShown("rule") && row.ruleText)
-                            parts.push(row.ruleText);
-                        if (!page.columnShown("chain") && row.modelData.chainsText)
-                            parts.push(row.modelData.chainsText);
-                        return parts.length > 0 ? parts.join("  ·  ") : String(row.modelData.destination || "");
-                    }
+                    // Shown under the host: the address the connection goes to.
+                    readonly property string subtitle: String(row.modelData.destination || "")
 
-                    width: listView.width
+                    width: page.tableWidth
                     leftPadding: Kirigami.Units.largeSpacing
                     rightPadding: Kirigami.Units.largeSpacing
                     highlighted: page.selectedConnection !== null && page.selectedConnection.id === modelData.id
@@ -572,7 +549,6 @@ Kirigami.Page {
                         // Network pill
                         Rectangle {
                             objectName: "cell-network"
-                            visible: page.columnShown("network")
                             Layout.preferredWidth: page.columnWidth("network")
                             Layout.preferredHeight: 22
                             radius: 4
@@ -613,21 +589,18 @@ Kirigami.Page {
 
                         CellLabel {
                             objectName: "cell-rule"
-                            visible: page.columnShown("rule")
                             Layout.preferredWidth: page.columnWidth("rule")
                             text: row.ruleText || "—"
                         }
 
                         CellLabel {
                             objectName: "cell-chain"
-                            visible: page.columnShown("chain")
                             Layout.preferredWidth: page.columnWidth("chain")
                             text: row.modelData.chainsText || "—"
                         }
 
                         CellLabel {
                             objectName: "cell-process"
-                            visible: page.columnShown("process")
                             Layout.preferredWidth: page.columnWidth("process")
                             color: row.modelData.process ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
                             text: row.modelData.process || "—"

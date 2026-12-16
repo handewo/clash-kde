@@ -27,11 +27,11 @@ QtObject {
         "traffic": 100
     })
     readonly property var minWidths: ({
-        "network": 56,
-        "rule": 90,
-        "chain": 90,
-        "process": 64,
-        "traffic": 84
+        "network": 44,
+        "rule": 60,
+        "chain": 60,
+        "process": 48,
+        "traffic": 64
     })
     readonly property var maxWidths: ({
         "network": 120,

@@ -10,7 +10,8 @@
 # plus report.json in OUTPUT_DIR (default: build/smoke), once in English and
 # once in Simplified Chinese under zh/: one per page (<page>.png), the pages
 # with a filter bar at the smallest window size (narrow-<page>-<sidebar>.png,
-# where no control may be cut off), the Proxies cards in five columns
+# where no control may be cut off; narrow-connections-<sidebar>-scrolled.png
+# shows the Connections table scrolled sideways), the Proxies cards in five columns
 # (proxies-5-columns.png), on "Automatic" in a wide window
 # (proxies-automatic-wide.png) and the traffic popover with the IP details
 # (popover-traffic.png). The exit code is the application's:

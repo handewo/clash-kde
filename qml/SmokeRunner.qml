@@ -225,8 +225,12 @@ QtObject {
     function _checkConnectionsTable(name: string) {
         const page = runner.mainWindow.pageStack.currentItem;
         const off = page.smokeColumnsAligned();
-        runner.record(name, off === "",
-            page.columnsShown.join(", ") + (off === "" ? ", headings over their columns" : ", " + off));
+        // Every column is on show, however narrow the page: Host is never squeezed
+        // below its minimum; the table scrolls instead.
+        const hostKept = page.hostColumnWidth >= page.hostColumnMinWidth;
+        runner.record(name, off === "" && hostKept,
+            page.columns.join(", ") + ", table " + page.tableWidth + "px, host " + page.hostColumnWidth + "px"
+                + (off === "" ? ", headings over their columns" : ", " + off));
     }
 
     function _captureNextPage() {
@@ -313,8 +317,15 @@ QtObject {
                 ? "the page has no filter bar"
                 : ("bar " + Math.round(layout.width) + "px wide, " + (outside === "" ? "all controls inside" : "cut off:" + outside));
             runner.record("narrowBar:" + pageId + "@" + sidebar, outside === "" && captured, detail);
-            if (pageId === "connections")
+            if (pageId === "connections") {
                 runner._checkConnectionsTable("narrowConnectionsColumns@" + sidebar);
+                // The table is wider than the window here. Scroll it and check that
+                // the headings move with the columns.
+                runner._lineBeforeScroll = page.smokeColumnLineX("rule");
+                page.smokeScrollTable(120);
+                runner.tableScrollTimer.start();
+                return;
+            }
             // The window-wide toolbar above the pages is checked once, not per sidebar width.
             if (runner._narrowWidth === 0 && runner._narrowPage === 0) {
                 const globalBar = runner.mainWindow.header.children[0];
@@ -327,6 +338,29 @@ QtObject {
             runner._captureNextNarrow();
         }
     }
+
+    readonly property Timer tableScrollTimer: Timer {
+        interval: 300
+        repeat: false
+        onTriggered: {
+            const page = runner.mainWindow.pageStack.currentItem;
+            const sidebar = runner.narrowSidebarWidths[runner._narrowWidth];
+            const off = page.smokeColumnsAligned();
+            const scrolled = Math.round(page.smokeTableScrollX());
+            const lineMoved = runner._lineBeforeScroll - page.smokeColumnLineX("rule");
+            const scrolledPath = Backend.smokeDir + "/narrow-connections-" + sidebar + "-scrolled.png";
+            const captured = Backend.captureWindow(scrolledPath);
+            runner.record("connectionsHeaderScrolls@" + sidebar,
+                off === "" && scrolled === 120 && Math.abs(lineMoved - 120) <= 0.5 && captured,
+                "table scrolled " + scrolled + "px, headings moved " + lineMoved.toFixed(1) + "px"
+                    + (off === "" ? "" : ", " + off));
+            page.smokeScrollTable(0);
+            runner._narrowPage++;
+            runner._captureNextNarrow();
+        }
+    }
+
+    property real _lineBeforeScroll: 0
 
     property int _resizeStep: 0
     property real _lineBefore: 0
