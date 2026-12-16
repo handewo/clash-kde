@@ -8,27 +8,19 @@ import QtQuick
 import org.kde.kirigami as Kirigami
 
 /**
- * The line on the right of a column heading, dragged to change the width of a
- * column. Double-clicking it gives the column its default width back.
+ * The line between two column headings of a table, dragged to move it.
  *
- * `columnWidth` is the width of the column the line changes. With
- * `growsLeftward` the column lies to the right of the line, so dragging the
- * line to the left makes it wider.
+ * While it is dragged, `dragged` reports how far it has moved since the press,
+ * in pixels, positive to the right. Double-clicking it asks for the column on
+ * its left to get its default width back.
  */
 MouseArea {
     id: handle
 
-    /** Width of the column this line changes. */
-    property int columnWidth: 0
-
-    /** The column lies to the right of the line. */
-    property bool growsLeftward: false
-
     property real _startX: 0
-    property int _startWidth: 0
 
-    /** The user dragged the line: the column wants this width, in pixels. */
-    signal widthRequested(int width)
+    /** The user dragged the line: this many pixels since the press, positive to the right. */
+    signal dragged(real distance)
 
     /** The user double-clicked the line. */
     signal resetRequested()
@@ -39,15 +31,12 @@ MouseArea {
 
     onPressed: function (mouse) {
         _startX = mapToItem(null, mouse.x, 0).x;
-        _startWidth = columnWidth;
     }
 
     onPositionChanged: function (mouse) {
         if (!pressed)
             return;
-        // How far the line has moved since the drag began.
-        const distance = mapToItem(null, mouse.x, 0).x - _startX;
-        widthRequested(Math.round(_startWidth + (growsLeftward ? -distance : distance)));
+        dragged(mapToItem(null, mouse.x, 0).x - _startX);
     }
 
     onDoubleClicked: resetRequested()

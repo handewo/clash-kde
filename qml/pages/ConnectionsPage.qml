@@ -31,8 +31,8 @@ Kirigami.Page {
 
     // ---- Columns of the table ----
     // Host takes the width the other columns leave. The others have a default
-    // width, which the user changes by dragging the line on the right of the
-    // heading, and their widths decide whether they fit at all.
+    // width, which the user changes by dragging the line between two
+    // headings, and their widths decide whether they fit at all.
     readonly property int columnSpacing: Kirigami.Units.smallSpacing
     readonly property int hostColumnMinWidth: 150
     readonly property int closeColumnWidth: 30
@@ -49,11 +49,11 @@ Kirigami.Page {
     })
 
     /**
-     * The columns on show, from left to right. Host and Traffic always are. The
-     * others stay only while they fit next to them, in order of importance:
-     * when one has to go, the less important ones after it go too.
+     * The columns that fit, from left to right. Host and Traffic always do.
+     * The others stay only while they fit next to them, in order of
+     * importance: when one has to go, the less important ones after it go too.
      */
-    readonly property var columnsShown: {
+    readonly property var columnsThatFit: {
         // What is left of the row once Host, Traffic and the close button have theirs.
         const chain = columnWidth("chain");
         const rule = columnWidth("rule");
@@ -73,12 +73,39 @@ Kirigami.Page {
         });
     }
 
+    /**
+     * The columns on show. While a line is dragged they are the ones that were
+     * on show when the drag began: one appearing halfway through, because the
+     * drag made room for it, would move the line from under the pointer. They
+     * are worked out again when the drag ends.
+     */
+    property var _columnsAtDragStart: null
+    readonly property var columnsShown: _columnsAtDragStart !== null ? _columnsAtDragStart : columnsThatFit
+
     function columnShown(name: string): bool {
         return columnsShown.indexOf(name) >= 0;
     }
 
+    /** The column on show to the right of the given one: "" after the last one. */
+    function columnRightOf(name: string): string {
+        const at = columnsShown.indexOf(name);
+        return (at >= 0 && at + 1 < columnsShown.length) ? columnsShown[at + 1] : "";
+    }
+
     function columnWidth(name: string): int {
         return name === "host" ? hostColumnWidth : ConnectionsView.width(name);
+    }
+
+    function columnMin(name: string): int {
+        return name === "host" ? hostColumnMinWidth : minColumnWidths[name];
+    }
+
+    function columnMax(name: string): real {
+        return name === "host" ? Infinity : maxColumnWidths[name];
+    }
+
+    function columnDefault(name: string): int {
+        return name === "host" ? hostColumnMinWidth : defaultColumnWidths[name];
     }
 
     /** What is left for Host: the table less the other columns on show and the close button. */
@@ -92,46 +119,71 @@ Kirigami.Page {
         return listView.width - Kirigami.Units.largeSpacing * 2 - used;
     }
 
-    /**
-     * The columns other than Host, most to least important. When space runs
-     * short, a column gives way to every one before it.
-     */
-    readonly property var columnImportance: ["traffic", "chain", "rule", "network", "process"]
+    // The line being dragged, and the widths on both sides of it when the drag began.
+    property string _draggedLeft: ""
+    property int _dragLeftWidth: 0
+    property int _dragRightWidth: 0
 
-    /** The first column to the right of Host, whose width the line beside Host changes. */
-    readonly property string columnAfterHost: {
-        const candidates = ["rule", "chain", "traffic"];
-        for (let i = 0; i < candidates.length; ++i) {
-            if (columnShown(candidates[i]))
-                return candidates[i];
-        }
-        return "";
+    /** A drag of the line right of the column `left` begins. */
+    function beginColumnDrag(left: string) {
+        _draggedLeft = left;
+        _columnsAtDragStart = columnsShown;
+        _dragLeftWidth = columnWidth(left);
+        _dragRightWidth = columnWidth(columnRightOf(left));
+    }
+
+    /** The drag has ended: the columns that fit are worked out again. */
+    function endColumnDrag() {
+        _draggedLeft = "";
+        _columnsAtDragStart = null;
     }
 
     /**
-     * Gives a column other than Host a width. A column can grow into the room
-     * Host has beyond its minimum and into what the columns of less account
-     * take: they give way as it widens, as they do when the page gets narrower.
-     * A column never makes itself, or a column of more account, disappear.
+     * Moves the line right of the column `left` by `distance` pixels, to the
+     * right when positive. The column on the left takes width from the one on
+     * the right, or hands width to it: the line follows the pointer and the
+     * other columns stay where they are. Neither column goes beyond its
+     * limits, so the line stops there. During a drag the distance counts from
+     * where the columns were when the drag began.
      */
-    function setColumnWidth(name: string, width: int) {
-        let room = hostColumnWidth - hostColumnMinWidth;
-        const rank = columnImportance.indexOf(name);
-        const shown = columnsShown;
-        for (let i = 0; i < shown.length; ++i) {
-            const other = shown[i];
-            if (other !== "host" && columnImportance.indexOf(other) > rank)
-                room += columnWidth(other) + columnSpacing;
-        }
-        const wanted = Math.max(minColumnWidths[name],
-            Math.min(maxColumnWidths[name], columnWidth(name) + room, Math.round(width)));
-        if (wanted !== columnWidth(name))
-            ConnectionsView.setWidth(name, wanted);
+    function moveColumnLine(left: string, distance: real) {
+        const right = columnRightOf(left);
+        if (right.length === 0)
+            return;
+        const fromStart = left === _draggedLeft;
+        const leftWidth = fromStart ? _dragLeftWidth : columnWidth(left);
+        const rightWidth = fromStart ? _dragRightWidth : columnWidth(right);
+        const asFar = Math.max(Math.max(columnMin(left) - leftWidth, rightWidth - columnMax(right)),
+            Math.min(Math.min(columnMax(left) - leftWidth, rightWidth - columnMin(right)), Math.round(distance)));
+        if (asFar === 0)
+            return;
+        // Host has no width of its own: it takes what this leaves.
+        if (left !== "host")
+            ConnectionsView.setWidth(left, leftWidth + asFar);
+        if (right !== "host")
+            ConnectionsView.setWidth(right, rightWidth - asFar);
     }
 
-    /** Gives a column its default width back. */
-    function resetColumnWidth(name: string) {
-        setColumnWidth(name, defaultColumnWidths[name]);
+    /**
+     * Gives the column left of a line its default width back. The column on
+     * the right takes what that frees, or gives what that takes.
+     */
+    function resetColumnLine(left: string) {
+        moveColumnLine(left, columnDefault(left) - columnWidth(left));
+    }
+
+    /**
+     * Hook of the headless self-test: where the line right of a column is,
+     * counted across the page, once the layout has caught up with the widths;
+     * -1 without such a column.
+     */
+    function smokeColumnLineX(name: string): real {
+        const heads = headerRow.children;
+        for (let i = 0; i < heads.length; ++i) {
+            if (String(heads[i].objectName) === "header-" + name)
+                return heads[i].mapToItem(page, heads[i].width, 0).x + columnSpacing / 2;
+        }
+        return -1;
     }
 
     /**
@@ -434,21 +486,27 @@ Kirigami.Page {
                             text: I18n.t(page.columnTitles[headingCell.modelData])
                         }
 
-                        // The line on the right of the heading, in the gap to the next
-                        // column. Beside Host it changes that next column instead,
-                        // since Host takes whatever the others leave.
+                        // The line between this heading and the next one, in the gap
+                        // between the columns. There is none after the last column.
                         ColumnHandle {
-                            readonly property string column: headingCell.isHost ? page.columnAfterHost : headingCell.modelData
+                            id: line
 
+                            readonly property string column: headingCell.modelData
+
+                            visible: page.columnRightOf(column).length > 0
                             x: parent.width + page.columnSpacing / 2 - width / 2
                             anchors.top: parent.top
                             anchors.bottom: parent.bottom
-                            columnWidth: page.columnWidth(column)
-                            growsLeftward: headingCell.isHost
-                            onWidthRequested: function (width) {
-                                page.setColumnWidth(column, width);
+                            onPressedChanged: {
+                                if (line.pressed)
+                                    page.beginColumnDrag(column);
+                                else
+                                    page.endColumnDrag();
                             }
-                            onResetRequested: page.resetColumnWidth(column)
+                            onDragged: function (distance) {
+                                page.moveColumnLine(column, distance);
+                            }
+                            onResetRequested: page.resetColumnLine(column)
                         }
                     }
                 }

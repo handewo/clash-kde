@@ -329,15 +329,21 @@ QtObject {
     }
 
     property int _resizeStep: 0
-    property int _grownRuleWidth: 0
-    property int _shrunkProcessWidth: 0
+    property real _lineBefore: 0
+    property int _hostBefore: 0
+    property bool _follows: false
+    property bool _fromStart: false
+    property bool _stops: false
+    property int _ruleAfterDrag: 0
+    property int _chainAfterDrag: 0
+    property int _hostAfterDrag: 0
 
     /**
-     * Sets column widths of the Connections table the way dragging does: one
-     * far beyond what fits and one below the minimum. They must stop at the
-     * limits without any column disappearing, be kept across leaving the page,
-     * and come back to the defaults when reset. The window is at its usual
-     * size here, where every column fits.
+     * Moves the line between Rule and Chain the way dragging it does. It must
+     * follow the pointer, with Chain taking what Rule gives up and nothing
+     * else moving; stop where Rule reaches its minimum; measure from the start
+     * of the drag. The widths must be kept across leaving the page, and the
+     * line's double-click must give the defaults back.
      */
     function _startColumnResizeCheck() {
         _resizeStep = 0;
@@ -351,45 +357,69 @@ QtObject {
         onTriggered: {
             const page = runner.mainWindow.pageStack.currentItem;
             const defaults = page.defaultColumnWidths;
+            const limits = page.minColumnWidths;
+            // Where the line between Rule and Chain is, and by how much it has moved.
+            const line = page.smokeColumnLineX("rule");
+            const moved = runner._lineBefore - line;
+            const widthsTraded = function (left, right) {
+                return ConnectionsView.rule === defaults.rule - left
+                    && ConnectionsView.chain === defaults.chain + left
+                    && page.hostColumnWidth === runner._hostBefore
+                    && Math.abs(moved - right) <= 0.5;
+            };
             let off = "";
             if (runner._resizeStep === 0) {
                 runner._resizeStep = 1;
-                // Far wider than the table, and as good as not there. Process first:
-                // narrowed, it leaves room for Rule to grow into before others give way.
-                page.setColumnWidth("process", 10);
-                page.setColumnWidth("rule", 100000);
+                runner._lineBefore = page.smokeColumnLineX("rule");
+                runner._hostBefore = page.hostColumnWidth;
+                // 30 px to the left.
+                page.beginColumnDrag("rule");
+                page.moveColumnLine("rule", -30);
             } else if (runner._resizeStep === 1) {
                 runner._resizeStep = 2;
+                // The line followed, Rule gave 30 px to Chain, nothing else moved.
+                runner._follows = widthsTraded(30, 30);
+                // Now 10 px from where the drag began, not 10 more.
+                page.moveColumnLine("rule", -10);
+            } else if (runner._resizeStep === 2) {
+                runner._resizeStep = 3;
+                runner._fromStart = widthsTraded(10, 10);
+                // 500 px to the left: as far as Rule can shrink, and no further.
+                page.moveColumnLine("rule", -500);
+            } else if (runner._resizeStep === 3) {
+                runner._resizeStep = 4;
+                const asFarAsItCan = defaults.rule - limits.rule;
+                runner._stops = widthsTraded(asFarAsItCan, asFarAsItCan);
+                page.endColumnDrag();
                 off = page.smokeColumnsAligned();
-                runner.record("columnResizeLimits",
-                    ConnectionsView.rule > defaults.rule && page.hostColumnWidth >= page.hostColumnMinWidth && page.columnShown("rule")
-                        && ConnectionsView.process === page.minColumnWidths.process && off === "",
-                    "rule " + ConnectionsView.rule + " (default " + defaults.rule + "), process " + ConnectionsView.process
-                        + ", host " + page.hostColumnWidth + " of at least " + page.hostColumnMinWidth
-                        + ", columns " + page.columnsShown.join(",") + (off === "" ? "" : ", " + off));
-                runner._grownRuleWidth = ConnectionsView.rule;
-                runner._shrunkProcessWidth = ConnectionsView.process;
+                runner.record("columnLineFollows", runner._follows && runner._fromStart && runner._stops && off === "",
+                    "line moved " + moved + "px for a drag of 500px; rule " + ConnectionsView.rule + " (default " + defaults.rule
+                        + ", at least " + limits.rule + "), chain " + ConnectionsView.chain + " (default " + defaults.chain
+                        + "), host " + page.hostColumnWidth + " (was " + runner._hostBefore + ")"
+                        + (off === "" ? "" : ", " + off));
+                runner._ruleAfterDrag = ConnectionsView.rule;
+                runner._chainAfterDrag = ConnectionsView.chain;
+                runner._hostAfterDrag = page.hostColumnWidth;
                 // Leave the page and come back.
                 runner.mainWindow.switchPage("logs");
                 runner.mainWindow.switchPage("connections");
-            } else if (runner._resizeStep === 2) {
-                runner._resizeStep = 3;
+            } else if (runner._resizeStep === 4) {
+                runner._resizeStep = 5;
                 runner.record("columnResizeKept",
-                    ConnectionsView.rule === runner._grownRuleWidth && ConnectionsView.process === runner._shrunkProcessWidth,
-                    "rule " + ConnectionsView.rule + " (was " + runner._grownRuleWidth + "), process " + ConnectionsView.process
-                        + " (was " + runner._shrunkProcessWidth + ")");
-                page.resetColumnWidth("rule");
-                page.resetColumnWidth("process");
+                    ConnectionsView.rule === runner._ruleAfterDrag && ConnectionsView.chain === runner._chainAfterDrag
+                        && page.hostColumnWidth === runner._hostAfterDrag,
+                    "rule " + ConnectionsView.rule + " (was " + runner._ruleAfterDrag + "), chain " + ConnectionsView.chain
+                        + " (was " + runner._chainAfterDrag + "), host " + page.hostColumnWidth + " (was " + runner._hostAfterDrag + ")");
+                // What double-clicking the line does.
+                page.resetColumnLine("rule");
             } else {
                 off = page.smokeColumnsAligned();
-                // Process gets its default back only where that fits: this step
-                // runs in the smaller window of the geometry check as well.
-                const processBack = ConnectionsView.process >= page.minColumnWidths.process
-                    && ConnectionsView.process <= defaults.process;
+                const back = Math.abs(line - runner._lineBefore) <= 0.5;
                 runner.record("columnResizeReset",
-                    ConnectionsView.rule === defaults.rule && processBack && off === "",
-                    "rule " + ConnectionsView.rule + " (default " + defaults.rule + "), process " + ConnectionsView.process
-                        + " (default " + defaults.process + ")" + (off === "" ? "" : ", " + off));
+                    ConnectionsView.rule === defaults.rule && ConnectionsView.chain === defaults.chain && back && off === "",
+                    "rule " + ConnectionsView.rule + " (default " + defaults.rule + "), chain " + ConnectionsView.chain
+                        + " (default " + defaults.chain + "), line " + (back ? "back where it was" : moved + "px from where it was")
+                        + (off === "" ? "" : ", " + off));
                 runner._startViewSettings();
                 return;
             }
