@@ -202,8 +202,8 @@ impl MockState {
             ipv6: true,
             unified_delay: true,
             log_level: "info".into(),
-            // What the real core reports with the configuration the app gives it.
-            find_process_mode: "always".into(),
+            // The real core's default, which the app leaves in place.
+            find_process_mode: "strict".into(),
             mixed_port: 7897,
             socks_port: 7898,
             http_port: 7899,

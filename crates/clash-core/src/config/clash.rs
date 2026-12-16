@@ -111,9 +111,11 @@ impl IClashTemp {
         map.insert("secret".into(), "set-your-secret".into());
         map.insert("external-controller-cors".into(), cors_map.into());
         map.insert("unified-delay".into(), true.into());
-        // The Connections page shows which program a connection comes from. The
-        // core looks that up only where a rule needs it, unless told to always.
-        map.insert("find-process-mode".into(), "always".into());
+        // "find-process-mode" is left to the core on purpose. Its default,
+        // "strict", looks up the program behind a connection only where a rule
+        // needs it, which leaves the Process column of the Connections page
+        // empty; looking it up for every connection costs core time on each
+        // one, so the user turns it on in Settings when that is worth it.
         Self(map)
     }
 
@@ -284,14 +286,18 @@ pub struct ClashInfo {
 }
 
 #[test]
-fn the_process_of_a_connection_is_looked_up_by_default() {
-    // The core's own default is "strict", with which the Process column of the
-    // Connections page stays empty unless a rule matches on the process.
+fn the_process_of_a_connection_is_not_looked_up_by_default() {
+    // Looking it up for every connection costs core time on each one, so that
+    // is left to the user to turn on in Settings. The core's own default is
+    // "strict", with which the Process column of the Connections page stays
+    // empty unless a rule matches on the process.
     let template = IClashTemp::template();
-    assert_eq!(
-        template.0.get("find-process-mode"),
-        Some(&Value::String("always".into()))
-    );
+    let mode = template
+        .0
+        .get("find-process-mode")
+        .and_then(Value::as_str)
+        .unwrap_or("strict");
+    assert_eq!(mode, "strict");
 }
 
 #[test]
