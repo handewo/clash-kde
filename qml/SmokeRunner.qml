@@ -289,7 +289,7 @@ QtObject {
             mainWindow.sidebarWidth = _sidebarBeforeNarrow;
             mainWindow.width = _sizeBeforeNarrow.width;
             mainWindow.height = _sizeBeforeNarrow.height;
-            _startViewSettings();
+            _startColumnResizeCheck();
             return;
         }
         mainWindow.sidebarWidth = narrowSidebarWidths[_narrowWidth];
@@ -325,6 +325,75 @@ QtObject {
             }
             runner._narrowPage++;
             runner._captureNextNarrow();
+        }
+    }
+
+    property int _resizeStep: 0
+    property int _grownRuleWidth: 0
+    property int _shrunkProcessWidth: 0
+
+    /**
+     * Sets column widths of the Connections table the way dragging does: one
+     * far beyond what fits and one below the minimum. They must stop at the
+     * limits without any column disappearing, be kept across leaving the page,
+     * and come back to the defaults when reset. The window is at its usual
+     * size here, where every column fits.
+     */
+    function _startColumnResizeCheck() {
+        _resizeStep = 0;
+        mainWindow.switchPage("connections");
+        columnResizeTimer.start();
+    }
+
+    readonly property Timer columnResizeTimer: Timer {
+        interval: 300
+        repeat: false
+        onTriggered: {
+            const page = runner.mainWindow.pageStack.currentItem;
+            const defaults = page.defaultColumnWidths;
+            let off = "";
+            if (runner._resizeStep === 0) {
+                runner._resizeStep = 1;
+                // Far wider than the table, and as good as not there. Process first:
+                // narrowed, it leaves room for Rule to grow into before others give way.
+                page.setColumnWidth("process", 10);
+                page.setColumnWidth("rule", 100000);
+            } else if (runner._resizeStep === 1) {
+                runner._resizeStep = 2;
+                off = page.smokeColumnsAligned();
+                runner.record("columnResizeLimits",
+                    ConnectionsView.rule > defaults.rule && page.hostColumnWidth >= page.hostColumnMinWidth && page.columnShown("rule")
+                        && ConnectionsView.process === page.minColumnWidths.process && off === "",
+                    "rule " + ConnectionsView.rule + " (default " + defaults.rule + "), process " + ConnectionsView.process
+                        + ", host " + page.hostColumnWidth + " of at least " + page.hostColumnMinWidth
+                        + ", columns " + page.columnsShown.join(",") + (off === "" ? "" : ", " + off));
+                runner._grownRuleWidth = ConnectionsView.rule;
+                runner._shrunkProcessWidth = ConnectionsView.process;
+                // Leave the page and come back.
+                runner.mainWindow.switchPage("logs");
+                runner.mainWindow.switchPage("connections");
+            } else if (runner._resizeStep === 2) {
+                runner._resizeStep = 3;
+                runner.record("columnResizeKept",
+                    ConnectionsView.rule === runner._grownRuleWidth && ConnectionsView.process === runner._shrunkProcessWidth,
+                    "rule " + ConnectionsView.rule + " (was " + runner._grownRuleWidth + "), process " + ConnectionsView.process
+                        + " (was " + runner._shrunkProcessWidth + ")");
+                page.resetColumnWidth("rule");
+                page.resetColumnWidth("process");
+            } else {
+                off = page.smokeColumnsAligned();
+                // Process gets its default back only where that fits: this step
+                // runs in the smaller window of the geometry check as well.
+                const processBack = ConnectionsView.process >= page.minColumnWidths.process
+                    && ConnectionsView.process <= defaults.process;
+                runner.record("columnResizeReset",
+                    ConnectionsView.rule === defaults.rule && processBack && off === "",
+                    "rule " + ConnectionsView.rule + " (default " + defaults.rule + "), process " + ConnectionsView.process
+                        + " (default " + defaults.process + ")" + (off === "" ? "" : ", " + off));
+                runner._startViewSettings();
+                return;
+            }
+            runner.columnResizeTimer.start();
         }
     }
 

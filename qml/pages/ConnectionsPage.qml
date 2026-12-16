@@ -12,9 +12,10 @@ import org.kde.kirigami as Kirigami
 import io.github.handewo.clash_kde
 
 /**
- * Connections page: a table with fixed column headers whose columns give way
- * one by one as the page gets narrower, with active/closed tabs, network
- * filter, search, sort, pause, close one/all, clear closed, and a detail sheet.
+ * Connections page: a table with column headings whose widths the user drags
+ * and whose columns give way one by one as the page gets narrower, with
+ * active/closed tabs, network filter, search, sort, pause, close one/all,
+ * clear closed, and a detail sheet.
  */
 Kirigami.Page {
     id: page
@@ -29,16 +30,15 @@ Kirigami.Page {
     property var selectedConnection: null
 
     // ---- Columns of the table ----
-    // Host takes the width the other columns leave; the widths below are what
-    // the other columns take, and what decides whether they fit at all.
+    // Host takes the width the other columns leave. The others have a default
+    // width, which the user changes by dragging the line on the right of the
+    // heading, and their widths decide whether they fit at all.
     readonly property int columnSpacing: Kirigami.Units.smallSpacing
     readonly property int hostColumnMinWidth: 150
-    readonly property int networkColumnWidth: 56
-    readonly property int ruleColumnWidth: 164
-    readonly property int chainColumnWidth: 164
-    readonly property int processColumnWidth: 96
-    readonly property int trafficColumnWidth: 100
     readonly property int closeColumnWidth: 30
+    readonly property var defaultColumnWidths: ConnectionsView.defaultWidths
+    readonly property var minColumnWidths: ConnectionsView.minWidths
+    readonly property var maxColumnWidths: ConnectionsView.maxWidths
     readonly property var columnTitles: ({
         "network": "kde.connections.network",
         "host": "kde.connections.host",
@@ -55,15 +55,18 @@ Kirigami.Page {
      */
     readonly property var columnsShown: {
         // What is left of the row once Host, Traffic and the close button have theirs.
+        const chain = columnWidth("chain");
+        const rule = columnWidth("rule");
+        const network = columnWidth("network");
         const spare = listView.width - Kirigami.Units.largeSpacing * 2
-            - hostColumnMinWidth - trafficColumnWidth - (showClosed ? 0 : closeColumnWidth) - columnSpacing * 2;
+            - hostColumnMinWidth - columnWidth("traffic") - (showClosed ? 0 : closeColumnWidth) - columnSpacing * 2;
         const fits = {
             "host": true,
             "traffic": true,
-            "chain": spare >= chainColumnWidth + columnSpacing,
-            "rule": spare >= chainColumnWidth + ruleColumnWidth + columnSpacing * 2,
-            "network": spare >= chainColumnWidth + ruleColumnWidth + networkColumnWidth + columnSpacing * 3,
-            "process": spare >= chainColumnWidth + ruleColumnWidth + networkColumnWidth + processColumnWidth + columnSpacing * 4
+            "chain": spare >= chain + columnSpacing,
+            "rule": spare >= chain + rule + columnSpacing * 2,
+            "network": spare >= chain + rule + network + columnSpacing * 3,
+            "process": spare >= chain + rule + network + columnWidth("process") + columnSpacing * 4
         };
         return ["network", "host", "rule", "chain", "process", "traffic"].filter(function (id) {
             return fits[id];
@@ -75,14 +78,60 @@ Kirigami.Page {
     }
 
     function columnWidth(name: string): int {
-        switch (name) {
-        case "network": return networkColumnWidth;
-        case "rule": return ruleColumnWidth;
-        case "chain": return chainColumnWidth;
-        case "process": return processColumnWidth;
-        case "traffic": return trafficColumnWidth;
-        default: return 0;
+        return name === "host" ? hostColumnWidth : ConnectionsView.width(name);
+    }
+
+    /** What is left for Host: the table less the other columns on show and the close button. */
+    readonly property int hostColumnWidth: {
+        let used = showClosed ? 0 : closeColumnWidth + columnSpacing;
+        const shown = columnsShown;
+        for (let i = 0; i < shown.length; ++i) {
+            if (shown[i] !== "host")
+                used += columnWidth(shown[i]) + columnSpacing;
         }
+        return listView.width - Kirigami.Units.largeSpacing * 2 - used;
+    }
+
+    /**
+     * The columns other than Host, most to least important. When space runs
+     * short, a column gives way to every one before it.
+     */
+    readonly property var columnImportance: ["traffic", "chain", "rule", "network", "process"]
+
+    /** The first column to the right of Host, whose width the line beside Host changes. */
+    readonly property string columnAfterHost: {
+        const candidates = ["rule", "chain", "traffic"];
+        for (let i = 0; i < candidates.length; ++i) {
+            if (columnShown(candidates[i]))
+                return candidates[i];
+        }
+        return "";
+    }
+
+    /**
+     * Gives a column other than Host a width. A column can grow into the room
+     * Host has beyond its minimum and into what the columns of less account
+     * take: they give way as it widens, as they do when the page gets narrower.
+     * A column never makes itself, or a column of more account, disappear.
+     */
+    function setColumnWidth(name: string, width: int) {
+        let room = hostColumnWidth - hostColumnMinWidth;
+        const rank = columnImportance.indexOf(name);
+        const shown = columnsShown;
+        for (let i = 0; i < shown.length; ++i) {
+            const other = shown[i];
+            if (other !== "host" && columnImportance.indexOf(other) > rank)
+                room += columnWidth(other) + columnSpacing;
+        }
+        const wanted = Math.max(minColumnWidths[name],
+            Math.min(maxColumnWidths[name], columnWidth(name) + room, Math.round(width)));
+        if (wanted !== columnWidth(name))
+            ConnectionsView.setWidth(name, wanted);
+    }
+
+    /** Gives a column its default width back. */
+    function resetColumnWidth(name: string) {
+        setColumnWidth(name, defaultColumnWidths[name]);
     }
 
     /**
@@ -362,21 +411,45 @@ Kirigami.Page {
                 Repeater {
                     model: page.columnsShown
 
-                    delegate: QQC2.Label {
-                        id: heading
+                    delegate: Item {
+                        id: headingCell
                         required property string modelData
 
                         readonly property bool isHost: modelData === "host"
 
                         objectName: "header-" + modelData
                         Layout.fillWidth: isHost
+                        Layout.fillHeight: true
                         Layout.minimumWidth: isHost ? page.hostColumnMinWidth : 0
                         Layout.preferredWidth: isHost ? page.hostColumnMinWidth : page.columnWidth(modelData)
-                        horizontalAlignment: modelData === "traffic" ? Text.AlignRight : Text.AlignLeft
-                        font.bold: true
-                        font.pointSize: Kirigami.Theme.smallFont.pointSize
-                        elide: Text.ElideRight
-                        text: I18n.t(page.columnTitles[modelData])
+
+                        QQC2.Label {
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            horizontalAlignment: headingCell.modelData === "traffic" ? Text.AlignRight : Text.AlignLeft
+                            font.bold: true
+                            font.pointSize: Kirigami.Theme.smallFont.pointSize
+                            elide: Text.ElideRight
+                            text: I18n.t(page.columnTitles[headingCell.modelData])
+                        }
+
+                        // The line on the right of the heading, in the gap to the next
+                        // column. Beside Host it changes that next column instead,
+                        // since Host takes whatever the others leave.
+                        ColumnHandle {
+                            readonly property string column: headingCell.isHost ? page.columnAfterHost : headingCell.modelData
+
+                            x: parent.width + page.columnSpacing / 2 - width / 2
+                            anchors.top: parent.top
+                            anchors.bottom: parent.bottom
+                            columnWidth: page.columnWidth(column)
+                            growsLeftward: headingCell.isHost
+                            onWidthRequested: function (width) {
+                                page.setColumnWidth(column, width);
+                            }
+                            onResetRequested: page.resetColumnWidth(column)
+                        }
                     }
                 }
 
@@ -442,7 +515,7 @@ Kirigami.Page {
                         Rectangle {
                             objectName: "cell-network"
                             visible: page.columnShown("network")
-                            Layout.preferredWidth: page.networkColumnWidth
+                            Layout.preferredWidth: page.columnWidth("network")
                             Layout.preferredHeight: 22
                             radius: 4
                             color: row.modelData.network === "udp"
@@ -483,21 +556,21 @@ Kirigami.Page {
                         CellLabel {
                             objectName: "cell-rule"
                             visible: page.columnShown("rule")
-                            Layout.preferredWidth: page.ruleColumnWidth
+                            Layout.preferredWidth: page.columnWidth("rule")
                             text: row.ruleText || "—"
                         }
 
                         CellLabel {
                             objectName: "cell-chain"
                             visible: page.columnShown("chain")
-                            Layout.preferredWidth: page.chainColumnWidth
+                            Layout.preferredWidth: page.columnWidth("chain")
                             text: row.modelData.chainsText || "—"
                         }
 
                         CellLabel {
                             objectName: "cell-process"
                             visible: page.columnShown("process")
-                            Layout.preferredWidth: page.processColumnWidth
+                            Layout.preferredWidth: page.columnWidth("process")
                             color: row.modelData.process ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
                             text: row.modelData.process || "—"
                         }
@@ -505,7 +578,7 @@ Kirigami.Page {
                         // Totals
                         ColumnLayout {
                             objectName: "cell-traffic"
-                            Layout.preferredWidth: page.trafficColumnWidth
+                            Layout.preferredWidth: page.columnWidth("traffic")
                             spacing: 2
 
                             QQC2.Label {
