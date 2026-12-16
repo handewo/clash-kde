@@ -225,12 +225,18 @@ QtObject {
     function _checkConnectionsTable(name: string) {
         const page = runner.mainWindow.pageStack.currentItem;
         const off = page.smokeColumnsAligned();
-        // Every column is on show, however narrow the page: Host is never squeezed
-        // below its minimum; the table scrolls instead.
-        const hostKept = page.hostColumnWidth >= page.hostColumnMinWidth;
-        runner.record(name, off === "" && hostKept,
-            page.columns.join(", ") + ", table " + page.tableWidth + "px, host " + page.hostColumnWidth + "px"
-                + (off === "" ? ", headings over their columns" : ", " + off));
+        // However narrow the page, every column is on show and none is narrower than its minimum.
+        const widths = [];
+        let narrowest = true;
+        for (let i = 0; i < page.columns.length; ++i) {
+            const id = page.columns[i];
+            if (page.columnWidth(id) < page.columnMin(id))
+                narrowest = false;
+            widths.push(id + " " + page.columnWidth(id));
+        }
+        runner.record(name, off === "" && narrowest,
+            widths.join(", ") + ", table " + page.tableWidth + "px in a list of " + page.smokeListWidth() + "px"
+                + (off === "" ? "" : ", " + off) + (narrowest ? "" : ", a column below its minimum"));
     }
 
     function _captureNextPage() {
@@ -319,10 +325,22 @@ QtObject {
             runner.record("narrowBar:" + pageId + "@" + sidebar, outside === "" && captured, detail);
             if (pageId === "connections") {
                 runner._checkConnectionsTable("narrowConnectionsColumns@" + sidebar);
-                // The table is wider than the window here. Scroll it and check that
-                // the headings move with the columns.
-                runner._lineBeforeScroll = page.smokeColumnLineX("rule");
-                page.smokeScrollTable(120);
+                if (page.smokeTableOverflow() === 0) {
+                    // The columns are squeezed into the window here. Move the line between
+                    // Rule and Chain 30 px to the left: as far as Rule's minimum allows.
+                    runner._squeezedDrag = true;
+                    runner._ruleShown = page.columnWidth("rule");
+                    runner._chainShown = page.columnWidth("chain");
+                    page.beginColumnDrag("rule");
+                    page.moveColumnLine("rule", -30);
+                    page.endColumnDrag();
+                } else {
+                    // Even the minimums do not fit: the table is wider than the window.
+                    // Scroll it and check that the headings move with the columns.
+                    runner._squeezedDrag = false;
+                    runner._lineBeforeScroll = page.smokeColumnLineX("rule");
+                    page.smokeScrollTable(120);
+                }
                 runner.tableScrollTimer.start();
                 return;
             }
@@ -346,20 +364,42 @@ QtObject {
             const page = runner.mainWindow.pageStack.currentItem;
             const sidebar = runner.narrowSidebarWidths[runner._narrowWidth];
             const off = page.smokeColumnsAligned();
-            const scrolled = Math.round(page.smokeTableScrollX());
-            const lineMoved = runner._lineBeforeScroll - page.smokeColumnLineX("rule");
-            const scrolledPath = Backend.smokeDir + "/narrow-connections-" + sidebar + "-scrolled.png";
-            const captured = Backend.captureWindow(scrolledPath);
-            runner.record("connectionsHeaderScrolls@" + sidebar,
-                off === "" && scrolled === 120 && Math.abs(lineMoved - 120) <= 0.5 && captured,
-                "table scrolled " + scrolled + "px, headings moved " + lineMoved.toFixed(1) + "px"
-                    + (off === "" ? "" : ", " + off));
-            page.smokeScrollTable(0);
+            const path = Backend.smokeDir + "/narrow-connections-" + sidebar + "-after.png";
+            const captured = Backend.captureWindow(path);
+            if (runner._squeezedDrag) {
+                // Rule stopped at its minimum and Chain took what Rule gave up. The widths on
+                // show are the chosen ones from now on, so that the drag is not undone.
+                const limits = page.minColumnWidths;
+                const rule = page.columnWidth("rule");
+                const chain = page.columnWidth("chain");
+                runner.record("columnLineMovesWhenSqueezed@" + sidebar,
+                    runner._ruleShown > limits.rule && rule === limits.rule
+                        && chain === runner._chainShown + runner._ruleShown - rule
+                        && ConnectionsView.rule === rule && ConnectionsView.chain === chain
+                        && off === "" && captured,
+                    "rule " + runner._ruleShown + " -> " + rule + " (at least " + limits.rule + "), chain "
+                        + runner._chainShown + " -> " + chain + (off === "" ? "" : ", " + off));
+                // The default widths again, for the checks that follow.
+                const defaults = page.defaultColumnWidths;
+                for (const name in defaults)
+                    ConnectionsView.setWidth(name, defaults[name]);
+            } else {
+                const scrolled = Math.round(page.smokeTableScrollX());
+                const lineMoved = runner._lineBeforeScroll - page.smokeColumnLineX("rule");
+                runner.record("connectionsHeaderScrolls@" + sidebar,
+                    off === "" && scrolled === 120 && Math.abs(lineMoved - 120) <= 0.5 && captured,
+                    "table scrolled " + scrolled + "px, headings moved " + lineMoved.toFixed(1) + "px"
+                        + (off === "" ? "" : ", " + off));
+                page.smokeScrollTable(0);
+            }
             runner._narrowPage++;
             runner._captureNextNarrow();
         }
     }
 
+    property bool _squeezedDrag: false
+    property int _ruleShown: 0
+    property int _chainShown: 0
     property real _lineBeforeScroll: 0
 
     property int _resizeStep: 0
@@ -368,6 +408,7 @@ QtObject {
     property bool _follows: false
     property bool _fromStart: false
     property bool _stops: false
+    property real _asFar: 0
     property int _ruleAfterDrag: 0
     property int _chainAfterDrag: 0
     property int _hostAfterDrag: 0
@@ -377,7 +418,9 @@ QtObject {
      * follow the pointer, with Chain taking what Rule gives up and nothing
      * else moving; stop where Rule reaches its minimum; measure from the start
      * of the drag. The widths must be kept across leaving the page, and the
-     * line's double-click must give the defaults back.
+     * line's double-click must give Rule its default width back, taken from
+     * Chain. The columns may be squeezed into the window this runs in, so
+     * everything is measured from the widths it shows.
      */
     function _startColumnResizeCheck() {
         _resizeStep = 0;
@@ -390,50 +433,52 @@ QtObject {
         repeat: false
         onTriggered: {
             const page = runner.mainWindow.pageStack.currentItem;
-            const defaults = page.defaultColumnWidths;
             const limits = page.minColumnWidths;
-            // Where the line between Rule and Chain is, and by how much it has moved.
+            const defaults = page.defaultColumnWidths;
+            // Where the line between Rule and Chain is now, and how far it has moved.
             const line = page.smokeColumnLineX("rule");
             const moved = runner._lineBefore - line;
-            const widthsTraded = function (left, right) {
-                return ConnectionsView.rule === defaults.rule - left
-                    && ConnectionsView.chain === defaults.chain + left
-                    && page.hostColumnWidth === runner._hostBefore
-                    && Math.abs(moved - right) <= 0.5;
+            // Rule has given `left` pixels to Chain, the line has moved exactly that far, and nothing else has moved.
+            const traded = function (left) {
+                return ConnectionsView.rule === runner._ruleShown - left
+                    && ConnectionsView.chain === runner._chainShown + left
+                    && page.columnWidth("host") === runner._hostBefore
+                    && Math.abs(moved - left) <= 0.5;
             };
             let off = "";
             if (runner._resizeStep === 0) {
                 runner._resizeStep = 1;
-                runner._lineBefore = page.smokeColumnLineX("rule");
-                runner._hostBefore = page.hostColumnWidth;
+                runner._lineBefore = line;
+                runner._ruleShown = page.columnWidth("rule");
+                runner._chainShown = page.columnWidth("chain");
+                runner._hostBefore = page.columnWidth("host");
                 // 30 px to the left.
                 page.beginColumnDrag("rule");
                 page.moveColumnLine("rule", -30);
             } else if (runner._resizeStep === 1) {
                 runner._resizeStep = 2;
-                // The line followed, Rule gave 30 px to Chain, nothing else moved.
-                runner._follows = widthsTraded(30, 30);
+                runner._follows = traded(30);
                 // Now 10 px from where the drag began, not 10 more.
                 page.moveColumnLine("rule", -10);
             } else if (runner._resizeStep === 2) {
                 runner._resizeStep = 3;
-                runner._fromStart = widthsTraded(10, 10);
+                runner._fromStart = traded(10);
                 // 500 px to the left: as far as Rule can shrink, and no further.
                 page.moveColumnLine("rule", -500);
             } else if (runner._resizeStep === 3) {
                 runner._resizeStep = 4;
-                const asFarAsItCan = defaults.rule - limits.rule;
-                runner._stops = widthsTraded(asFarAsItCan, asFarAsItCan);
+                runner._asFar = runner._ruleShown - limits.rule;
+                runner._stops = traded(runner._asFar);
                 page.endColumnDrag();
                 off = page.smokeColumnsAligned();
                 runner.record("columnLineFollows", runner._follows && runner._fromStart && runner._stops && off === "",
-                    "line moved " + moved + "px for a drag of 500px; rule " + ConnectionsView.rule + " (default " + defaults.rule
-                        + ", at least " + limits.rule + "), chain " + ConnectionsView.chain + " (default " + defaults.chain
-                        + "), host " + page.hostColumnWidth + " (was " + runner._hostBefore + ")"
+                    "line moved " + moved + "px for a drag of 500px; rule " + ConnectionsView.rule + " (was " + runner._ruleShown
+                        + ", at least " + limits.rule + "), chain " + ConnectionsView.chain + " (was " + runner._chainShown
+                        + "), host " + page.columnWidth("host") + " (was " + runner._hostBefore + ")"
                         + (off === "" ? "" : ", " + off));
                 runner._ruleAfterDrag = ConnectionsView.rule;
                 runner._chainAfterDrag = ConnectionsView.chain;
-                runner._hostAfterDrag = page.hostColumnWidth;
+                runner._hostAfterDrag = page.columnWidth("host");
                 // Leave the page and come back.
                 runner.mainWindow.switchPage("logs");
                 runner.mainWindow.switchPage("connections");
@@ -441,18 +486,21 @@ QtObject {
                 runner._resizeStep = 5;
                 runner.record("columnResizeKept",
                     ConnectionsView.rule === runner._ruleAfterDrag && ConnectionsView.chain === runner._chainAfterDrag
-                        && page.hostColumnWidth === runner._hostAfterDrag,
+                        && page.columnWidth("host") === runner._hostAfterDrag,
                     "rule " + ConnectionsView.rule + " (was " + runner._ruleAfterDrag + "), chain " + ConnectionsView.chain
-                        + " (was " + runner._chainAfterDrag + "), host " + page.hostColumnWidth + " (was " + runner._hostAfterDrag + ")");
+                        + " (was " + runner._chainAfterDrag + "), host " + page.columnWidth("host") + " (was " + runner._hostAfterDrag + ")");
                 // What double-clicking the line does.
                 page.resetColumnLine("rule");
             } else {
                 off = page.smokeColumnsAligned();
-                const back = Math.abs(line - runner._lineBefore) <= 0.5;
-                runner.record("columnResizeReset",
-                    ConnectionsView.rule === defaults.rule && ConnectionsView.chain === defaults.chain && back && off === "",
+                // Rule has its default width back; Chain gave what that took; the line is where that puts it.
+                const taken = Math.max(0, defaults.rule - runner._ruleAfterDrag);
+                const back = ConnectionsView.rule === defaults.rule
+                    && ConnectionsView.chain === runner._chainAfterDrag - taken
+                    && Math.abs(line - (runner._lineBefore + defaults.rule - runner._ruleShown)) <= 0.5;
+                runner.record("columnResizeReset", back && off === "",
                     "rule " + ConnectionsView.rule + " (default " + defaults.rule + "), chain " + ConnectionsView.chain
-                        + " (default " + defaults.chain + "), line " + (back ? "back where it was" : moved + "px from where it was")
+                        + " (was " + runner._chainAfterDrag + "), line " + (line - runner._lineBefore).toFixed(1) + "px from where it was"
                         + (off === "" ? "" : ", " + off));
                 runner._startViewSettings();
                 return;

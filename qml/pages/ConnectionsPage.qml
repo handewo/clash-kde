@@ -12,10 +12,10 @@ import org.kde.kirigami as Kirigami
 import io.github.handewo.clash_kde
 
 /**
- * Connections page: a table with column headings whose widths the user drags,
- * which scrolls sideways rather than dropping a column when the page is
- * narrow, with active/closed tabs, network filter, search, sort, pause, close
- * one/all, clear closed, and a detail sheet.
+ * Connections page: a table with column headings whose widths the user drags.
+ * In a narrow window its columns get narrower down to their minimums rather
+ * than any of them disappearing, with active/closed tabs, network filter,
+ * search, sort, pause, close one/all, clear closed, and a detail sheet.
  */
 Kirigami.Page {
     id: page
@@ -30,17 +30,17 @@ Kirigami.Page {
     property var selectedConnection: null
 
     // ---- Columns of the table ----
-    // Host takes the width the other columns leave. The others have a default
-    // width, which the user changes by dragging the line between two headings.
-    // Every column is always on show: when they do not fit in the window, the
-    // table scrolls sideways instead of dropping a column.
+    // Host takes the width the other columns leave. The others have a width
+    // the user chooses by dragging the line between two headings. In a narrow
+    // window the columns get narrower, each no further than its minimum, and
+    // every column stays on show. Only when even the minimums do not fit does
+    // the table scroll sideways.
     readonly property var columns: ["network", "host", "rule", "chain", "process", "traffic"]
     readonly property int columnSpacing: Kirigami.Units.smallSpacing
     readonly property int hostColumnMinWidth: 100
     readonly property int closeColumnWidth: 30
     readonly property var defaultColumnWidths: ConnectionsView.defaultWidths
     readonly property var minColumnWidths: ConnectionsView.minWidths
-    readonly property var maxColumnWidths: ConnectionsView.maxWidths
     readonly property var columnTitles: ({
         "network": "kde.connections.network",
         "host": "kde.connections.host",
@@ -50,26 +50,73 @@ Kirigami.Page {
         "traffic": "kde.m4.colTraffic"
     })
 
-    /** What the columns other than Host take, the close button included. */
-    readonly property int otherColumnsWidth: {
-        let used = showClosed ? 0 : closeColumnWidth + columnSpacing;
+    /** What a row has besides its columns: the gaps, and the close button on the Active tab. */
+    readonly property int rowFixedWidth: columnSpacing * (columns.length - 1)
+        + (showClosed ? 0 : closeColumnWidth + columnSpacing)
+
+    /** The width a row has for its columns, margins left out. */
+    readonly property int rowInnerWidth: listView.width - Kirigami.Units.largeSpacing * 2
+
+    /**
+     * The widths of the columns in this window, worked out from the widths
+     * chosen for them: `widths` for every column but Host, `host` for Host.
+     * Host comes first: it takes what is left, down to its minimum. When that
+     * is not enough, the other columns give up width in proportion to what
+     * each can spare above its minimum. What is still missing then is
+     * `overflow`: by that much the table is wider than the window, and scrolls.
+     */
+    readonly property var fitted: {
+        const widths = {};
+        const spare = {};
+        let chosen = rowFixedWidth;
+        let spareSum = 0;
         for (let i = 0; i < columns.length; ++i) {
-            if (columns[i] !== "host")
-                used += columnWidth(columns[i]) + columnSpacing;
+            const name = columns[i];
+            if (name === "host")
+                continue;
+            const wanted = ConnectionsView.width(name);
+            widths[name] = wanted;
+            chosen += wanted;
+            spare[name] = wanted - minColumnWidths[name];
+            spareSum += spare[name];
         }
-        return used;
+        let host = rowInnerWidth - chosen;
+        if (host >= hostColumnMinWidth)
+            return { "host": host, "widths": widths, "overflow": 0 };
+
+        host = hostColumnMinWidth;
+        const missing = chosen + host - rowInnerWidth;
+        const given = Math.min(missing, spareSum);
+        if (given > 0) {
+            // Each column gives its share, rounded down; the pixels that the
+            // rounding leaves go, one each, to the columns with the largest
+            // remainder, so that exactly `given` is given.
+            const remainders = [];
+            let handed = 0;
+            for (const name in widths) {
+                const share = spare[name] * given / spareSum;
+                const whole = Math.floor(share);
+                widths[name] -= whole;
+                handed += whole;
+                remainders.push([share - whole, name]);
+            }
+            remainders.sort(function (a, b) {
+                return b[0] - a[0];
+            });
+            for (let i = 0; i < given - handed; ++i)
+                widths[remainders[i][1]] -= 1;
+        }
+        let total = rowFixedWidth + host;
+        for (const name in widths)
+            total += widths[name];
+        return { "host": host, "widths": widths, "overflow": total - rowInnerWidth };
     }
 
     /**
-     * The width of a row, margins included: that of the list, or what the
-     * columns take with Host at its narrowest, whichever is more. Past the
-     * width of the list it scrolls sideways.
+     * The width of a row, margins included: that of the list, plus what the
+     * columns need beyond it, by which the list then scrolls sideways.
      */
-    readonly property int tableWidth: Math.max(listView.width,
-        otherColumnsWidth + hostColumnMinWidth + Kirigami.Units.largeSpacing * 2)
-
-    /** What is left for Host. */
-    readonly property int hostColumnWidth: tableWidth - otherColumnsWidth - Kirigami.Units.largeSpacing * 2
+    readonly property int tableWidth: listView.width + fitted.overflow
 
     /** The column to the right of the given one: "" after the last one. */
     function columnRightOf(name: string): string {
@@ -77,20 +124,38 @@ Kirigami.Page {
         return (at >= 0 && at + 1 < columns.length) ? columns[at + 1] : "";
     }
 
+    /** How wide a column is in this window. */
     function columnWidth(name: string): int {
-        return name === "host" ? hostColumnWidth : ConnectionsView.width(name);
+        return name === "host" ? fitted.host : fitted.widths[name];
     }
 
     function columnMin(name: string): int {
         return name === "host" ? hostColumnMinWidth : minColumnWidths[name];
     }
 
-    function columnMax(name: string): real {
-        return name === "host" ? Infinity : maxColumnWidths[name];
-    }
-
     function columnDefault(name: string): int {
         return name === "host" ? hostColumnMinWidth : defaultColumnWidths[name];
+    }
+
+    /** Whether a column is narrower in this window than the width chosen for it. */
+    function columnIsSqueezed(name: string): bool {
+        return name !== "host" && columnWidth(name) < ConnectionsView.width(name);
+    }
+
+    /**
+     * Makes the widths on show the chosen ones, for every column. Done before
+     * a line moves while columns are squeezed: they then keep the widths the
+     * drag starts from instead of springing back to their wider ones.
+     */
+    function keepShownWidths() {
+        const shown = {};
+        for (let i = 0; i < columns.length; ++i) {
+            const name = columns[i];
+            if (columnIsSqueezed(name))
+                shown[name] = columnWidth(name);
+        }
+        for (const name in shown)
+            ConnectionsView.setWidth(name, shown[name]);
     }
 
     // The line being dragged, and the widths on both sides of it when the drag began.
@@ -114,9 +179,9 @@ Kirigami.Page {
      * Moves the line right of the column `left` by `distance` pixels, to the
      * right when positive. The column on the left takes width from the one on
      * the right, or hands width to it: the line follows the pointer and the
-     * other columns stay where they are. Neither column goes beyond its
-     * limits, so the line stops there. During a drag the distance counts from
-     * where the columns were when the drag began.
+     * other columns stay where they are. Neither column goes below its
+     * minimum, so the line stops there. During a drag the distance counts
+     * from where the columns were when the drag began.
      */
     function moveColumnLine(left: string, distance: real) {
         const right = columnRightOf(left);
@@ -125,10 +190,13 @@ Kirigami.Page {
         const fromStart = left === _draggedLeft;
         const leftWidth = fromStart ? _dragLeftWidth : columnWidth(left);
         const rightWidth = fromStart ? _dragRightWidth : columnWidth(right);
-        const asFar = Math.max(Math.max(columnMin(left) - leftWidth, rightWidth - columnMax(right)),
-            Math.min(Math.min(columnMax(left) - leftWidth, rightWidth - columnMin(right)), Math.round(distance)));
+        // The column on the left cannot go below its minimum, nor can the one on
+        // the right, so the line stops where either of them reaches it.
+        const asFar = Math.max(columnMin(left) - leftWidth,
+            Math.min(rightWidth - columnMin(right), Math.round(distance)));
         if (asFar === 0)
             return;
+        keepShownWidths();
         // Host has no width of its own: it takes what this leaves.
         if (left !== "host")
             ConnectionsView.setWidth(left, leftWidth + asFar);
@@ -156,16 +224,6 @@ Kirigami.Page {
                 return heads[i].mapToItem(page, heads[i].width, 0).x + columnSpacing / 2;
         }
         return -1;
-    }
-
-    /** Hook of the headless self-test: scrolls the table sideways by `x` pixels. */
-    function smokeScrollTable(x: int) {
-        listView.contentX = x;
-    }
-
-    /** Hook of the headless self-test: how far the table is scrolled sideways. */
-    function smokeTableScrollX(): real {
-        return listView.contentX;
     }
 
     /**
@@ -207,6 +265,26 @@ Kirigami.Page {
         if (headCount !== columns.length)
             report += " " + headCount + " headings for " + columns.length + " columns";
         return report;
+    }
+
+    /** Hook of the headless self-test: scrolls the table sideways by `x` pixels. */
+    function smokeScrollTable(x: int) {
+        listView.contentX = x;
+    }
+
+    /** Hook of the headless self-test: how far the table is scrolled sideways. */
+    function smokeTableScrollX(): real {
+        return listView.contentX;
+    }
+
+    /** Hook of the headless self-test: the width of the list, the window's part of the table. */
+    function smokeListWidth(): real {
+        return listView.width;
+    }
+
+    /** Hook of the headless self-test: by how much the table is wider than the window. */
+    function smokeTableOverflow(): int {
+        return fitted.overflow;
     }
 
     Component.onCompleted: {

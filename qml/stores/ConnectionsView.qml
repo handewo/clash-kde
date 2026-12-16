@@ -18,7 +18,9 @@ import QtQuick
 QtObject {
     id: store
 
-    // Host is not among them: it takes the width the others leave.
+    // Host is not among them: it takes the width the others leave. A column has
+    // no maximum: how wide it can get is decided by what its neighbours can
+    // spare.
     readonly property var defaultWidths: ({
         "network": 56,
         "rule": 164,
@@ -32,13 +34,6 @@ QtObject {
         "chain": 60,
         "process": 48,
         "traffic": 64
-    })
-    readonly property var maxWidths: ({
-        "network": 120,
-        "rule": 560,
-        "chain": 560,
-        "process": 320,
-        "traffic": 200
     })
 
     // The widths as last set, kept for the next start. 0 stands for the default.
@@ -110,10 +105,10 @@ QtObject {
         }
     }
 
-    /** A stored width (0 for none) as far as it is within the limits, the default otherwise. */
+    /** A stored width: the default when there is none (0) or it is below the minimum. */
     function _withinLimits(name: string, stored: int): int {
         if (stored <= 0)
             return defaultWidths[name];
-        return Math.max(minWidths[name], Math.min(maxWidths[name], stored));
+        return Math.max(minWidths[name], stored);
     }
 }
