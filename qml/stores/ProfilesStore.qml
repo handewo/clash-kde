@@ -247,13 +247,13 @@ QtObject {
         return Api.enhanceProfiles().then(function (outcome) {
             busy = false;
             if (outcome && outcome.status === "valid")
-                Notice.success(I18n.t("kde.profiles.validationValid"), "");
+                Notice.success(I18n.t("kde.profiles.reloadDone"), "");
             else if (outcome && outcome.status === "invalid")
-                Notice.error(I18n.t("profiles.page.feedback.errors.enhanceFailed"), outcome.message || "");
+                Notice.error(I18n.t("kde.profiles.reloadFailed"), outcome.message || "");
             return outcome;
         }, function (err) {
             busy = false;
-            Notice.error(I18n.t("profiles.page.feedback.errors.enhanceFailed"), (err && err.detail) ? String(err.detail) : "");
+            Notice.error(I18n.t("kde.profiles.reloadFailed"), (err && err.detail) ? String(err.detail) : "");
         });
     }
 }

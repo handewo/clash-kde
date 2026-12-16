@@ -15,7 +15,7 @@ import io.github.handewo.clash_kde
  * Profiles page: URL import, local/remote profile creation and editing,
  * subscription cards with usage/expiry, activation, reorder, deletion,
  * syntax-highlighted YAML/Script editor with inline validation, Global Merge /
- * Script cards, reactivate, and runtime config viewer.
+ * Script cards, reloading the configuration, and runtime config viewer.
  */
 Kirigami.ScrollablePage {
     id: page
@@ -45,6 +45,7 @@ Kirigami.ScrollablePage {
         Kirigami.Action {
             text: I18n.t("kde.profiles.reactivate")
             icon.name: "system-reboot"
+            tooltip: I18n.t("kde.profiles.reloadTip")
             enabled: !ProfilesStore.busy
             onTriggered: ProfilesStore.reactivate()
         },

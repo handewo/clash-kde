@@ -195,7 +195,7 @@ QtObject {
             error(I18n.t("kde.notice.updateFailedEvenWithClash"), detail);
             break;
         case "reactivate_profiles::error":
-            error(I18n.t("profiles.page.feedback.errors.enhanceFailed"), detail);
+            error(I18n.t("kde.profiles.reloadFailed"), detail);
             break;
         case "update_failed":
             error(I18n.t("profiles.page.feedback.errors.updateFailed"), detail);
