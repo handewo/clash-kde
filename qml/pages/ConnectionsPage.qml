@@ -3,7 +3,6 @@
 
 pragma ComponentBehavior: Bound
 
-import QtCore
 import QtQuick
 import QtQuick.Controls as QQC2
 import QtQuick.Layouts
@@ -13,8 +12,9 @@ import org.kde.kirigami as Kirigami
 import io.github.handewo.clash_kde
 
 /**
- * Connections page: active/closed tabs, network filter, search, sort, pause,
- * close one/all, clear closed, and detail sheet.
+ * Connections page: a table with fixed column headers whose columns give way
+ * one by one as the page gets narrower, with active/closed tabs, network
+ * filter, search, sort, pause, close one/all, clear closed, and a detail sheet.
  */
 Kirigami.Page {
     id: page
@@ -28,14 +28,102 @@ Kirigami.Page {
     property string searchText: ""
     property var selectedConnection: null
 
-    Settings {
-        id: colSettings
-        category: "connectionsColumns"
-        property bool showProcess: true
-        property bool showRule: true
-        property bool showChain: true
-        property bool showTraffic: true
-        property bool showSource: false
+    // ---- Columns of the table ----
+    // Host takes the width the other columns leave; the widths below are what
+    // the other columns take, and what decides whether they fit at all.
+    readonly property int columnSpacing: Kirigami.Units.smallSpacing
+    readonly property int hostColumnMinWidth: 150
+    readonly property int networkColumnWidth: 56
+    readonly property int ruleColumnWidth: 164
+    readonly property int chainColumnWidth: 164
+    readonly property int processColumnWidth: 96
+    readonly property int trafficColumnWidth: 100
+    readonly property int closeColumnWidth: 30
+    readonly property var columnTitles: ({
+        "network": "kde.connections.network",
+        "host": "kde.connections.host",
+        "rule": "kde.m4.colRule",
+        "chain": "kde.m4.colChain",
+        "process": "kde.connections.process",
+        "traffic": "kde.m4.colTraffic"
+    })
+
+    /**
+     * The columns on show, from left to right. Host and Traffic always are. The
+     * others stay only while they fit next to them, in order of importance:
+     * when one has to go, the less important ones after it go too.
+     */
+    readonly property var columnsShown: {
+        // What is left of the row once Host, Traffic and the close button have theirs.
+        const spare = listView.width - Kirigami.Units.largeSpacing * 2
+            - hostColumnMinWidth - trafficColumnWidth - (showClosed ? 0 : closeColumnWidth) - columnSpacing * 2;
+        const fits = {
+            "host": true,
+            "traffic": true,
+            "chain": spare >= chainColumnWidth + columnSpacing,
+            "rule": spare >= chainColumnWidth + ruleColumnWidth + columnSpacing * 2,
+            "network": spare >= chainColumnWidth + ruleColumnWidth + networkColumnWidth + columnSpacing * 3,
+            "process": spare >= chainColumnWidth + ruleColumnWidth + networkColumnWidth + processColumnWidth + columnSpacing * 4
+        };
+        return ["network", "host", "rule", "chain", "process", "traffic"].filter(function (id) {
+            return fits[id];
+        });
+    }
+
+    function columnShown(name: string): bool {
+        return columnsShown.indexOf(name) >= 0;
+    }
+
+    function columnWidth(name: string): int {
+        switch (name) {
+        case "network": return networkColumnWidth;
+        case "rule": return ruleColumnWidth;
+        case "chain": return chainColumnWidth;
+        case "process": return processColumnWidth;
+        case "traffic": return trafficColumnWidth;
+        default: return 0;
+        }
+    }
+
+    /**
+     * Hook of the headless self-test: "" when every column header sits exactly
+     * over its column in the first row, and what is off otherwise.
+     */
+    function smokeColumnsAligned(): string {
+        const first = listView.itemAtIndex(0);
+        if (!first)
+            return "there is no row";
+        const cells = {};
+        const items = first.contentItem.children;
+        for (let i = 0; i < items.length; ++i) {
+            const cell = items[i];
+            if (cell.visible && String(cell.objectName).indexOf("cell-") === 0)
+                cells[String(cell.objectName).slice(5)] = cell;
+        }
+        let report = "";
+        const heads = headerRow.children;
+        let headCount = 0;
+        for (let i = 0; i < heads.length; ++i) {
+            const head = heads[i];
+            const name = String(head.objectName);
+            if (!head.visible || name.indexOf("header-") !== 0)
+                continue;
+            headCount++;
+            const id = name.slice(7);
+            const cell = cells[id];
+            if (!cell) {
+                report += " no column under " + id;
+                continue;
+            }
+            const offset = Math.abs(head.mapToItem(page, 0, 0).x - cell.mapToItem(page, 0, 0).x);
+            if (offset > 0.5)
+                report += " " + id + " off by " + offset.toFixed(1) + "px";
+            if (Math.abs(head.width - cell.width) > 0.5)
+                report += " " + id + " widths " + head.width + " and " + cell.width;
+        }
+        if (headCount !== columnsShown.length)
+            report += " " + headCount + " headers for " + columnsShown.length + " columns";
+        return report;
     }
 
     Component.onCompleted: {
@@ -84,11 +172,6 @@ Kirigami.Page {
     }
 
     actions: [
-        Kirigami.Action {
-            text: I18n.t("kde.m4.columns")
-            icon.name: "view-column-chooser"
-            onTriggered: columnMenu.popup()
-        },
         Kirigami.Action {
             text: ConnectionsStore.paused ? I18n.t("kde.connections.resume") : I18n.t("kde.connections.pause")
             icon.name: ConnectionsStore.paused ? "media-playback-start" : "media-playback-pause"
@@ -256,169 +339,202 @@ Kirigami.Page {
         }
     }
 
-    QQC2.ScrollView {
+    ColumnLayout {
         anchors.fill: parent
+        spacing: 0
 
-        ListView {
-            id: listView
-            clip: true
-            model: page.filteredConnections
+        // ---- Column headers ----
+        Rectangle {
+            id: tableHeader
+            Layout.fillWidth: true
+            implicitHeight: 30
+            color: Kirigami.Theme.alternateBackgroundColor
 
-            Kirigami.PlaceholderMessage {
-                anchors.centerIn: parent
-                width: parent.width - (Kirigami.Units.largeSpacing * 4)
-                visible: listView.count === 0
-                icon.name: "network-connect"
-                text: I18n.t("kde.connections.noConnections")
-                explanation: I18n.t("kde.connections.noConnectionsHint")
-            }
+            RowLayout {
+                id: headerRow
+                x: Kirigami.Units.largeSpacing
+                y: 0
+                height: parent.height
+                // As wide as the content of the rows, so that each heading sits over its column.
+                width: listView.width - Kirigami.Units.largeSpacing * 2
+                spacing: page.columnSpacing
 
-            delegate: QQC2.ItemDelegate {
-                id: row
-                required property var modelData
-                required property int index
+                Repeater {
+                    model: page.columnsShown
 
-                width: listView.width
-                highlighted: page.selectedConnection !== null && page.selectedConnection.id === modelData.id
-                onClicked: {
-                    page.selectedConnection = modelData;
-                    detailSheet.open();
+                    delegate: QQC2.Label {
+                        id: heading
+                        required property string modelData
+
+                        readonly property bool isHost: modelData === "host"
+
+                        objectName: "header-" + modelData
+                        Layout.fillWidth: isHost
+                        Layout.minimumWidth: isHost ? page.hostColumnMinWidth : 0
+                        Layout.preferredWidth: isHost ? page.hostColumnMinWidth : page.columnWidth(modelData)
+                        horizontalAlignment: modelData === "traffic" ? Text.AlignRight : Text.AlignLeft
+                        font.bold: true
+                        font.pointSize: Kirigami.Theme.smallFont.pointSize
+                        elide: Text.ElideRight
+                        text: I18n.t(page.columnTitles[modelData])
+                    }
                 }
 
-                contentItem: RowLayout {
-                    spacing: Kirigami.Units.mediumSpacing
+                // The rows end with the close button, which has no heading: leave it its place.
+                Item {
+                    visible: !page.showClosed
+                    Layout.preferredWidth: page.closeColumnWidth
+                }
+            }
+        }
 
-                    // Network pill
-                    Rectangle {
-                        Layout.preferredWidth: 42
-                        Layout.preferredHeight: 22
-                        radius: 4
-                        color: row.modelData.network === "udp"
-                            ? Qt.rgba(Kirigami.Theme.neutralTextColor.r, Kirigami.Theme.neutralTextColor.g, Kirigami.Theme.neutralTextColor.b, 0.16)
-                            : Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.15)
+        QQC2.ScrollView {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
 
-                        QQC2.Label {
-                            anchors.centerIn: parent
-                            font.pointSize: Kirigami.Theme.smallFont.pointSize - 1
-                            font.bold: true
-                            color: row.modelData.network === "udp" ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.highlightColor
-                            text: row.modelData.network.toUpperCase()
-                        }
+            ListView {
+                id: listView
+                clip: true
+                model: page.filteredConnections
+
+                Kirigami.PlaceholderMessage {
+                    anchors.centerIn: parent
+                    width: parent.width - (Kirigami.Units.largeSpacing * 4)
+                    visible: listView.count === 0
+                    icon.name: "network-connect"
+                    text: I18n.t("kde.connections.noConnections")
+                    explanation: I18n.t("kde.connections.noConnectionsHint")
+                }
+
+                delegate: QQC2.ItemDelegate {
+                    id: row
+                    required property var modelData
+                    required property int index
+
+                    readonly property string ruleText: modelData.rule
+                        ? (modelData.rule + (modelData.rulePayload ? ("(" + modelData.rulePayload + ")") : ""))
+                        : ""
+                    // Shown under the host: the address the connection goes to or,
+                    // when the table is too narrow for their columns, the rule and
+                    // the chain.
+                    readonly property string subtitle: {
+                        const parts = [];
+                        if (!page.columnShown("rule") && row.ruleText)
+                            parts.push(row.ruleText);
+                        if (!page.columnShown("chain") && row.modelData.chainsText)
+                            parts.push(row.modelData.chainsText);
+                        return parts.length > 0 ? parts.join("  ·  ") : String(row.modelData.destination || "");
                     }
 
-                    // Host + process + rule/chain subtitle
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 2
+                    width: listView.width
+                    leftPadding: Kirigami.Units.largeSpacing
+                    rightPadding: Kirigami.Units.largeSpacing
+                    highlighted: page.selectedConnection !== null && page.selectedConnection.id === modelData.id
+                    onClicked: {
+                        page.selectedConnection = modelData;
+                        detailSheet.open();
+                    }
 
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: Kirigami.Units.smallSpacing
+                    contentItem: RowLayout {
+                        spacing: page.columnSpacing
+
+                        // Network pill
+                        Rectangle {
+                            objectName: "cell-network"
+                            visible: page.columnShown("network")
+                            Layout.preferredWidth: page.networkColumnWidth
+                            Layout.preferredHeight: 22
+                            radius: 4
+                            color: row.modelData.network === "udp"
+                                ? Qt.rgba(Kirigami.Theme.neutralTextColor.r, Kirigami.Theme.neutralTextColor.g, Kirigami.Theme.neutralTextColor.b, 0.16)
+                                : Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.15)
 
                             QQC2.Label {
+                                anchors.centerIn: parent
+                                font.pointSize: Kirigami.Theme.smallFont.pointSize - 1
+                                font.bold: true
+                                color: row.modelData.network === "udp" ? Kirigami.Theme.neutralTextColor : Kirigami.Theme.highlightColor
+                                text: row.modelData.network.toUpperCase()
+                            }
+                        }
+
+                        // Host
+                        ColumnLayout {
+                            objectName: "cell-host"
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: page.hostColumnMinWidth
+                            Layout.preferredWidth: page.hostColumnMinWidth
+                            spacing: 2
+
+                            CellLabel {
                                 Layout.fillWidth: true
                                 font.bold: true
-                                elide: Text.ElideRight
                                 text: row.modelData.host
                             }
 
-                            QQC2.Label {
-                                visible: colSettings.showProcess && row.modelData.process.length > 0
-                                font.pointSize: Kirigami.Theme.smallFont.pointSize
-                                color: Kirigami.Theme.disabledTextColor
-                                text: row.modelData.process
-                            }
-                        }
-
-                        RowLayout {
-                            Layout.fillWidth: true
-                            visible: colSettings.showRule || colSettings.showChain || colSettings.showSource
-                            spacing: Kirigami.Units.smallSpacing
-
-                            QQC2.Label {
+                            CellLabel {
                                 Layout.fillWidth: true
                                 font.pointSize: Kirigami.Theme.smallFont.pointSize
                                 color: Kirigami.Theme.disabledTextColor
-                                elide: Text.ElideRight
-                                text: {
-                                    const parts = [];
-                                    if (colSettings.showRule && row.modelData.rule)
-                                        parts.push(row.modelData.rule + (row.modelData.rulePayload ? ("(" + row.modelData.rulePayload + ")") : ""));
-                                    if (colSettings.showChain && row.modelData.chainsText)
-                                        parts.push(row.modelData.chainsText);
-                                    if (colSettings.showSource && row.modelData.source)
-                                        parts.push(row.modelData.source);
-                                    return parts.join("  ·  ");
-                                }
+                                text: row.subtitle
                             }
                         }
-                    }
 
-                    // Totals
-                    ColumnLayout {
-                        visible: colSettings.showTraffic
-                        Layout.preferredWidth: 110
-                        spacing: 2
-
-                        QQC2.Label {
-                            Layout.alignment: Qt.AlignRight
-                            font.pointSize: Kirigami.Theme.smallFont.pointSize
-                            color: Kirigami.Theme.highlightColor
-                            text: "↓ " + Traffic.formatBytes(row.modelData.download)
+                        CellLabel {
+                            objectName: "cell-rule"
+                            visible: page.columnShown("rule")
+                            Layout.preferredWidth: page.ruleColumnWidth
+                            text: row.ruleText || "—"
                         }
 
-                        QQC2.Label {
-                            Layout.alignment: Qt.AlignRight
-                            font.pointSize: Kirigami.Theme.smallFont.pointSize
-                            color: Kirigami.Theme.positiveTextColor
-                            text: "↑ " + Traffic.formatBytes(row.modelData.upload)
+                        CellLabel {
+                            objectName: "cell-chain"
+                            visible: page.columnShown("chain")
+                            Layout.preferredWidth: page.chainColumnWidth
+                            text: row.modelData.chainsText || "—"
                         }
-                    }
 
-                    QQC2.ToolButton {
-                        visible: !page.showClosed
-                        icon.name: "window-close"
-                        QQC2.ToolTip.visible: hovered
-                        QQC2.ToolTip.text: I18n.t("kde.connections.closeConnection")
-                        onClicked: ConnectionsStore.closeOne(row.modelData.id)
+                        CellLabel {
+                            objectName: "cell-process"
+                            visible: page.columnShown("process")
+                            Layout.preferredWidth: page.processColumnWidth
+                            color: row.modelData.process ? Kirigami.Theme.textColor : Kirigami.Theme.disabledTextColor
+                            text: row.modelData.process || "—"
+                        }
+
+                        // Totals
+                        ColumnLayout {
+                            objectName: "cell-traffic"
+                            Layout.preferredWidth: page.trafficColumnWidth
+                            spacing: 2
+
+                            QQC2.Label {
+                                Layout.alignment: Qt.AlignRight
+                                font.pointSize: Kirigami.Theme.smallFont.pointSize
+                                color: Kirigami.Theme.highlightColor
+                                text: "↓ " + Traffic.formatBytes(row.modelData.download)
+                            }
+
+                            QQC2.Label {
+                                Layout.alignment: Qt.AlignRight
+                                font.pointSize: Kirigami.Theme.smallFont.pointSize
+                                color: Kirigami.Theme.positiveTextColor
+                                text: "↑ " + Traffic.formatBytes(row.modelData.upload)
+                            }
+                        }
+
+                        QQC2.ToolButton {
+                            objectName: "cell-close"
+                            visible: !page.showClosed
+                            Layout.preferredWidth: page.closeColumnWidth
+                            icon.name: "window-close"
+                            QQC2.ToolTip.visible: hovered
+                            QQC2.ToolTip.text: I18n.t("kde.connections.closeConnection")
+                            onClicked: ConnectionsStore.closeOne(row.modelData.id)
+                        }
                     }
                 }
             }
-        }
-    }
-
-    // ---- Column Manager Menu ----
-    QQC2.Menu {
-        id: columnMenu
-        QQC2.MenuItem {
-            text: I18n.t("kde.m4.colProcess")
-            checkable: true
-            checked: colSettings.showProcess
-            onToggled: colSettings.showProcess = checked
-        }
-        QQC2.MenuItem {
-            text: I18n.t("kde.m4.colRule")
-            checkable: true
-            checked: colSettings.showRule
-            onToggled: colSettings.showRule = checked
-        }
-        QQC2.MenuItem {
-            text: I18n.t("kde.m4.colChain")
-            checkable: true
-            checked: colSettings.showChain
-            onToggled: colSettings.showChain = checked
-        }
-        QQC2.MenuItem {
-            text: I18n.t("kde.m4.colTraffic")
-            checkable: true
-            checked: colSettings.showTraffic
-            onToggled: colSettings.showTraffic = checked
-        }
-        QQC2.MenuItem {
-            text: I18n.t("kde.m4.colSource")
-            checkable: true
-            checked: colSettings.showSource
-            onToggled: colSettings.showSource = checked
         }
     }
 

@@ -217,6 +217,18 @@ QtObject {
         }
     }
 
+    /**
+     * Records whether every column of the Connections table sits under its
+     * heading. The table gives columns up as the page gets narrower, so this is
+     * checked at each width the run looks at.
+     */
+    function _checkConnectionsTable(name: string) {
+        const page = runner.mainWindow.pageStack.currentItem;
+        const off = page.smokeColumnsAligned();
+        runner.record(name, off === "",
+            page.columnsShown.join(", ") + (off === "" ? ", headings over their columns" : ", " + off));
+    }
+
     function _captureNextPage() {
         if (_pageIndex >= pages.length) {
             _startNarrowPass();
@@ -235,6 +247,8 @@ QtObject {
             const path = Backend.smokeDir + "/" + pageId + ".png";
             const captured = Backend.captureWindow(path);
             runner.record("page:" + pageId, captured && runner.mainWindow.currentPageId === pageId, path);
+            if (pageId === "connections")
+                runner._checkConnectionsTable("connectionsColumnsAlign");
             runner._pageIndex++;
             runner._captureNextPage();
         }
@@ -299,6 +313,8 @@ QtObject {
                 ? "the page has no filter bar"
                 : ("bar " + Math.round(layout.width) + "px wide, " + (outside === "" ? "all controls inside" : "cut off:" + outside));
             runner.record("narrowBar:" + pageId + "@" + sidebar, outside === "" && captured, detail);
+            if (pageId === "connections")
+                runner._checkConnectionsTable("narrowConnectionsColumns@" + sidebar);
             // The window-wide toolbar above the pages is checked once, not per sidebar width.
             if (runner._narrowWidth === 0 && runner._narrowPage === 0) {
                 const globalBar = runner.mainWindow.header.children[0];
