@@ -147,6 +147,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // The header is only reached through the .cpp, so nothing else tracks it.
     println!("cargo::rerun-if-changed=cpp/platform.h");
 
+    // The application's own icons sit beside its QML, where `AppIcons` finds them.
     CxxQtBuilder::new_qml_module(
         QmlModule::new("io.github.handewo.clash_kde")
             .depend("QtCore")
@@ -160,6 +161,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .depend("org.kde.syntaxhighlighting")
             .qml_files(qml_files),
     )
+    .qrc_resources(["qml/icons/rules.svg"])
     .files(BRIDGE_FILES)
     // Only `cpp/` is an include directory. Without this the whole crate counts as
     // one, and every directory in it becomes a rerun trigger for this script.

@@ -1,0 +1,16 @@
+<!-- SPDX-FileCopyrightText: 2026 clash-kde contributors -->
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- Rules: a signpost with one board each way, for where the profile's traffic goes.
+     Drawn on the 16 grid Breeze draws its 16 px icons on, the size the sidebar shows. -->
+<svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <style type="text/css" id="current-color-scheme">
+        .ColorScheme-Text {
+            color:#232629;
+        }
+    </style>
+    <g class="ColorScheme-Text" fill="currentColor">
+        <path d="m7 2h1v12h-1z"/>
+        <path d="m3 3h7l4 2-4 2h-7z"/>
+        <path d="m13 9h-7l-4 2 4 2h7z"/>
+    </g>
+</svg>

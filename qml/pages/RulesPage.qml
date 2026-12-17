@@ -169,7 +169,7 @@ Kirigami.Page {
                 anchors.centerIn: parent
                 width: parent.width - (Kirigami.Units.largeSpacing * 4)
                 visible: rulesList.count === 0
-                icon.name: "vcs-branch"
+                icon.source: AppIcons.rules
                 text: I18n.t("kde.rules.noRules")
                 explanation: I18n.t("kde.rules.noRulesHint")
             }

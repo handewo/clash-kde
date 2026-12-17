@@ -207,7 +207,7 @@ Kirigami.ApplicationWindow {
             },
             Kirigami.Action {
                 text: I18n.t("kde.nav.rules")
-                icon.name: "vcs-branch"
+                icon.source: AppIcons.rules
                 checked: root.currentPageId === "rules"
                 onTriggered: root.switchPage("rules")
             },

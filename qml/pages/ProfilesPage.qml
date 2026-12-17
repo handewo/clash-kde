@@ -245,7 +245,8 @@ Kirigami.ScrollablePage {
                         QQC2.MenuSeparator {}
                         QQC2.MenuItem {
                             text: I18n.t("profiles.components.menu.editRules")
-                            icon.name: "vcs-branch"
+                            icon.source: AppIcons.rules
+                            icon.color: Kirigami.Theme.textColor
                             enabled: page.extensionUid(card.modelData, "rules").length > 0
                             onTriggered: page.openExtension(card.modelData, "rules")
                         }

@@ -41,6 +41,15 @@ QtObject {
         });
     }
 
+    /**
+     * Loads the application's own Rules icon as any Image would. The sidebar,
+     * a profile's menu and the empty Rules page take it from the same address.
+     */
+    readonly property Image rulesIconProbe: Image {
+        source: AppIcons.rules
+        visible: false
+    }
+
     readonly property Connections _readyWatch: Connections {
         target: Backend
         function onReadyChanged() {
@@ -719,6 +728,8 @@ QtObject {
         onTriggered: {
             // The banner of the manual refresh was given no time: the default for a success is
             // 3.5 s, and by now it must have gone instead of staying over the page's toolbar.
+            runner.record("rulesIconBundled", runner.rulesIconProbe.status === Image.Ready && runner.rulesIconProbe.implicitWidth > 0,
+                "status " + runner.rulesIconProbe.status + ", " + runner.rulesIconProbe.implicitWidth + "x" + runner.rulesIconProbe.implicitHeight + " from " + AppIcons.rules);
             const refreshed = I18n.t("kde.proxies.refreshed");
             runner.record("noticeGoesAway", !Notice.items.some(function (item) { return item.text === refreshed; }),
                 Notice.items.map(function (item) { return item.text; }).join(" | ") || "none left");
