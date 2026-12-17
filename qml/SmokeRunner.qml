@@ -271,6 +271,11 @@ QtObject {
             runner.record("page:" + pageId, captured && runner.mainWindow.currentPageId === pageId, path);
             if (pageId === "connections")
                 runner._checkConnectionsTable("connectionsColumnsAlign");
+            if (pageId === "settings") {
+                // A number in front of every unit, whatever the language writes for them.
+                const uptime = String(mainWindow.pageStack.currentItem.uptimeText);
+                runner.record("uptimeShown", /^\d+ \D+( \d+ \D+)*$/.test(uptime), uptime);
+            }
             runner._pageIndex++;
             runner._captureNextPage();
         }

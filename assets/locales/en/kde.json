@@ -344,9 +344,9 @@
     "cvrImported": "{{count}} files imported"
   },
   "unit": {
-    "hour": "h",
-    "minute": "m",
-    "second": "s"
+    "hour": "{{n}} h",
+    "minute": "{{n}} m",
+    "second": "{{n}} s"
   },
   "runMode": {
     "sidecar": "Sidecar",

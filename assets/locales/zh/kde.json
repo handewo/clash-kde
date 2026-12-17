@@ -344,9 +344,9 @@
     "cvrImported": "已导入 {{count}} 个文件"
   },
   "unit": {
-    "hour": "小时",
-    "minute": "分",
-    "second": "秒"
+    "hour": "{{n}} 小时",
+    "minute": "{{n}} 分钟",
+    "second": "{{n}} 秒"
   },
   "runMode": {
     "sidecar": "Sidecar",
