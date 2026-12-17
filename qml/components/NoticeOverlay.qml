@@ -20,6 +20,13 @@ ColumnLayout {
     spacing: Kirigami.Units.smallSpacing
     visible: Notice.items.length > 0
 
+    /** Takes a notice down once the current round of changes to the list is over. */
+    function dismissLater(id: int) {
+        Qt.callLater(function () {
+            Notice.dismiss(id);
+        });
+    }
+
     Repeater {
         model: Notice.items
 
@@ -45,9 +52,12 @@ ColumnLayout {
             text: modelData.detail && modelData.detail.length > 0
                 ? modelData.text + I18n.colon + " " + modelData.detail
                 : modelData.text
+            // The close button hides the message, and the notice goes with it. That is
+            // done later: a notice the timer takes away meanwhile is leaving the list
+            // by itself, and changing the list while it is being changed is a binding loop.
             onVisibleChanged: {
                 if (!visible)
-                    Notice.dismiss(modelData.id);
+                    overlay.dismissLater(modelData.id);
             }
         }
     }

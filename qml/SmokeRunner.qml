@@ -663,10 +663,16 @@ QtObject {
         finishTimer.start();
     }
 
+
     readonly property Timer finishTimer: Timer {
         interval: 250
         repeat: false
         onTriggered: {
+            // The banner of the manual refresh was given no time: the default for a success is
+            // 3.5 s, and by now it must have gone instead of staying over the page's toolbar.
+            const refreshed = I18n.t("kde.proxies.refreshed");
+            runner.record("noticeGoesAway", !Notice.items.some(function (item) { return item.text === refreshed; }),
+                Notice.items.map(function (item) { return item.text; }).join(" | ") || "none left");
             let passed = true;
             for (let i = 0; i < runner.checks.length; ++i)
                 passed = passed && runner.checks[i].ok;

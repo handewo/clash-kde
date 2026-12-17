@@ -40,7 +40,11 @@ QtObject {
             warning(I18n.t("kde.settings.serviceMode"), I18n.t("kde.toolbar.tunUnavailable"));
     }
 
-    function push(severity: string, text: string, detail: string, timeoutMs: int): int {
+    /**
+     * Puts a notice up. `timeoutMs` is how long it stays; left out, it depends
+     * on the severity; 0 keeps it up until it is dismissed.
+     */
+    function push(severity: string, text: string, detail: string, timeoutMs): int {
         const id = _nextId++;
         const next = items.slice();
         next.push({
@@ -60,23 +64,29 @@ QtObject {
         return id;
     }
 
-    function info(text: string, detail: string, timeoutMs: int): int {
+    // The time is left out of most calls. `timeoutMs` must not be declared
+    // `int`: a typed parameter is 0 when the argument is missing, not
+    // `undefined`, and 0 means the notice never goes away.
+    function info(text: string, detail: string, timeoutMs): int {
         return push("info", text, detail || "", timeoutMs === undefined ? 4000 : timeoutMs);
     }
 
-    function success(text: string, detail: string, timeoutMs: int): int {
+    function success(text: string, detail: string, timeoutMs): int {
         return push("success", text, detail || "", timeoutMs === undefined ? 3500 : timeoutMs);
     }
 
-    function warning(text: string, detail: string, timeoutMs: int): int {
+    function warning(text: string, detail: string, timeoutMs): int {
         return push("warning", text, detail || "", timeoutMs === undefined ? 6000 : timeoutMs);
     }
 
-    function error(text: string, detail: string, timeoutMs: int): int {
+    function error(text: string, detail: string, timeoutMs): int {
         return push("error", text, detail || "", timeoutMs === undefined ? 8000 : timeoutMs);
     }
 
+    /** Takes a notice down; one that is gone already is left alone, so that the list does not change for nothing. */
     function dismiss(id: int) {
+        if (!items.some(function (item) { return item.id === id; }))
+            return;
         items = items.filter(function (item) {
             return item.id !== id;
         });
