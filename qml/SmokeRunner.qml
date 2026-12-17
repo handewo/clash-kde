@@ -121,6 +121,15 @@ QtObject {
                 if (exists) {
                     const uid = String(created.uid);
                     const mergeBefore = created.option ? created.option.merge : null;
+                    // The files a profile keeps next to its own, which its card's menu opens:
+                    // rules, proxies and proxy groups to add or take out, and the config and
+                    // script that extend it. A subscription's own file is replaced on every
+                    // update; these are not.
+                    const own = ["rules", "proxies", "groups", "merge", "script"];
+                    record("profileKeepsOwnFiles", own.every(function (kind) {
+                        return typeof created.option[kind] === "string" && created.option[kind].length > 0;
+                    }), own.map(function (kind) { return kind + "=" + (created.option[kind] || "none"); }).join(", "));
+                    const rulesFile = String(created.option.rules);
                     return ProfilesStore.patchItem(uid, {
                         "name": "Smoke Profile",
                         "desc": "Renamed & verified",
@@ -134,6 +143,39 @@ QtObject {
                         );
                         record("profileRenamedPreservingOptions", ok, updated ? ("desc=" + updated.desc) : "missing");
                         return ProfilesStore.select(uid);
+                    }).then(function () {
+                        // A list misspelt in the profile's rules file is refused and the file stays
+                        // as it was: the core would take the file without a word and never see
+                        // the list. A rule put in front through that file comes out in the
+                        // configuration the core is given, ahead of the profile's own rules.
+                        return Api.readProfileFile(rulesFile).then(function (before) {
+                            const misspelt = Api.saveProfileFile(rulesFile, "preprend:\n  - DOMAIN,smoke.example,DIRECT\n");
+                            return misspelt.then(function () {
+                                runner._misspeltList = "was saved";
+                            }, function (err) {
+                                runner._misspeltList = (err && err.code === "PROFILE_FILE_INVALID") ? String(err.detail || "") : "refused without a reason";
+                            }).then(function () {
+                                return Api.readProfileFile(rulesFile).then(function (after) {
+                                    const kept = after === before;
+                                    runner.record("misspeltListRefused",
+                                        runner._misspeltList.indexOf("unknown list \"preprend\"") === 0 && kept,
+                                        runner._misspeltList + (kept ? ", file as before" : ", file changed"));
+                                    return Api.saveProfileFile(rulesFile, "prepend:\n  - DOMAIN-SUFFIX,smoke.example,DIRECT\n");
+                                });
+                            });
+                        }).then(function (outcome) {
+                            runner._rulesFileSaved = outcome ? String(outcome.status) : "nothing";
+                            return Api.getRuntimeYaml();
+                        }, function (err) {
+                            runner._rulesFileSaved = (err && err.detail) ? String(err.detail) : "failed";
+                            return Api.getRuntimeYaml();
+                        }).then(function (yaml) {
+                            const text = typeof yaml === "string" ? yaml : "";
+                            const mine = text.indexOf("DOMAIN-SUFFIX,smoke.example,DIRECT");
+                            const own = text.indexOf("MATCH,DIRECT");
+                            runner.record("rulesFileReachesRuntime", runner._rulesFileSaved === "valid" && mine >= 0 && own > mine,
+                                "saved: " + runner._rulesFileSaved + ", the rule at " + mine + ", MATCH,DIRECT at " + own);
+                        });
                     });
                 }
                 return Promise.resolve();
@@ -668,6 +710,8 @@ QtObject {
         finishTimer.start();
     }
 
+    property string _rulesFileSaved: ""
+    property string _misspeltList: ""
 
     readonly property Timer finishTimer: Timer {
         interval: 250

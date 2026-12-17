@@ -2,6 +2,8 @@
 
 mod chain;
 
+pub(crate) use chain::parse_seq_file;
+
 use self::chain::load_chain_item;
 use crate::config::dns::{DnsOverrideState, dns_override_source};
 use crate::core::handle::Handle;

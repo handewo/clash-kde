@@ -1,6 +1,6 @@
 // Ported from Clash Verge Rev, `src-tauri/src/api/save_profile.rs` (GPL-3.0-only).
 
-use super::CmdResult;
+use super::{CmdResult, coded_error};
 use crate::{
     api::StringifyErr as _,
     config::{Config, IProfiles, read_profile_item_file},
@@ -10,6 +10,7 @@ use crate::{
         CoreManager, handle,
         validate::{CoreConfigValidator, ValidationOutcome},
     },
+    enhance::parse_seq_file,
     utils::dirs,
 };
 use clash_verge_logging::{Type, logging};
@@ -35,16 +36,27 @@ pub async fn save_profile_file(
     };
 
     // 在异步操作前获取必要元数据并释放锁
-    let (rel_path, is_merge_file, is_script_file, affects_runtime) = {
+    let (rel_path, is_merge_file, is_script_file, is_seq_file, affects_runtime) = {
         let profiles = Config::profiles().await;
         let profiles_guard = profiles.latest_arc();
         let item = profiles_guard.get_item(&index).stringify_err()?;
         let is_merge = item.itype.as_ref().is_some_and(|t| t == "merge");
         let path = item.file.clone().ok_or("file field is null")?;
         let is_script = item.itype.as_ref().is_some_and(|t| t == "script") || path.ends_with(".js");
+        let is_seq = item
+            .itype
+            .as_ref()
+            .is_some_and(|t| matches!(t.as_str(), "rules" | "proxies" | "groups"));
         let affects_runtime = profile_affects_runtime(&profiles_guard, &index);
-        (path, is_merge, is_script, affects_runtime)
+        (path, is_merge, is_script, is_seq, affects_runtime)
     };
+
+    // A rules, proxies or groups file holds three lists and nothing else. One of them
+    // misspelt would be passed over in silence when the configuration is put together,
+    // with the core none the wiser, so the file is refused here, before it is written.
+    if is_seq_file && let Err(reason) = parse_seq_file(&file_data) {
+        return Err(coded_error("PROFILE_FILE_INVALID", reason));
+    }
 
     let profiles_dir = dirs::app_profiles_dir().stringify_err()?;
     let file_path = profiles_dir.join(rel_path.as_str());

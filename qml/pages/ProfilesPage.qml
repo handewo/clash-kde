@@ -13,9 +13,11 @@ import io.github.handewo.clash_kde
 
 /**
  * Profiles page: URL import, local/remote profile creation and editing,
- * subscription cards with usage/expiry, activation, reorder, deletion,
- * syntax-highlighted YAML/Script editor with inline validation, Global Merge /
- * Script cards, reloading the configuration, and runtime config viewer.
+ * subscription cards with usage/expiry, activation, reorder, deletion, a
+ * syntax-highlighted YAML/Script editor with inline validation, the files kept
+ * next to each profile (rules, proxies, proxy groups, config and script
+ * extension), the global config and script extension, reloading the
+ * configuration, and the runtime config viewer.
  */
 Kirigami.ScrollablePage {
     id: page
@@ -90,6 +92,36 @@ Kirigami.ScrollablePage {
         return I18n.t("kde.profiles.expiresOn", {
             "date": Qt.formatDate(d, "yyyy-MM-dd")
         });
+    }
+
+    /** The file a profile keeps for `kind`: rules, proxies, groups, merge or script. "" when it has none. */
+    function extensionUid(item: var, kind: string): string {
+        const option = (item && item.option) ? item.option : null;
+        return (option && option[kind]) ? String(option[kind]) : "";
+    }
+
+    /**
+     * Opens one of the files kept next to a profile: its rules, proxies or
+     * proxy groups, which add to what the profile itself has or take out of
+     * it, or the configuration or script that extends it. A subscription's
+     * own file is replaced on every update; these are not.
+     */
+    function openExtension(item: var, kind: string) {
+        const uid = extensionUid(item, kind);
+        if (uid.length === 0)
+            return;
+        const name = String(item.name || item.uid || "");
+        if (kind === "merge" || kind === "script") {
+            const isScript = kind === "script";
+            const entry = isScript ? I18n.t("profiles.components.menu.extendScript") : I18n.t("profiles.components.menu.extendConfig");
+            codeEditor.openExtension(uid, entry + " — " + name, isScript ? "profileScript" : "profileMerge");
+            return;
+        }
+        const entry = kind === "rules" ? I18n.t("profiles.components.menu.editRules")
+            : (kind === "proxies" ? I18n.t("profiles.components.menu.editProxies") : I18n.t("profiles.components.menu.editGroups"));
+        const hint = kind === "rules" ? I18n.t("kde.profiles.rulesHint")
+            : (kind === "proxies" ? I18n.t("kde.profiles.proxiesHint") : I18n.t("kde.profiles.groupsHint"));
+        codeEditor.openFile(uid, entry + " — " + name, "YAML", hint);
     }
 
     header: QQC2.ToolBar {
@@ -206,6 +238,43 @@ Kirigami.ScrollablePage {
                             icon.name: "document-edit"
                             onTriggered: codeEditor.openForProfile(card.uid, card.profileName, "YAML")
                         }
+
+                        // Kept next to the profile, and kept when it updates: what it puts
+                        // in front of and behind its own rules, nodes and groups, and what
+                        // extends its configuration. Each only for a profile given that file.
+                        QQC2.MenuSeparator {}
+                        QQC2.MenuItem {
+                            text: I18n.t("profiles.components.menu.editRules")
+                            icon.name: "vcs-branch"
+                            enabled: page.extensionUid(card.modelData, "rules").length > 0
+                            onTriggered: page.openExtension(card.modelData, "rules")
+                        }
+                        QQC2.MenuItem {
+                            text: I18n.t("profiles.components.menu.editProxies")
+                            icon.name: "globe-symbolic"
+                            enabled: page.extensionUid(card.modelData, "proxies").length > 0
+                            onTriggered: page.openExtension(card.modelData, "proxies")
+                        }
+                        QQC2.MenuItem {
+                            text: I18n.t("profiles.components.menu.editGroups")
+                            icon.name: "view-group"
+                            enabled: page.extensionUid(card.modelData, "groups").length > 0
+                            onTriggered: page.openExtension(card.modelData, "groups")
+                        }
+                        QQC2.MenuItem {
+                            text: I18n.t("profiles.components.menu.extendConfig")
+                            icon.name: "vcs-merge"
+                            enabled: page.extensionUid(card.modelData, "merge").length > 0
+                            onTriggered: page.openExtension(card.modelData, "merge")
+                        }
+                        QQC2.MenuItem {
+                            text: I18n.t("profiles.components.menu.extendScript")
+                            icon.name: "text-x-script"
+                            enabled: page.extensionUid(card.modelData, "script").length > 0
+                            onTriggered: page.openExtension(card.modelData, "script")
+                        }
+
+                        QQC2.MenuSeparator {}
                         QQC2.MenuItem {
                             visible: card.isRemote
                             text: I18n.t("kde.profiles.update")
@@ -219,7 +288,10 @@ Kirigami.ScrollablePage {
                             icon.name: "view-barcode-qr"
                             onTriggered: qrDialog.openFor(card.profileName, String(card.modelData.url || ""))
                         }
-                        QQC2.MenuSeparator {}
+                        // Only a subscription has the entries above this line.
+                        QQC2.MenuSeparator {
+                            visible: card.isRemote
+                        }
                         QQC2.MenuItem {
                             text: I18n.t("kde.profiles.delete")
                             icon.name: "edit-delete"
@@ -472,10 +544,10 @@ Kirigami.ScrollablePage {
                             QQC2.Button {
                                 text: I18n.t("kde.profiles.editYaml")
                                 icon.name: "document-edit"
-                                onClicked: codeEditor.openForProfile(
+                                onClicked: codeEditor.openExtension(
                                     extCard.uid,
                                     extCard.isScript ? I18n.t("kde.profiles.script") : I18n.t("kde.profiles.merge"),
-                                    extCard.isScript ? "JavaScript" : "YAML"
+                                    extCard.isScript ? "globalScript" : "globalMerge"
                                 )
                             }
                         }

@@ -21,7 +21,9 @@ Licensed under **GPL-3.0-only** (see `LICENSE` and `NOTICE`).
   translated in both languages.
 - **Full feature parity with Clash Verge Rev** — Proxies (providers, delay test,
   chain mode), Profiles (URL import, share-link import, QR share, syntax-highlighted
-  YAML/JS editor with inline validation, Global Merge/Script, runtime viewer),
+  YAML/JS editor with inline validation, per-profile rules/proxies/groups and
+  config/script extensions from the profile's context menu, global extensions,
+  runtime viewer),
   Connections (live diffing, table with resizable column headers, detail dialog), Logs, Rules,
   Media Unlock checker, Privileged Service + TUN, DNS overwrite, Ports + probe,
   System Proxy (PAC/guard/bypass), Core switch/upgrade, Backup + WebDAV, and
