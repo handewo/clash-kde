@@ -13,7 +13,7 @@ import QtQuick
  */
 QtObject {
     /**
-     * Routing rules: a signpost with one board each way.
+     * Routing rules: a route that forks, an arrow straight on and one turning off.
      *
      * The address is a string, not a `url`: Kirigami's components look at the
      * length of `icon.source` to see whether there is one.
