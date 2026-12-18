@@ -401,7 +401,7 @@ Kirigami.Page {
                 anchors.centerIn: parent
                 width: parent.width - (Kirigami.Units.largeSpacing * 4)
                 visible: logList.count === 0
-                icon.name: "text-x-log"
+                icon.name: "folder-text"
                 text: I18n.t("kde.logs.noLogs")
                 explanation: I18n.t("kde.logs.noLogsHint")
             }

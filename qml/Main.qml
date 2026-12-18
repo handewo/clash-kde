@@ -213,7 +213,7 @@ Kirigami.ApplicationWindow {
             },
             Kirigami.Action {
                 text: I18n.t("kde.nav.logs")
-                icon.name: "text-x-log"
+                icon.name: "folder-text"
                 checked: root.currentPageId === "logs"
                 onTriggered: root.switchPage("logs")
             },
