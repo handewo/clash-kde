@@ -53,7 +53,7 @@ Kirigami.ScrollablePage {
         },
         Kirigami.Action {
             text: I18n.t("kde.m4.scriptLogs")
-            icon.name: "text-x-script"
+            icon.source: AppIcons.scriptLogs
             onTriggered: scriptLogsDialog.loadAndOpen()
         },
         Kirigami.Action {

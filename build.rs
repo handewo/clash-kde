@@ -161,7 +161,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .depend("org.kde.syntaxhighlighting")
             .qml_files(qml_files),
     )
-    .qrc_resources(["qml/icons/rules.svg"])
+    .qrc_resources(["qml/icons/rules.svg", "qml/icons/script-logs.svg"])
     .files(BRIDGE_FILES)
     // Only `cpp/` is an include directory. Without this the whole crate counts as
     // one, and every directory in it becomes a rerun trigger for this script.

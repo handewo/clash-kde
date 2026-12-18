@@ -12,11 +12,14 @@ import QtQuick
  * for the theme's.
  */
 QtObject {
-    /**
-     * Routing rules: a route that forks, an arrow straight on and one turning off.
-     *
-     * The address is a string, not a `url`: Kirigami's components look at the
-     * length of `icon.source` to see whether there is one.
+    /*
+     * The addresses are strings, not `url` values: Kirigami's components look at
+     * the length of `icon.source` to see whether there is one.
      */
+
+    /** Routing rules: a route that forks, an arrow straight on and one turning off. */
     readonly property string rules: Qt.resolvedUrl("icons/rules.svg").toString()
+
+    /** Script logs: lines of output over the prompt a script ran at. */
+    readonly property string scriptLogs: Qt.resolvedUrl("icons/script-logs.svg").toString()
 }

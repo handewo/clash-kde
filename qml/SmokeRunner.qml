@@ -50,6 +50,12 @@ QtObject {
         visible: false
     }
 
+    /** The same for the Script Logs icon, which the Profiles page's toolbar shows. */
+    readonly property Image scriptLogsIconProbe: Image {
+        source: AppIcons.scriptLogs
+        visible: false
+    }
+
     readonly property Connections _readyWatch: Connections {
         target: Backend
         function onReadyChanged() {
@@ -859,6 +865,8 @@ QtObject {
             // 3.5 s, and by now it must have gone instead of staying over the page's toolbar.
             runner.record("rulesIconBundled", runner.rulesIconProbe.status === Image.Ready && runner.rulesIconProbe.implicitWidth > 0,
                 "status " + runner.rulesIconProbe.status + ", " + runner.rulesIconProbe.implicitWidth + "x" + runner.rulesIconProbe.implicitHeight + " from " + AppIcons.rules);
+            runner.record("scriptLogsIconBundled", runner.scriptLogsIconProbe.status === Image.Ready && runner.scriptLogsIconProbe.implicitWidth > 0,
+                "status " + runner.scriptLogsIconProbe.status + ", " + runner.scriptLogsIconProbe.implicitWidth + "x" + runner.scriptLogsIconProbe.implicitHeight + " from " + AppIcons.scriptLogs);
             const refreshed = I18n.t("kde.proxies.refreshed");
             runner.record("noticeGoesAway", !Notice.items.some(function (item) { return item.text === refreshed; }),
                 Notice.items.map(function (item) { return item.text; }).join(" | ") || "none left");
