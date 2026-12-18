@@ -76,6 +76,11 @@ Kirigami.ScrollablePage {
         return profileFormDialog.visible;
     }
 
+    /** Hook of the headless self-test (`--smoke`): the page's editor dialog. */
+    function smokeEditor(): var {
+        return codeEditor;
+    }
+
     function formatUpdated(unixSecs: var): string {
         if (!unixSecs || Number(unixSecs) <= 0)
             return I18n.t("kde.profiles.neverUpdated");

@@ -210,6 +210,7 @@ QtObject {
         return invoke("patch_profile", { "index": index, "profile": profile });
     }
     function readProfileFile(index: string): var { return invoke("read_profile_file", { "index": index }); }
+    function viewProfile(index: string): var { return invoke("view_profile", { "index": index }); }
     function saveProfileFile(index: string, fileData: string): var {
         return invoke("save_profile_file", { "index": index, "file_data": fileData });
     }

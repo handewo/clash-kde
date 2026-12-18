@@ -17,7 +17,8 @@ import io.github.handewo.clash_kde
  * inline `ValidationOutcome` reporting. It edits a profile's own file, one of
  * the files a profile keeps next to it (rules, proxies, groups, config or
  * script extension), or a global extension; `hint` explains above the editor
- * what the file does.
+ * what the file does. The file can also be handed to the program the system
+ * opens such files with; what is saved there is shown here on return.
  */
 Kirigami.Dialog {
     id: dialog
@@ -33,6 +34,12 @@ Kirigami.Dialog {
     property bool saving: false
     property string validationSeverity: "" // "" | "positive" | "warning" | "error"
     property string validationMessage: ""
+    /** The file's text as last read from disk or saved to it. */
+    property string loadedText: ""
+    /** Set once the file was handed to another program, until the dialog opens a file again. */
+    property bool openedElsewhere: false
+    /** Whether the editor holds something the file does not: typed here and not saved. */
+    readonly property bool edited: editor.text !== loadedText
 
     title: titleText.length > 0 ? titleText : (readOnly
         ? I18n.t("kde.profiles.runtimeTitle")
@@ -58,13 +65,128 @@ Kirigami.Dialog {
         readOnly = false;
         validationSeverity = "";
         validationMessage = "";
+        // The last file's text must not pass for this one's, not even while this one is read.
         editor.text = "";
+        loadedText = "";
+        openedElsewhere = false;
         open();
         Api.readProfileFile(uid).then(function (content) {
-            editor.text = typeof content === "string" ? content : "";
+            showText(typeof content === "string" ? content : "");
         }, function (err) {
             validationSeverity = "error";
             validationMessage = (err && err.detail) ? String(err.detail) : I18n.t("profiles.page.feedback.errors.readFailed");
+        });
+    }
+
+    /**
+     * Shows `text` as the file's content, from the first line. Clearing first
+     * puts the scroll view back to its top, for a file opened after another.
+     */
+    function showText(text: string) {
+        // Clearing first puts the scroll view back to its top, for a file opened after another.
+        editor.text = "";
+        loadedText = text;
+        editor.text = text;
+    }
+
+    /**
+     * Hands the file to the program the system opens files of its kind with.
+     * What is typed here is not in the file yet, so that is said first instead.
+     */
+    function openElsewhere() {
+        if (readOnly || profileUid.length === 0)
+            return;
+        if (edited) {
+            validationSeverity = "warning";
+            validationMessage = I18n.t("kde.profiles.openElsewhereFirst");
+            return;
+        }
+        validationSeverity = "";
+        validationMessage = "";
+        Api.viewProfile(profileUid).then(function () {
+            openedElsewhere = true;
+        }, function (err) {
+            validationSeverity = "error";
+            validationMessage = (err && err.detail) ? String(err.detail) : "";
+        });
+    }
+
+    /**
+     * Shows what another program saved to the file since. Nothing typed here is
+     * given up for it: with unsaved changes the editor keeps them.
+     */
+    function showWhatWasSavedElsewhere(): var {
+        if (!openedElsewhere || !visible || edited)
+            return Promise.resolve(false);
+        return Api.readProfileFile(profileUid).then(function (content) {
+            const text = typeof content === "string" ? content : "";
+            if (text === loadedText || edited)
+                return false;
+            loadedText = text;
+            editor.text = text;
+            Notice.info(I18n.t("kde.profiles.reloadedFromFile"), profileName);
+            return true;
+        }, function () {
+            return false;
+        });
+    }
+
+    /**
+     * Moves the cursor one page down or up, the page being what the scroll view
+     * shows less the line the cursor is on. Shift keeps the selection's anchor.
+     */
+    function movePage(down: bool, extend: bool) {
+        const line = editor.cursorRectangle.height;
+        const page = Math.max(line, editorScroll.contentItem.height - line);
+        const target = editor.positionAt(
+            editor.cursorRectangle.x,
+            editor.cursorRectangle.y + (down ? page : -page));
+        if (extend)
+            editor.moveCursorSelection(target, TextEdit.SelectCharacters);
+        else
+            editor.cursorPosition = target;
+    }
+
+    // ---- Hooks of the headless self-test (`--smoke`) ----
+
+    /** Opens the file `uid` with `text` in the editor, as if the file held that text. */
+    function smokeOpenWith(uid: string, text: string) {
+        profileUid = uid;
+        profileName = "Smoke";
+        titleText = "";
+        hint = "";
+        syntaxDefinition = "YAML";
+        readOnly = false;
+        validationSeverity = "";
+        validationMessage = "";
+        open();
+        showText(text);
+    }
+
+    /** How the editor sits: whether the dialog's own scroll view and the editor's could scroll, and where the editor is. */
+    function smokeScrollState(): var {
+        const outer = contentItem.contentItem;
+        const inner = editorScroll.contentItem;
+        const cursor = editor.cursorRectangle;
+        return {
+            "dialogScrolls": outer.contentHeight > outer.height + 0.5,
+            "editorScrolls": inner.contentHeight > inner.height + 0.5,
+            "y": inner.contentY,
+            "view": inner.height,
+            "cursor": editor.cursorPosition,
+            "cursorTop": cursor.y,
+            "cursorBottom": cursor.y + cursor.height
+        };
+    }
+
+    /**
+     * What another program saving to the file comes to. The file on disk is read
+     * when the window is active again, as after returning from that program.
+     */
+    function smokeSavedElsewhere(): var {
+        openedElsewhere = true;
+        return showWhatWasSavedElsewhere().then(function () {
+            return editor.text;
         });
     }
 
@@ -104,9 +226,11 @@ Kirigami.Dialog {
         validationSeverity = "";
         validationMessage = "";
         editor.text = "";
+        loadedText = "";
+        openedElsewhere = false;
         open();
         Api.getRuntimeYaml().then(function (content) {
-            editor.text = typeof content === "string" ? content : "";
+            showText(typeof content === "string" ? content : "");
         }, function (err) {
             validationSeverity = "error";
             validationMessage = (err && err.detail) ? String(err.detail) : "";
@@ -154,7 +278,21 @@ Kirigami.Dialog {
         return (err && err.detail) ? String(err.detail) : "";
     }
 
+    // What another program saved to the file shows here once the window is active again.
+    readonly property Connections hostWindowWatch: Connections {
+        target: dialog.contentItem.Window.window
+        function onActiveChanged() {
+            dialog.showWhatWasSavedElsewhere();
+        }
+    }
+
     customFooterActions: [
+        Kirigami.Action {
+            text: I18n.t("kde.profiles.openElsewhere")
+            icon.name: "document-open"
+            visible: !dialog.readOnly
+            onTriggered: dialog.openElsewhere()
+        },
         Kirigami.Action {
             text: I18n.t("kde.profiles.save")
             icon.name: "document-save"
@@ -172,8 +310,7 @@ Kirigami.Dialog {
     // Kirigami lays the content of a dialog out at its implicit height, which would
     // leave the editor as tall as its text. Take the whole of the area the dialog
     // gives its content, so that the editor fills it; what does not fit makes the
-    // dialog scroll. Giving the editor a preferred height of its own instead went
-    // round with the dialog's own height (a binding loop each time it opened).
+    // dialog scroll.
     ColumnLayout {
         spacing: Kirigami.Units.smallSpacing
         height: Math.max(implicitHeight, dialog.contentItem.height)
@@ -196,9 +333,18 @@ Kirigami.Dialog {
             text: dialog.validationMessage
         }
 
+        // For the size of the content the editor counts as this high, whatever its
+        // text. Were it as tall as its text, the dialog's own scroll view would be
+        // the one that scrolls while the editor's, which has the text, took the
+        // wheel and the page keys for nothing. Eight lines or so is the least worth
+        // opening; in the smallest window with the longest explanation the dialog
+        // scrolls by that much.
         QQC2.ScrollView {
+            id: editorScroll
+
             Layout.fillWidth: true
             Layout.fillHeight: true
+            Layout.preferredHeight: 120
             clip: true
 
             QQC2.TextArea {
@@ -208,6 +354,15 @@ Kirigami.Dialog {
                 font.family: "monospace"
                 selectByMouse: true
                 tabStopDistance: 16
+
+                // The text control of Qt Quick has no page keys: they neither move
+                // the cursor nor scroll, so the editor does it itself.
+                Keys.onPressed: function (event) {
+                    if (event.key !== Qt.Key_PageUp && event.key !== Qt.Key_PageDown)
+                        return;
+                    dialog.movePage(event.key === Qt.Key_PageDown, (event.modifiers & Qt.ShiftModifier) !== 0);
+                    event.accepted = true;
+                }
 
                 SyntaxHighlighting.SyntaxHighlighter {
                     textEdit: editor

@@ -74,6 +74,41 @@ QtObject {
         onTriggered: runner._runChecks()
     }
 
+    property var _editor: null
+    property var _editorOpened: null
+    property var _editorDown: null
+    property string _smokeProfileUid: ""
+    property string _savedElsewhere: ""
+    property var _resumeEditor: null
+
+    /** Resolves once the editor has laid its text out after a change. */
+    readonly property Timer editorTimer: Timer {
+        interval: 300
+        onTriggered: {
+            const resume = _resumeEditor;
+            _resumeEditor = null;
+            if (resume)
+                resume();
+        }
+    }
+
+    function _editorWait(): var {
+        return new Promise(function (resolve) {
+            _resumeEditor = resolve;
+            editorTimer.start();
+        });
+    }
+
+    /** Whether the cursor is on the lines the editor shows. */
+    function _cursorShows(state: var): bool {
+        return state.cursorTop >= state.y - 1 && state.cursorBottom <= state.y + state.view + 1;
+    }
+
+    function _scrollDetail(state: var): string {
+        return "cursor at line " + (state.cursorTop / Math.max(1, state.cursorBottom - state.cursorTop)).toFixed(0)
+            + " of " + state.view + "px shown, scrolled " + state.y.toFixed(0) + "px";
+    }
+
     function _findGroup(name: string): var {
         for (let i = 0; i < ProxyStore.groups.length; ++i) {
             if (ProxyStore.groups[i] && ProxyStore.groups[i].name === name)
@@ -129,6 +164,7 @@ QtObject {
                 record("profileCreated", exists, exists ? ("uid=" + created.uid) : "missing");
                 if (exists) {
                     const uid = String(created.uid);
+                    runner._smokeProfileUid = uid;
                     const mergeBefore = created.option ? created.option.merge : null;
                     // The files a profile keeps next to its own, which its card's menu opens:
                     // rules, proxies and proxy groups to add or take out, and the config and
@@ -191,6 +227,60 @@ QtObject {
             }, function (err) {
                 record("profileCreated", false, JSON.stringify(err));
             });
+        }).then(function () {
+            // 3b. The editor over a long file: the editor scrolls, by its page keys too, and
+            //     shows what another program saves to the file once the window is active again.
+            const uid = runner._smokeProfileUid;
+            mainWindow.switchPage("profiles");
+            runner._editor = mainWindow.pageStack.currentItem.smokeEditor();
+            let lines = [];
+            for (let i = 1; i <= 400; ++i)
+                lines.push("  - DOMAIN-SUFFIX,site" + i + ".example,DIRECT");
+            runner._editor.smokeOpenWith(uid, "rules:\n" + lines.join("\n") + "\n");
+            return runner._editorWait();
+        }).then(function () {
+            const opened = runner._editor.smokeScrollState();
+            runner._editorOpened = opened;
+            // A wheel over the editor scrolls the editor: the dialog's own scroll view is not the scrollable one.
+            runner.record("editorScrollsItself", !opened.dialogScrolls && opened.editorScrolls && opened.y === 0,
+                runner._scrollDetail(opened));
+            runner._editor.movePage(true, false);
+            return runner._editorWait();
+        }).then(function () {
+            const down = runner._editor.smokeScrollState();
+            const by = down.cursorTop - runner._editorOpened.cursorTop;
+            const view = runner._editorOpened.view;
+            runner.record("editorPageDown", down.cursor > runner._editorOpened.cursor && runner._cursorShows(down)
+                && by >= view * 0.6 && by <= view + 1,
+                "the cursor moved " + by.toFixed(0) + "px of a view " + view + "px high; " + runner._scrollDetail(down));
+            runner._editor.movePage(true, false);
+            return runner._editorWait();
+        }).then(function () {
+            const down = runner._editor.smokeScrollState();
+            runner._editorDown = down;
+            runner.record("editorFollowsCursor", down.y > 0 && runner._cursorShows(down), runner._scrollDetail(down));
+            runner._editor.movePage(false, false);
+            return runner._editorWait();
+        }).then(function () {
+            const up = runner._editor.smokeScrollState();
+            runner.record("editorPageUp", up.cursor < runner._editorDown.cursor && runner._cursorShows(up)
+                && up.cursorTop < runner._editorDown.cursorTop,
+                "the cursor moved back " + (runner._editorDown.cursorTop - up.cursorTop).toFixed(0) + "px; " + runner._scrollDetail(up));
+            // Another program saves to the file; the window is active again.
+            const uid = runner._smokeProfileUid;
+            return Api.readProfileFile(uid).then(function (text) {
+                runner._savedElsewhere = text + "# saved by another program\n";
+                return Api.saveProfileFile(uid, runner._savedElsewhere);
+            }).then(function () {
+                return runner._editorWait();
+            }).then(function () {
+                return runner._editor.smokeSavedElsewhere();
+            });
+        }).then(function (shown) {
+            runner.record("editorShowsSavedElsewhere", shown === runner._savedElsewhere,
+                shown === runner._savedElsewhere ? "the editor shows the saved text" : "the editor still shows what it had");
+            runner._editor.close();
+            mainWindow.switchPage("proxies");
         }).then(function () {
             // 4. Refresh proxies, switch Proxy -> Singapore 01, verify `now` updates
             // A manual reload reports its outcome: reloading alone changes nothing visible.
