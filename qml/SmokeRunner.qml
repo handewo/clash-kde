@@ -77,6 +77,7 @@ QtObject {
     property var _editor: null
     property var _editorOpened: null
     property var _editorDown: null
+    property var _editorSize: null
     property string _smokeProfileUid: ""
     property string _savedElsewhere: ""
     property var _resumeEditor: null
@@ -279,7 +280,45 @@ QtObject {
         }).then(function (shown) {
             runner.record("editorShowsSavedElsewhere", shown === runner._savedElsewhere,
                 shown === runner._savedElsewhere ? "the editor shows the saved text" : "the editor still shows what it had");
-            runner._editor.close();
+            // The header's button makes the dialog take the whole window, and gives it its own size back.
+            runner._editorSize = runner._editor.smokeSize();
+            const button = runner._editor.smokeExpandButton();
+            if (!button) {
+                runner.record("editorMaximizes", false, "the header has no such button");
+            } else {
+                button.clicked();
+            }
+            return runner._editorWait();
+        }).then(function () {
+            const editor = runner._editor;
+            if (!editor)
+                return;
+            const expanded = editor.smokeSize();
+            // The whole window but for a margin, and the editor has taken all that the dialog grew.
+            const before = runner._editorSize;
+            const whole = expanded.expanded
+                && expanded.width >= mainWindow.width - 18
+                && expanded.height >= mainWindow.height - 34
+                && expanded.editorWidth - before.editorWidth >= expanded.width - before.width - 2
+                && expanded.editorHeight - before.editorHeight >= expanded.height - before.height - 2
+                && expanded.editorWidth > before.editorWidth && expanded.editorHeight > before.editorHeight;
+            runner.record("editorMaximizes", whole,
+                "dialog " + before.width + "x" + before.height + " -> " + expanded.width + "x" + expanded.height
+                + ", editor " + before.editorWidth + "x" + before.editorHeight + " -> " + expanded.editorWidth + "x" + expanded.editorHeight
+                + ", window " + mainWindow.width + "x" + mainWindow.height);
+            editor.smokeExpandButton().clicked();
+            return runner._editorWait();
+        }).then(function () {
+            const editor = runner._editor;
+            if (!editor)
+                return;
+            const restored = editor.smokeSize();
+            const back = !restored.expanded && Math.abs(restored.width - runner._editorSize.width) <= 1
+                && Math.abs(restored.height - runner._editorSize.height) <= 1 && !EditorView.expanded;
+            runner.record("editorRestores", back,
+                "dialog " + restored.width + "x" + restored.height + ", was " + runner._editorSize.width + "x" + runner._editorSize.height
+                + (back ? "" : ", the choice is kept as " + EditorView.expanded));
+            editor.close();
             mainWindow.switchPage("proxies");
         }).then(function () {
             // 4. Refresh proxies, switch Proxy -> Singapore 01, verify `now` updates

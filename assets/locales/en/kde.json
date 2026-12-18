@@ -119,6 +119,8 @@
     "cancel": "Cancel",
     "close": "Close",
     "validationValid": "Saved and validated",
+    "maximize": "Maximize",
+    "restore": "Restore",
     "openElsewhere": "Open in External Editor",
     "openElsewhereFirst": "Save or cancel what you typed here first: the other program starts from the file.",
     "reloadedFromFile": "The file was changed by another program and is shown again",

@@ -8,6 +8,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 
 import org.kde.kirigami as Kirigami
+import org.kde.kirigami.dialogs as KDialogs
 import org.kde.syntaxhighlighting as SyntaxHighlighting
 
 import io.github.handewo.clash_kde
@@ -18,7 +19,9 @@ import io.github.handewo.clash_kde
  * the files a profile keeps next to it (rules, proxies, groups, config or
  * script extension), or a global extension; `hint` explains above the editor
  * what the file does. The file can also be handed to the program the system
- * opens such files with; what is saved there is shown here on return.
+ * opens such files with; what is saved there is shown here on return. The
+ * dialog has a size of its own or takes the whole window, as chosen in its
+ * header and remembered from one opening to the next.
  */
 Kirigami.Dialog {
     id: dialog
@@ -44,10 +47,68 @@ Kirigami.Dialog {
     title: titleText.length > 0 ? titleText : (readOnly
         ? I18n.t("kde.profiles.runtimeTitle")
         : I18n.t("kde.profiles.editorTitle", { "name": profileName }))
-    preferredWidth: Math.min(820, (parent ? parent.width : 900) - 80)
-    preferredHeight: Math.min(620, (parent ? parent.height : 700) - 80)
+    /** Whether the dialog takes the whole window instead of having a size of its own. */
+    property bool expanded: EditorView.expanded
+
+    // Expanded, it leaves a margin the width of Kirigami's largest one; otherwise
+    // it keeps a size of its own that fits a small window.
+    preferredWidth: expanded
+        ? ((parent ? parent.width : 900) - Kirigami.Units.largeSpacing * 2)
+        : Math.min(820, (parent ? parent.width : 900) - 80)
+    preferredHeight: expanded
+        ? ((parent ? parent.height : 700) - Kirigami.Units.largeSpacing * 2)
+        : Math.min(620, (parent ? parent.height : 700) - 80)
     padding: Kirigami.Units.largeSpacing
     standardButtons: Kirigami.Dialog.NoButton
+
+    /** Takes the whole window, or gives the dialog its own size back; the choice is kept. */
+    function setExpanded(value: bool) {
+        expanded = value;
+        EditorView.setExpanded(value);
+    }
+
+    // Kirigami's header is the title and the close button; this is the same with
+    // the button that maximizes the dialog in between.
+    header: KDialogs.DialogHeader {
+        dialog: dialog
+
+        contentItem: RowLayout {
+            spacing: Kirigami.Units.smallSpacing
+
+            Kirigami.Heading {
+                Layout.fillWidth: true
+                Layout.alignment: Qt.AlignVCenter
+                text: dialog.title.length === 0 ? " " : dialog.title
+                textFormat: Text.PlainText
+                elide: Text.ElideRight
+                QQC2.ToolTip.visible: truncated && titleHover.hovered
+                QQC2.ToolTip.text: dialog.title
+                HoverHandler {
+                    id: titleHover
+                }
+            }
+
+            QQC2.ToolButton {
+                id: expandButton
+                objectName: "expandButton"
+                icon.name: dialog.expanded ? "window-restore" : "window-maximize"
+                text: dialog.expanded ? I18n.t("kde.profiles.restore") : I18n.t("kde.profiles.maximize")
+                display: QQC2.AbstractButton.IconOnly
+                QQC2.ToolTip.visible: hovered
+                QQC2.ToolTip.text: text
+                QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                onClicked: dialog.setExpanded(!dialog.expanded)
+            }
+
+            QQC2.ToolButton {
+                Layout.alignment: Qt.AlignRight | Qt.AlignTop
+                icon.name: hovered ? "window-close" : "window-close-symbolic"
+                text: I18n.t("kde.profiles.close")
+                display: QQC2.AbstractButton.IconOnly
+                onClicked: dialog.reject()
+            }
+        }
+    }
 
     function openForProfile(uid: string, name: string, definition: string) {
         openFile(uid, "", definition || "YAML", "");
@@ -161,6 +222,22 @@ Kirigami.Dialog {
         validationMessage = "";
         open();
         showText(text);
+    }
+
+    /** The dialog's size as it stands, and the editor's with it. */
+    function smokeSize(): var {
+        return {
+            "width": width,
+            "height": height,
+            "expanded": expanded,
+            "editorWidth": editorScroll.width,
+            "editorHeight": editorScroll.height
+        };
+    }
+
+    /** The header's button that maximizes the dialog and gives it its size back. */
+    function smokeExpandButton(): var {
+        return expandButton;
     }
 
     /** How the editor sits: whether the dialog's own scroll view and the editor's could scroll, and where the editor is. */

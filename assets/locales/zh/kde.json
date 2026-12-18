@@ -119,6 +119,8 @@
     "cancel": "取消",
     "close": "关闭",
     "validationValid": "保存并校验通过",
+    "maximize": "最大化",
+    "restore": "还原",
     "openElsewhere": "用外部编辑器打开",
     "openElsewhereFirst": "请先保存或取消这里输入的内容：外部程序打开的是磁盘上的文件。",
     "reloadedFromFile": "文件已被其他程序更改，已重新载入",
