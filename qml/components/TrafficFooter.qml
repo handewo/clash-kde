@@ -14,8 +14,9 @@ import io.github.handewo.clash_kde
 
 /**
  * Sidebar footer: the active profile above a status card with the live
- * Download / Upload speeds and the egress IP. Clicking opens the traffic
- * popover (1/5/10m history, session totals, connections, memory, IP details).
+ * Download / Upload speeds, the selected proxy node and the egress IP.
+ * Clicking opens the traffic popover (1/5/10m history, session totals,
+ * connections, memory, IP details).
  *
  * The IP is looked up through the running core whenever what it depends on
  * changes: the profile, the outbound mode, or the node selected in a group.
@@ -25,6 +26,72 @@ Item {
 
     implicitHeight: summaryCard.implicitHeight
     implicitWidth: summaryCard.implicitWidth
+
+    // ---- The selected proxy ----
+
+    /**
+     * The group the egress node is chosen in: `GLOBAL` in the global mode. In
+     * the rule mode, the first group the user chooses in, where the profile
+     * lists its groups; a group that measures its nodes and picks one by itself
+     * often comes above that one. Nothing in the direct mode or with the core
+     * stopped.
+     */
+    readonly property var egressGroup: {
+        if (!RunState.coreRunning)
+            return null;
+        const mode = String(ClashStore.mode || "").toLowerCase();
+        if (mode === "direct")
+            return null;
+        if (mode === "global")
+            return ProxyStore.globalGroup ? ProxyStore.globalGroup : null;
+        const groups = ProxyStore.visibleGroups(mode);
+        let first = null;
+        for (let i = 0; i < groups.length; ++i) {
+            const group = groups[i];
+            if (!group)
+                continue;
+            if (String(group.type || "") === "Selector")
+                return group;
+            if (!first)
+                first = group;
+        }
+        return first;
+    }
+
+    /** The name of that group, which captions the line. */
+    readonly property string egressGroupName: egressGroup ? String(egressGroup.name || "") : ""
+
+    /**
+     * What that group has selected, and where it leads when that is a group
+     * itself: `Auto → Hong Kong 01`. "" while nothing is selected.
+     */
+    readonly property string selectedProxyText: {
+        const groups = ProxyStore.groups;
+        const globalGroup = ProxyStore.globalGroup;
+        if (!egressGroup)
+            return "";
+        const chain = [];
+        let current = String(egressGroup.now || "");
+        // A name seen before would be a profile whose groups lead round in a circle.
+        while (current.length > 0 && chain.indexOf(current) < 0) {
+            chain.push(current);
+            let next = null;
+            if (globalGroup && String(globalGroup.name || "") === current) {
+                next = globalGroup;
+            } else {
+                for (let i = 0; i < groups.length; ++i) {
+                    if (groups[i] && String(groups[i].name || "") === current) {
+                        next = groups[i];
+                        break;
+                    }
+                }
+            }
+            if (!next)
+                break;
+            current = String(next.now || "");
+        }
+        return chain.join(" → ");
+    }
 
     // ---- Egress IP ----
 
@@ -205,7 +272,7 @@ Item {
                 }
             }
 
-            // Status card: live speeds over the egress address
+            // Status card: live speeds, the selected node and the egress address
             Rectangle {
                 Layout.fillWidth: true
                 Layout.margins: Kirigami.Units.smallSpacing
@@ -289,6 +356,50 @@ Item {
                             Layout.columnSpan: 5
                             Layout.topMargin: Kirigami.Units.smallSpacing
                             Layout.bottomMargin: Kirigami.Units.smallSpacing
+                        }
+
+                        // The node the traffic leaves through: what the egress group
+                        // has selected, and the groups it goes through on the way. Its
+                        // mark is the one the Proxies page gives the selected node. The
+                        // name starts right after the group, where the rows above keep
+                        // the width of their longest label: a node's name needs the room.
+                        Item {
+                            visible: footer.egressGroup !== null
+                            Layout.columnSpan: 5
+                            Layout.fillWidth: true
+                            // As wide as the line, whatever the name asks for.
+                            implicitWidth: 0
+                            implicitHeight: proxyRow.implicitHeight
+
+                            RowLayout {
+                                id: proxyRow
+
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                spacing: Kirigami.Units.smallSpacing
+
+                                Kirigami.Icon {
+                                    Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+                                    Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+                                    source: "checkmark"
+                                    isMask: true
+                                    color: Kirigami.Theme.highlightColor
+                                }
+                                QQC2.Label {
+                                    // The group's name leaves the node the larger part of the line.
+                                    Layout.maximumWidth: proxyRow.width * 0.4
+                                    elide: Text.ElideRight
+                                    color: Kirigami.Theme.disabledTextColor
+                                    text: footer.egressGroupName
+                                }
+                                MarqueeLabel {
+                                    // A name too long for the line scrolls while the pointer is on the card.
+                                    Layout.fillWidth: true
+                                    font.bold: true
+                                    text: footer.selectedProxyText.length > 0 ? footer.selectedProxyText : "—"
+                                    active: summaryCard.hovered
+                                }
+                            }
                         }
 
                         // Egress address: its country's flag, a spinner while it is

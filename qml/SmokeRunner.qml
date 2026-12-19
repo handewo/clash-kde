@@ -362,8 +362,20 @@ QtObject {
                 // Another node is another egress address: the sidebar footer forgets the old one and looks it up again.
                 const footer = mainWindow.globalDrawer.footer;
                 record("footerReschedulesIp", footer.egressKey !== egressBeforeSwitch && footer.ipLookupTimer.running && footer.ipText.length === 0, footer.egressKey);
+                // The footer shows the node chosen in the egress group, named after that group.
+                record("footerShowsSelectedProxy", footer.egressGroupName === "Proxy" && footer.selectedProxyText === "Singapore 01",
+                    footer.egressGroupName + ": " + footer.selectedProxyText);
                 // What the lookup would answer, as far as this run is concerned.
                 footer.smokeShowIpInfo(sampleIpInfo);
+                // A group chosen there leads on to the node it has picked itself.
+                return ProxyStore.switchNode("Proxy", "Auto").then(function () {
+                    const chain = footer.selectedProxyText;
+                    record("footerFollowsSelectedGroup", chain === "Auto → Hong Kong 01", chain);
+                    return ProxyStore.switchNode("Proxy", "Singapore 01");
+                }).then(function () {
+                    // Switching again forgot the address: show what the lookup would answer once more.
+                    footer.smokeShowIpInfo(sampleIpInfo);
+                });
             });
         }).then(function () {
             // 5. Measure delay on Tokyo 01 against mock mihomo
