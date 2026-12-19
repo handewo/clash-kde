@@ -65,7 +65,7 @@ Item {
         }
 
         PauseAnimation {
-            duration: 300
+            duration: 100
         }
         // Away at speed, slowing into the end, which is the part to be read: an
         // ease-in here would leave the text looking still for another half second.
