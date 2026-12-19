@@ -31,7 +31,7 @@ Item {
     /** How far the text has to go for its end to show: no more than its overflow. */
     readonly property real maxShift: Math.max(0, label.implicitWidth - width)
 
-    /** 40 pixels a second, and never less than half a second. */
+    /** How long the way to the end takes: 40 pixels a second, and never less than half a second. */
     readonly property int travel: Math.max(500, maxShift * 25)
 
     implicitWidth: label.implicitWidth
@@ -49,7 +49,7 @@ Item {
         font: root.font
     }
 
-    // The start of the text is read first, then it goes to its end, waits there,
+    // A moment to start reading, then the text goes to its end, waits there,
     // comes back, and begins again as long as the pointer stays.
     SequentialAnimation {
         id: cycle
@@ -65,15 +65,17 @@ Item {
         }
 
         PauseAnimation {
-            duration: 600
+            duration: 300
         }
+        // Away at speed, slowing into the end, which is the part to be read: an
+        // ease-in here would leave the text looking still for another half second.
         NumberAnimation {
             target: root
             property: "shift"
             from: 0
             to: root.maxShift
             duration: root.travel
-            easing.type: Easing.InOutQuad
+            easing.type: Easing.OutQuad
         }
         PauseAnimation {
             duration: 1500
