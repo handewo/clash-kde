@@ -13,10 +13,10 @@ import org.kde.quickcharts as Charts
 import io.github.handewo.clash_kde
 
 /**
- * Sidebar footer: the active profile with the selected proxy node beside it,
- * above a status card with the live Download / Upload speeds and the egress
- * IP. Clicking opens the traffic popover (1/5/10m history, session totals,
- * connections, memory, IP details).
+ * Sidebar footer: the active profile with the selected proxy node on a line
+ * under its name, above a status card with the live Download / Upload speeds
+ * and the egress IP. Clicking opens the traffic popover (1/5/10m history,
+ * session totals, connections, memory, IP details).
  *
  * The IP is looked up through the running core whenever what it depends on
  * changes: the profile, the outbound mode, or the node selected in a group.
@@ -252,53 +252,56 @@ Item {
             }
 
             // The active profile with the core status indicator, and the node its
-            // traffic leaves through beside it, parted from the profile by a dot
-            // as the place and the provider of the address below are.
-            RowLayout {
-                id: titleRow
-
+            // traffic leaves through on a line under the name.
+            ColumnLayout {
                 Layout.fillWidth: true
-                spacing: Kirigami.Units.smallSpacing
+                spacing: 0
 
-                Rectangle {
-                    Layout.preferredWidth: 8
-                    Layout.preferredHeight: 8
-                    radius: 4
-                    color: RunState.coreRunning
-                        ? Kirigami.Theme.positiveTextColor
-                        : Kirigami.Theme.disabledTextColor
-                }
-
-                QQC2.Label {
-                    // Beside a node the profile has its own width, at most 44 % of the row, and is
-                    // cut no further: the node's name needs the rest. Without a node it has the row.
-                    Layout.minimumWidth: footer.showsNode ? Math.min(implicitWidth, titleRow.width * 0.44) : 0
-                    Layout.maximumWidth: footer.showsNode ? Math.min(implicitWidth, titleRow.width * 0.44) : titleRow.width
+                RowLayout {
                     Layout.fillWidth: true
-                    font.bold: true
-                    elide: Text.ElideRight
-                    text: ProfilesStore.currentProfile
-                        ? (ProfilesStore.currentProfile.name || ProfilesStore.currentProfile.uid || I18n.t("kde.toolbar.unnamedProfile"))
-                        : I18n.t("kde.toolbar.noProfile")
+                    spacing: Kirigami.Units.smallSpacing
+
+                    Rectangle {
+                        Layout.preferredWidth: 8
+                        Layout.preferredHeight: 8
+                        radius: 4
+                        color: RunState.coreRunning
+                            ? Kirigami.Theme.positiveTextColor
+                            : Kirigami.Theme.disabledTextColor
+                    }
+
+                    QQC2.Label {
+                        Layout.fillWidth: true
+                        font.bold: true
+                        elide: Text.ElideRight
+                        text: ProfilesStore.currentProfile
+                            ? (ProfilesStore.currentProfile.name || ProfilesStore.currentProfile.uid || I18n.t("kde.toolbar.unnamedProfile"))
+                            : I18n.t("kde.toolbar.noProfile")
+                    }
                 }
 
-                QQC2.Label {
-                    visible: footer.showsNode
-                    color: Kirigami.Theme.disabledTextColor
-                    text: "·"
-                }
-
-                // The room that is left, and never less than 38 % of the row. A name too long
-                // for it scrolls while the pointer is on the card.
-                MarqueeLabel {
-                    id: nodeName
-
+                // The node starts under the profile's name, not under its mark. It has
+                // the room that is left; a name too long for it scrolls while the
+                // pointer is on the card.
+                RowLayout {
                     visible: footer.showsNode
                     Layout.fillWidth: true
-                    Layout.preferredWidth: 0
-                    Layout.minimumWidth: titleRow.width * 0.38
-                    text: footer.selectedProxyText.length > 0 ? footer.selectedProxyText : "—"
-                    active: summaryCard.hovered
+                    spacing: Kirigami.Units.smallSpacing
+
+                    Item {
+                        Layout.preferredWidth: 8
+                        Layout.preferredHeight: 1
+                    }
+
+                    MarqueeLabel {
+                        id: nodeName
+
+                        // The name may be long: the line gives it the room that is left, not what it asks for.
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 0
+                        text: footer.selectedProxyText.length > 0 ? footer.selectedProxyText : "—"
+                        active: summaryCard.hovered
+                    }
                 }
             }
 
