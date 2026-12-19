@@ -766,10 +766,18 @@ QtObject {
                 const path = Backend.smokeDir + "/proxies-5-columns.png";
                 runner.record("proxiesViewSettingsKept", kept && Backend.captureWindow(path),
                     "sort=" + page.sortMode + " columns=" + page.columnSetting + " effective=" + page.effectiveColumns);
-                page.columnSetting = 0;
-                // Wide enough for five columns whatever the sidebar takes.
-                runner.mainWindow.width = runner.mainWindow.sidebarWidth + 1220;
-                runner.viewSettingsTimer.start();
+                // Five columns make the cards narrow, so the longest name does not fit its
+                // card. The self-test has no pointer: `smokeHovered` stands in for it.
+                runner._longCard = page.smokeNodeCard("Proxy", runner._longestNodeName());
+                runner._shortCard = page.smokeNodeCard("Proxy", "Tokyo 01");
+                const longLabel = runner._longCard ? runner._longCard.nameLabel : null;
+                runner._longNameIdle = Boolean(longLabel) && longLabel.overflows && longLabel.shift === 0;
+                runner._longShiftFirst = -1;
+                if (runner._longCard)
+                    runner._longCard.smokeHovered = true;
+                if (runner._shortCard)
+                    runner._shortCard.smokeHovered = true;
+                runner.longNameTimer.start();
                 return;
             }
             const automatic = page.columnSetting === 0 && page.effectiveColumns === page.maxColumns;
@@ -779,6 +787,81 @@ QtObject {
             runner.mainWindow.width = runner._sizeBeforeNarrow.width;
             runner.mainWindow.height = runner._sizeBeforeNarrow.height;
             _startPopoverCapture();
+        }
+    }
+
+    property var _longCard: null
+    property var _shortCard: null
+    property bool _longNameIdle: false
+    property real _longShiftFirst: -1
+
+    /** The node of the `Proxy` group with the longest name: the one a card cannot hold in five columns. */
+    function _longestNodeName(): string {
+        const group = _findGroup("Proxy");
+        let longest = "";
+        const members = (group && group.members) ? group.members : [];
+        // A member of the store is a reference; its name is had the way the cards get theirs.
+        for (let i = 0; i < members.length; ++i) {
+            const member = ProxyStore.resolveMember(members[i]);
+            if (!member || member.kind !== "node")
+                continue;
+            const name = String(member.name || "");
+            if (name.length > longest.length)
+                longest = name;
+        }
+        return longest;
+    }
+
+    /** The first reading of how far the long name has scrolled: long enough for it to have left its place. */
+    readonly property Timer longNameTimer: Timer {
+        interval: 1100
+        repeat: false
+        onTriggered: {
+            const longLabel = runner._longCard ? runner._longCard.nameLabel : null;
+            runner._longShiftFirst = longLabel ? longLabel.shift : -1;
+            runner.longNameFurtherTimer.start();
+        }
+    }
+
+    /** The second reading, a second later: a scrolling name has gone further by then. */
+    readonly property Timer longNameFurtherTimer: Timer {
+        interval: 1000
+        repeat: false
+        onTriggered: {
+            const longLabel = runner._longCard ? runner._longCard.nameLabel : null;
+            const shortLabel = runner._shortCard ? runner._shortCard.nameLabel : null;
+            const first = runner._longShiftFirst;
+            const second = longLabel ? longLabel.shift : -1;
+            runner.record("longNameScrollsOnHover", runner._longNameIdle && first > 0 && second > first + 2,
+                runner._longestNodeName() + ": " + (runner._longNameIdle ? "cut short at rest" : (longLabel ? "not cut short at rest" : "no card on the page"))
+                + ", " + (first >= 0 ? first.toFixed(0) + " px into its scroll after a second with the pointer on the card, "
+                    + second.toFixed(0) + " px after two" : "no shift to read"));
+            runner.record("shortNameStaysOnHover", Boolean(shortLabel) && !shortLabel.overflows && shortLabel.shift === 0,
+                "Tokyo 01: " + (shortLabel ? (shortLabel.overflows ? "cut short" : "fits its card") + ", shift " + shortLabel.shift : "no card on the page"));
+            if (runner._longCard)
+                runner._longCard.smokeHovered = false;
+            if (runner._shortCard)
+                runner._shortCard.smokeHovered = false;
+            runner.longNameBackTimer.start();
+        }
+    }
+
+    /** Long enough for a name that scrolled to be back in its place. */
+    readonly property Timer longNameBackTimer: Timer {
+        interval: 400
+        repeat: false
+        onTriggered: {
+            const page = runner.mainWindow.pageStack.currentItem;
+            const longLabel = runner._longCard ? runner._longCard.nameLabel : null;
+            const back = Boolean(longLabel) && longLabel.shift === 0;
+            runner.record("longNameBackOnLeave", back,
+                runner._longestNodeName() + ": " + (longLabel ? (back ? "back in place" : "still " + longLabel.shift.toFixed(0) + " px out of place") : "no card on the page"));
+            runner._longCard = null;
+            runner._shortCard = null;
+            page.columnSetting = 0;
+            // Wide enough for five columns whatever the sidebar takes.
+            runner.mainWindow.width = runner.mainWindow.sidebarWidth + 1220;
+            runner.viewSettingsTimer.start();
         }
     }
 

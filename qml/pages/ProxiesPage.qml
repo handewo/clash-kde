@@ -128,6 +128,24 @@ Kirigami.ScrollablePage {
         collapsedGroups = next;
     }
 
+    /**
+     * Hook of the headless self-test (`--smoke`): the card of the node `nodeName`
+     * in the group `groupName`, or null when no such card is on the page.
+     */
+    function smokeNodeCard(groupName: string, nodeName: string): var {
+        for (let g = 0; g < groupsRepeater.count; ++g) {
+            const group = groupsRepeater.itemAt(g);
+            if (!group || group.groupName !== groupName)
+                continue;
+            for (let i = 0; i < group.nodes.count; ++i) {
+                const card = group.nodes.itemAt(i);
+                if (card && card.nodeName === nodeName)
+                    return card;
+            }
+        }
+        return null;
+    }
+
     function filteredMembers(group: var): var {
         // Bind to Delay.version when sorting by latency so cards re-order as
         // measurements settle.
@@ -369,6 +387,7 @@ Kirigami.ScrollablePage {
 
         // Proxy groups list
         Repeater {
+            id: groupsRepeater
             model: RunState.coreRunning ? page.activeGroups : []
 
             delegate: Rectangle {
@@ -380,6 +399,7 @@ Kirigami.ScrollablePage {
                 readonly property string groupTestUrl: modelData.testUrl ? String(modelData.testUrl) : ""
                 readonly property var members: page.filteredMembers(modelData)
                 readonly property bool collapsed: page.isCollapsed(groupName)
+                readonly property alias nodes: nodeRepeater
 
                 Layout.fillWidth: true
                 implicitHeight: groupCol.implicitHeight + Kirigami.Units.largeSpacing * 2
@@ -472,6 +492,7 @@ Kirigami.ScrollablePage {
                         rowSpacing: Kirigami.Units.smallSpacing
 
                         Repeater {
+                            id: nodeRepeater
                             model: groupCard.collapsed ? [] : groupCard.members
 
                             delegate: Rectangle {
@@ -480,6 +501,10 @@ Kirigami.ScrollablePage {
                                 readonly property string nodeName: String(modelData.name || "")
                                 readonly property bool isSelected: groupCard.groupNow === nodeName
                                 readonly property int nodeDelay: Delay.delayOf(groupCard.groupName, modelData)
+                                readonly property alias nameLabel: nodeNameLabel
+
+                                /** Hook of the headless self-test (`--smoke`): stands in for the pointer being over the card. */
+                                property bool smokeHovered: false
 
                                 Layout.fillWidth: true
                                 Layout.preferredWidth: VergeStore.liteMode ? 175 : 200
@@ -529,11 +554,14 @@ Kirigami.ScrollablePage {
                                             color: Kirigami.Theme.highlightColor
                                         }
 
-                                        QQC2.Label {
+                                        // A name too long for the card is cut short, and scrolls
+                                        // while the pointer is on the card.
+                                        MarqueeLabel {
+                                            id: nodeNameLabel
                                             Layout.fillWidth: true
-                                            font.bold: nodeCard.isSelected
-                                            elide: Text.ElideRight
                                             text: nodeCard.nodeName
+                                            font.bold: nodeCard.isSelected
+                                            active: nodeHover.hovered || nodeCard.smokeHovered
                                         }
                                     }
 

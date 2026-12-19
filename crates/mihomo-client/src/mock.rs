@@ -71,6 +71,10 @@ impl Drop for MockServer {
     }
 }
 
+/// The name of a node as subscriptions really give them, too long for a node card:
+/// what shows that a long name is cut short and scrolls.
+pub const LONG_NODE_NAME: &str = "Hong Kong 02 | IEPL Premium Line | Netflix, Disney+ and YouTube Unlock | x1.5 Rate";
+
 struct MockState {
     mode: String,
     allow_lan: bool,
@@ -108,6 +112,7 @@ impl MockState {
         delays.insert("Frankfurt 01".into(), 182);
         delays.insert("London 01".into(), 218);
         delays.insert("Relay Slow".into(), 0);
+        delays.insert(LONG_NODE_NAME.into(), 96);
 
         let connections = vec![
             json!({
@@ -266,13 +271,14 @@ impl MockState {
                 "Frankfurt 01": make_node("Frankfurt 01", "Vless", true, true),
                 "London 01": make_node("London 01", "Shadowsocks", false, false),
                 "Relay Slow": make_node("Relay Slow", "Trojan", false, false),
+                (LONG_NODE_NAME): make_node(LONG_NODE_NAME, "Vless", true, false),
                 "Proxy": {
                     "name": "Proxy",
                     "type": "Selector",
                     "alive": true,
                     "udp": true,
                     "now": proxy_now,
-                    "all": ["Auto", "Hong Kong 01", "Tokyo 01", "Tokyo 02", "Singapore 01", "San Jose 01", "Frankfurt 01", "London 01", "Relay Slow", "DIRECT"],
+                    "all": ["Auto", "Hong Kong 01", "Tokyo 01", "Tokyo 02", "Singapore 01", "San Jose 01", "Frankfurt 01", "London 01", "Relay Slow", LONG_NODE_NAME, "DIRECT"],
                     "history": []
                 },
                 "Auto": {
