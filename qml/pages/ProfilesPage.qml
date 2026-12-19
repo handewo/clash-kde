@@ -275,7 +275,8 @@ Kirigami.ScrollablePage {
                         }
                         QQC2.MenuItem {
                             text: I18n.t("profiles.components.menu.extendScript")
-                            icon.name: "text-x-script"
+                            icon.source: AppIcons.script
+                            icon.color: Kirigami.Theme.textColor
                             enabled: page.extensionUid(card.modelData, "script").length > 0
                             onTriggered: page.openExtension(card.modelData, "script")
                         }
@@ -528,7 +529,7 @@ Kirigami.ScrollablePage {
                             Kirigami.Icon {
                                 Layout.preferredWidth: 20
                                 Layout.preferredHeight: 20
-                                source: extCard.isScript ? "text-x-script" : "vcs-merge"
+                                source: extCard.isScript ? AppIcons.script : "vcs-merge"
                             }
 
                             ColumnLayout {

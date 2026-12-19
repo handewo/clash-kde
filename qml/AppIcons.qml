@@ -22,4 +22,7 @@ QtObject {
 
     /** Script logs: lines of output over the prompt a script ran at. */
     readonly property string scriptLogs: Qt.resolvedUrl("icons/script-logs.svg").toString()
+
+    /** A script: the prompt alone, for a profile's menu and for the global script's card. */
+    readonly property string script: Qt.resolvedUrl("icons/script.svg").toString()
 }

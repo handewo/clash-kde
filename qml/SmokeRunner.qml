@@ -42,6 +42,15 @@ QtObject {
     }
 
     /**
+     * Records that an icon of the application's own is bundled: its address must load as any
+     * Image would, and it must be a drawing for the 16 grid.
+     */
+    function recordIcon(name: string, probe: Image): void {
+        runner.record(name, probe.status === Image.Ready && probe.implicitWidth === 16 && probe.implicitHeight === 16,
+            "status " + probe.status + ", " + probe.implicitWidth + "x" + probe.implicitHeight + " from " + probe.source);
+    }
+
+    /**
      * Loads the application's own Rules icon as any Image would. The sidebar,
      * a profile's menu and the empty Rules page take it from the same address.
      */
@@ -53,6 +62,12 @@ QtObject {
     /** The same for the Script Logs icon, which the Profiles page's toolbar shows. */
     readonly property Image scriptLogsIconProbe: Image {
         source: AppIcons.scriptLogs
+        visible: false
+    }
+
+    /** The same for the Script icon, in a profile's menu and on the card of the global script. */
+    readonly property Image scriptIconProbe: Image {
+        source: AppIcons.script
         visible: false
     }
 
@@ -863,10 +878,9 @@ QtObject {
         onTriggered: {
             // The banner of the manual refresh was given no time: the default for a success is
             // 3.5 s, and by now it must have gone instead of staying over the page's toolbar.
-            runner.record("rulesIconBundled", runner.rulesIconProbe.status === Image.Ready && runner.rulesIconProbe.implicitWidth > 0,
-                "status " + runner.rulesIconProbe.status + ", " + runner.rulesIconProbe.implicitWidth + "x" + runner.rulesIconProbe.implicitHeight + " from " + AppIcons.rules);
-            runner.record("scriptLogsIconBundled", runner.scriptLogsIconProbe.status === Image.Ready && runner.scriptLogsIconProbe.implicitWidth > 0,
-                "status " + runner.scriptLogsIconProbe.status + ", " + runner.scriptLogsIconProbe.implicitWidth + "x" + runner.scriptLogsIconProbe.implicitHeight + " from " + AppIcons.scriptLogs);
+            runner.recordIcon("rulesIconBundled", runner.rulesIconProbe);
+            runner.recordIcon("scriptLogsIconBundled", runner.scriptLogsIconProbe);
+            runner.recordIcon("scriptIconBundled", runner.scriptIconProbe);
             const refreshed = I18n.t("kde.proxies.refreshed");
             runner.record("noticeGoesAway", !Notice.items.some(function (item) { return item.text === refreshed; }),
                 Notice.items.map(function (item) { return item.text; }).join(" | ") || "none left");

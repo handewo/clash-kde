@@ -1,0 +1,17 @@
+<!-- SPDX-FileCopyrightText: 2026 clash-kde contributors -->
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- Script: a profile's extension script, and the global one. The prompt of script-logs.svg without
+     its lines of output: a chevron one pixel wide, as tall as the box, with a bar under its tip on
+     the last row. Drawn on the 16 grid Breeze draws its 16 px icons on, inside the same 2 to 14
+     box as the theme's icons it stands beside. -->
+<svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+    <style type="text/css" id="current-color-scheme">
+        .ColorScheme-Text {
+            color:#232629;
+        }
+    </style>
+    <g class="ColorScheme-Text" fill="currentColor">
+        <path d="m2.854 2.146 5.854 5.854-5.854 5.854-.707-.707 5.146-5.146-5.146-5.146z"/>
+        <path d="m9 13h5v1h-5z"/>
+    </g>
+</svg>
