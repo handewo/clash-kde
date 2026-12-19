@@ -362,9 +362,10 @@ QtObject {
                 // Another node is another egress address: the sidebar footer forgets the old one and looks it up again.
                 const footer = mainWindow.globalDrawer.footer;
                 record("footerReschedulesIp", footer.egressKey !== egressBeforeSwitch && footer.ipLookupTimer.running && footer.ipText.length === 0, footer.egressKey);
-                // The footer shows the node chosen in the egress group, named after that group.
-                record("footerShowsSelectedProxy", footer.egressGroupName === "Proxy" && footer.selectedProxyText === "Singapore 01",
-                    footer.egressGroupName + ": " + footer.selectedProxyText);
+                // The footer shows the node chosen in the egress group beside the profile's name.
+                record("footerShowsSelectedProxy", Boolean(footer.egressGroup) && footer.egressGroup.name === "Proxy"
+                    && footer.selectedProxyText === "Singapore 01" && footer.nodeNameLabel.visible && footer.nodeNameLabel.width > 0,
+                    footer.selectedProxyText + " in a label " + footer.nodeNameLabel.width.toFixed(0) + " px wide");
                 // What the lookup would answer, as far as this run is concerned.
                 footer.smokeShowIpInfo(sampleIpInfo);
                 // A group chosen there leads on to the node it has picked itself.

@@ -13,9 +13,9 @@ import org.kde.quickcharts as Charts
 import io.github.handewo.clash_kde
 
 /**
- * Sidebar footer: the active profile above a status card with the live
- * Download / Upload speeds, the selected proxy node and the egress IP.
- * Clicking opens the traffic popover (1/5/10m history, session totals,
+ * Sidebar footer: the active profile with the selected proxy node beside it,
+ * above a status card with the live Download / Upload speeds and the egress
+ * IP. Clicking opens the traffic popover (1/5/10m history, session totals,
  * connections, memory, IP details).
  *
  * The IP is looked up through the running core whenever what it depends on
@@ -58,8 +58,8 @@ Item {
         return first;
     }
 
-    /** The name of that group, which captions the line. */
-    readonly property string egressGroupName: egressGroup ? String(egressGroup.name || "") : ""
+    /** Whether the node is shown: there is a group it is chosen in. */
+    readonly property bool showsNode: egressGroup !== null
 
     /**
      * What that group has selected, and where it leads when that is a group
@@ -92,6 +92,9 @@ Item {
         }
         return chain.join(" → ");
     }
+
+    /** Hook of the headless self-test (`--smoke`): the label the node is shown in. */
+    readonly property alias nodeNameLabel: nodeName
 
     // ---- Egress IP ----
 
@@ -248,8 +251,12 @@ Item {
                 Layout.fillWidth: true
             }
 
-            // Active profile name + core status indicator
+            // The active profile with the core status indicator, and the node its
+            // traffic leaves through beside it, parted from the profile by a dot
+            // as the place and the provider of the address below are.
             RowLayout {
+                id: titleRow
+
                 Layout.fillWidth: true
                 spacing: Kirigami.Units.smallSpacing
 
@@ -263,6 +270,10 @@ Item {
                 }
 
                 QQC2.Label {
+                    // Beside a node the profile has its own width, at most 44 % of the row, and is
+                    // cut no further: the node's name needs the rest. Without a node it has the row.
+                    Layout.minimumWidth: footer.showsNode ? Math.min(implicitWidth, titleRow.width * 0.44) : 0
+                    Layout.maximumWidth: footer.showsNode ? Math.min(implicitWidth, titleRow.width * 0.44) : titleRow.width
                     Layout.fillWidth: true
                     font.bold: true
                     elide: Text.ElideRight
@@ -270,9 +281,28 @@ Item {
                         ? (ProfilesStore.currentProfile.name || ProfilesStore.currentProfile.uid || I18n.t("kde.toolbar.unnamedProfile"))
                         : I18n.t("kde.toolbar.noProfile")
                 }
+
+                QQC2.Label {
+                    visible: footer.showsNode
+                    color: Kirigami.Theme.disabledTextColor
+                    text: "·"
+                }
+
+                // The room that is left, and never less than 38 % of the row. A name too long
+                // for it scrolls while the pointer is on the card.
+                MarqueeLabel {
+                    id: nodeName
+
+                    visible: footer.showsNode
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 0
+                    Layout.minimumWidth: titleRow.width * 0.38
+                    text: footer.selectedProxyText.length > 0 ? footer.selectedProxyText : "—"
+                    active: summaryCard.hovered
+                }
             }
 
-            // Status card: live speeds, the selected node and the egress address
+            // Status card: live speeds over the egress address
             Rectangle {
                 Layout.fillWidth: true
                 Layout.margins: Kirigami.Units.smallSpacing
@@ -356,50 +386,6 @@ Item {
                             Layout.columnSpan: 5
                             Layout.topMargin: Kirigami.Units.smallSpacing
                             Layout.bottomMargin: Kirigami.Units.smallSpacing
-                        }
-
-                        // The node the traffic leaves through: what the egress group
-                        // has selected, and the groups it goes through on the way. Its
-                        // mark is the one the Proxies page gives the selected node. The
-                        // name starts right after the group, where the rows above keep
-                        // the width of their longest label: a node's name needs the room.
-                        Item {
-                            visible: footer.egressGroup !== null
-                            Layout.columnSpan: 5
-                            Layout.fillWidth: true
-                            // As wide as the line, whatever the name asks for.
-                            implicitWidth: 0
-                            implicitHeight: proxyRow.implicitHeight
-
-                            RowLayout {
-                                id: proxyRow
-
-                                anchors.left: parent.left
-                                anchors.right: parent.right
-                                spacing: Kirigami.Units.smallSpacing
-
-                                Kirigami.Icon {
-                                    Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
-                                    Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
-                                    source: "checkmark"
-                                    isMask: true
-                                    color: Kirigami.Theme.highlightColor
-                                }
-                                QQC2.Label {
-                                    // The group's name leaves the node the larger part of the line.
-                                    Layout.maximumWidth: proxyRow.width * 0.4
-                                    elide: Text.ElideRight
-                                    color: Kirigami.Theme.disabledTextColor
-                                    text: footer.egressGroupName
-                                }
-                                MarqueeLabel {
-                                    // A name too long for the line scrolls while the pointer is on the card.
-                                    Layout.fillWidth: true
-                                    font.bold: true
-                                    text: footer.selectedProxyText.length > 0 ? footer.selectedProxyText : "—"
-                                    active: summaryCard.hovered
-                                }
-                            }
                         }
 
                         // Egress address: its country's flag, a spinner while it is
