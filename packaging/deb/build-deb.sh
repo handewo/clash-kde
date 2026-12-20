@@ -71,7 +71,17 @@ mkdir -p "$STAGE/usr/share/plasma/plasmoids"
 cp -r packaging/plasmoid/io.github.handewo.clash_kde.applet "$STAGE/usr/share/plasma/plasmoids/"
 chmod -R a+rX,go-w "$STAGE/usr/share/plasma"
 
+install -Dm644 LICENSE "$STAGE/usr/share/doc/clash-kde/copyright"
+install -Dm644 NOTICE "$STAGE/usr/share/doc/clash-kde/NOTICE"
+
 mkdir -p "$STAGE/DEBIAN"
+# Everything the application needs at run time, under the names Debian testing
+# and Ubuntu 26.04 use (older releases name the QML modules differently, and
+# their Qt is older than the 6.10 the binary is built for): the QML modules its
+# QML files import; the plugins and icon theme without which it cannot open a
+# window or draw an icon; the certificate roots it reads when it builds the
+# client for its core; and KDE's configuration tool, without which it cannot
+# switch the system proxy off, and so cannot stop its core.
 cat > "$STAGE/DEBIAN/control" <<CONTROL
 Package: clash-kde
 Version: ${VERSION}
@@ -79,7 +89,26 @@ Section: net
 Priority: optional
 Architecture: ${ARCH}
 Maintainer: clash-kde contributors <noreply@github.com>
-Depends: libqt6gui6 | libqt6gui6t64, libqt6qml6, libqt6quick6, qml6-module-org-kde-desktop, qml6-module-org-kde-kirigami, qml6-module-org-kde-quickcharts, qml6-module-org-kde-syntaxhighlighting, kirigami-addons-data | qml6-module-org-kde-kirigamiaddons-formcard
+Depends: libqt6core6 (>= 6.10) | libqt6core6t64 (>= 6.10),
+ libqt6gui6 | libqt6gui6t64,
+ libqt6qml6,
+ libqt6quick6,
+ qt6-qpa-plugins,
+ qt6-wayland,
+ qt6-svg-plugins,
+ breeze-icon-theme,
+ ca-certificates,
+ libkf6config-bin,
+ qml6-module-qtcore,
+ qml6-module-qtquick,
+ qml6-module-qtquick-controls,
+ qml6-module-qtquick-layouts,
+ qml6-module-qtquick-dialogs,
+ qml6-module-org-kde-desktop,
+ qml6-module-org-kde-kirigami,
+ qml6-module-org-kde-kirigamiaddons-formcard,
+ qml6-module-org-kde-quickcharts,
+ qml6-module-org-kde-syntaxhighlighting
 Conflicts: clash-verge
 Description: Native KDE Plasma 6 proxy client powered by Mihomo
  Single-process Rust + CXX-Qt + Kirigami proxy client porting the features of
