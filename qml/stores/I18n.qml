@@ -49,7 +49,9 @@ QtObject {
     }
 
     function setLanguage(lang: string) {
-        const next = lang && lang.length > 0 ? lang : "en";
+        // Not `lang.length > 0`: Qt 6.10.1's QML compiler, which RHEL 10 ships, turns that into
+        // code that crashes when it runs (Qt fixed it in 6.10.2). An empty string is falsy just the same.
+        const next = lang ? lang : "en";
         language = next;
         _active = _parse(Backend.localeJson(next));
         revision++;
