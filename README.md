@@ -38,6 +38,18 @@ Licensed under **GPL-3.0-only** (see `LICENSE` and `NOTICE`).
 
 ## Building & Running
 
+The build needs Qt 6.10 or newer with Kirigami, the `mold` linker and Rust
+1.100 or newer (`rust-toolchain.toml` picks the version, `rustup` installs it).
+On Ubuntu 26.04 these are the packages:
+
+```sh
+sudo apt install build-essential pkg-config cmake mold git \
+    qt6-base-dev qt6-base-dev-tools qt6-declarative-dev qt6-declarative-dev-tools \
+    qml6-module-org-kde-desktop qml6-module-org-kde-kirigami kirigami-addons-dev \
+    qml6-module-org-kde-kitemmodels qml6-module-org-kde-quickcharts \
+    qml6-module-org-kde-syntaxhighlighting qt6-wayland
+```
+
 ```sh
 # 1. Fetch mihomo sidecars, service helpers, and geodata into runtime/
 scripts/fetch-runtime.sh
@@ -82,5 +94,28 @@ packaging/deb/build-deb.sh
 
 Packaging recipes for Debian (`packaging/deb/`), Arch Linux (`packaging/arch/PKGBUILD`),
 and Fedora/openSUSE (`packaging/rpm/clash-kde.spec`) are included under `packaging/`.
+The complete list of packages CI installs for all of that is in
+`.github/workflows/ci.yml`.
 Note that packages declare a conflict with `clash-verge` because both applications
 manage the same privileged `clash-verge-service` unit and single-core execution lock.
+
+## Installing on Another Machine
+
+The Debian package is for systems like the one it was built on. The binary needs
+Qt 6.10 or newer, and the package names its dependencies as Ubuntu 26.04 and
+Debian testing do, so that is where `apt` installs it. It is 64-bit x86 only, for
+a processor with the x86-64-v2 instruction set (Intel's have it since 2009,
+AMD's since 2013).
+
+```sh
+# here
+cargo build --release --locked --bins
+packaging/deb/build-deb.sh          # build/pkg/clash-kde_<version>_amd64.deb
+
+# on the other machine
+sudo apt install ./clash-kde_<version>_amd64.deb
+```
+
+Anywhere else with what "Building & Running" lists, a checkout builds and runs
+as described there. Settings and profiles live in the data directory of the
+machine that made them; "Backup & WebDAV" in the Settings carries them over.
