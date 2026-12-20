@@ -21,6 +21,15 @@ done
 
 VERSION="$(awk -F'"' '/^version =/{print $2; exit}' Cargo.toml)"
 ARCH="$(dpkg --print-architecture)"
+# The QML files are compiled ahead of time into the binary, which ties it to
+# the minor version of Qt it was built with: Qt 6.11 does not load a binary
+# made with Qt 6.10. The package asks for that version, and for no newer one.
+if ! QT_VERSION="$(pkg-config --modversion Qt6Core)"; then
+    echo "build-deb.sh: pkg-config cannot tell the version of Qt6Core" >&2
+    exit 1
+fi
+QT_MINOR="${QT_VERSION%.*}"
+QT_NEXT="${QT_MINOR%.*}.$(( ${QT_MINOR##*.} + 1 ))"
 OUT_DIR="build/pkg"
 STAGE="$(mktemp -d)"
 chmod 755 "$STAGE"
@@ -75,13 +84,14 @@ install -Dm644 LICENSE "$STAGE/usr/share/doc/clash-kde/copyright"
 install -Dm644 NOTICE "$STAGE/usr/share/doc/clash-kde/NOTICE"
 
 mkdir -p "$STAGE/DEBIAN"
-# Everything the application needs at run time, under the names Debian testing
-# and Ubuntu 26.04 use (older releases name the QML modules differently, and
-# their Qt is older than the 6.10 the binary is built for): the QML modules its
+# Everything the application needs at run time, under the names Ubuntu 26.04
+# uses (older releases name the QML modules differently): the QML modules its
 # QML files import; the plugins and icon theme without which it cannot open a
 # window or draw an icon; the certificate roots it reads when it builds the
 # client for its core; and KDE's configuration tool, without which it cannot
-# switch the system proxy off, and so cannot stop its core.
+# switch the system proxy off, and so cannot stop its core. The two package
+# names for the Qt core are those of the releases with and without the "t64"
+# suffix.
 cat > "$STAGE/DEBIAN/control" <<CONTROL
 Package: clash-kde
 Version: ${VERSION}
@@ -89,7 +99,8 @@ Section: net
 Priority: optional
 Architecture: ${ARCH}
 Maintainer: clash-kde contributors <noreply@github.com>
-Depends: libqt6core6 (>= 6.10) | libqt6core6t64 (>= 6.10),
+Depends: libqt6core6 (>= ${QT_MINOR}) | libqt6core6t64 (>= ${QT_MINOR}),
+ libqt6core6 (<< ${QT_NEXT}) | libqt6core6t64 (<< ${QT_NEXT}),
  libqt6gui6 | libqt6gui6t64,
  libqt6qml6,
  libqt6quick6,
