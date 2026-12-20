@@ -7,9 +7,18 @@
 #   scripts/tray-check.sh
 #
 # Starts the application on Qt's offscreen platform, waits for its
-# StatusNotifierItem to be registered, reads back the properties a tray host
-# would read, clicks "Open" (the application must keep running) and "Quit" (it
-# must exit with 0).
+# StatusNotifierItem to be registered and reads back the properties and the
+# menu a tray host would read, twice:
+#
+# - With the click action at its default, where a click on the icon opens the
+#   window. The menu has no "Dashboard" entry then, since it would say the
+#   same thing twice. The icon is activated, a menu entry is clicked (the
+#   application must keep running both times) and "Exit" is clicked (it must
+#   exit with 0).
+# - With the click action set to toggle the system proxy, where the click does
+#   not open the window. The menu has the "Dashboard" entry, which is clicked
+#   (the application must keep running), and "Exit" again. The icon is not
+#   activated in this run: that would switch the system proxy of this machine.
 #
 # Runs on a session bus of its own (dbus-run-session with
 # dbus-check-session.conf), so an instance that is running in the session keeps
@@ -38,35 +47,53 @@ export LANG=en_US.UTF-8
 export LC_ALL=en_US.UTF-8
 
 BIN=./target/debug/clash-kde
-TMPDIR=$(mktemp -d)
-fail() {
-    echo "tray-check: FAIL: $*" >&2
-    exit 1
-}
+INTERFACE=org.kde.StatusNotifierItem
+MENU=com.canonical.dbusmenu
+SCENARIO=""
+APP_PID=""
+APP_DIR=""
+ITEM=""
+DIRS=()
 
-"$BIN" --data-dir "$TMPDIR" --no-core 2> /tmp/clash-kde-tray-check.stderr &
-APP_PID=$!
 cleanup() {
-    kill "$APP_PID" 2> /dev/null
-    wait "$APP_PID" 2> /dev/null
-    rm -rf "$TMPDIR"
+    if [[ -n "$APP_PID" ]]; then
+        kill "$APP_PID" 2> /dev/null
+        wait "$APP_PID" 2> /dev/null
+    fi
+    for dir in "${DIRS[@]}"; do
+        rm -rf "$dir"
+    done
 }
 trap cleanup EXIT
 
-ITEM="org.kde.StatusNotifierItem-${APP_PID}-1"
-INTERFACE=org.kde.StatusNotifierItem
-MENU=com.canonical.dbusmenu
-
-for _ in $(seq 1 100); do
-    busctl --user list --no-pager 2> /dev/null | grep -q "^$ITEM " && break
-    kill -0 "$APP_PID" 2> /dev/null || fail "the application exited early"
-    sleep 0.1
-done
-busctl --user list --no-pager 2> /dev/null | grep -q "^$ITEM " || {
-    echo "tray-check: FAIL: $ITEM never registered" >&2
-    exit 2
+fail() {
+    echo "tray-check: FAIL ($SCENARIO): $*" >&2
+    # The application logs to stdout, which is kept in its directory.
+    if [[ -n "$APP_DIR" && -f "$APP_DIR/app.log" ]]; then
+        tail -n 5 "$APP_DIR/app.log" >&2
+    fi
+    exit 1
 }
-echo "registered: $ITEM"
+
+# Starts the application on a directory prepared for the scenario, and waits
+# for its tray item.
+start_app() {
+    SCENARIO=$1
+    APP_DIR=$2
+    "$BIN" --data-dir "$APP_DIR" --no-core > "$APP_DIR/app.log" 2>&1 &
+    APP_PID=$!
+    ITEM="org.kde.StatusNotifierItem-${APP_PID}-1"
+    for _ in $(seq 1 100); do
+        busctl --user list --no-pager 2> /dev/null | grep -q "^$ITEM " && break
+        kill -0 "$APP_PID" 2> /dev/null || fail "the application exited early"
+        sleep 0.1
+    done
+    busctl --user list --no-pager 2> /dev/null | grep -q "^$ITEM " || {
+        echo "tray-check: FAIL ($SCENARIO): $ITEM never registered" >&2
+        exit 2
+    }
+    echo "registered: $ITEM"
+}
 
 property() {
     busctl --user get-property "$ITEM" /StatusNotifierItem "$INTERFACE" "$1" 2>&1
@@ -79,32 +106,23 @@ expect_property() {
     echo "ok: $name contains $expected"
 }
 
-expect_property Id "io.github.handewo.clash-kde.tray"
-expect_property Title "Clash KDE"
-expect_property Status "Active"
-expect_property Menu "/MenuBar"
-# Two images: 22x22 and 44x44, four bytes per pixel.
-ICON=$(property IconPixmap)
-[[ "$ICON" == "a(iiay) 2 22 22 1936 "* || "$ICON" == *"44 44 7744"* ]] ||
-    fail "IconPixmap does not carry the 22x22 and 44x44 images: ${ICON:0:60}"
-echo "ok: IconPixmap carries a 22x22 and a 44x44 image"
+expect_icon() {
+    # Two images: 22x22 and 44x44, four bytes per pixel.
+    local icon
+    icon=$(property IconPixmap)
+    [[ "$icon" == "a(iiay) 2 22 22 1936 "* || "$icon" == *"44 44 7744"* ]] ||
+        fail "IconPixmap does not carry the 22x22 and 44x44 images: ${icon:0:60}"
+    echo "ok: IconPixmap carries a 22x22 and a 44x44 image"
+}
 
-busctl --user call --json=short "$ITEM" /MenuBar "$MENU" GetLayout -- iias 0 -1 0 |
-    scripts/tray-menu.py || fail "could not read the menu layout"
-OPEN=$(busctl --user call --json=short "$ITEM" /MenuBar "$MENU" GetLayout -- iias 0 -1 0 |
-    scripts/tray-menu.py "Dashboard") || fail "no Dashboard item"
-busctl --user call --json=short "$ITEM" /MenuBar "$MENU" GetLayout -- iias 0 -1 0 |
-    scripts/tray-menu.py "System Proxy" > /dev/null || fail "no System Proxy item"
-busctl --user call --json=short "$ITEM" /MenuBar "$MENU" GetLayout -- iias 0 -1 0 |
-    scripts/tray-menu.py "TUN Mode" > /dev/null || fail "no TUN Mode item"
-QUIT=$(busctl --user call --json=short "$ITEM" /MenuBar "$MENU" GetLayout -- iias 0 -1 0 |
-    scripts/tray-menu.py "Exit") || fail "no Exit item"
+layout() {
+    busctl --user call --json=short "$ITEM" /MenuBar "$MENU" GetLayout -- iias 0 -1 0
+}
 
-busctl --user call "$ITEM" /StatusNotifierItem "$INTERFACE" Activate -- ii 0 0 > /dev/null ||
-    fail "Activate was rejected"
-sleep 1
-kill -0 "$APP_PID" 2> /dev/null || fail "the application exited on Activate"
-echo "ok: Activate did not end the application"
+# The id of the one menu entry with a label; fails unless there is exactly one.
+menu_id() {
+    layout | scripts/tray-menu.py "$1"
+}
 
 # ksni's menu takes (id, event, data, timestamp).
 click() {
@@ -112,24 +130,87 @@ click() {
         --method "$MENU.Event" "$1" clicked "<int32 0>" 0
 }
 
-click "$OPEN" > /dev/null || fail "the Open event was rejected"
-sleep 1
-kill -0 "$APP_PID" 2> /dev/null || fail "the application exited on Open"
-echo "ok: Open did not end the application"
+# True when the application is still running a second later.
+alive() {
+    sleep 1
+    kill -0 "$APP_PID" 2> /dev/null
+}
 
-# The application exits before it can answer, so the call itself may report
-# that; what matters is the exit below.
-click "$QUIT" > /dev/null 2>&1
-for _ in $(seq 1 50); do
-    kill -0 "$APP_PID" 2> /dev/null || break
-    sleep 0.1
+# "Exit" must end the application with 0. The application exits before it can
+# answer, so the call itself may report that; what matters is the exit.
+expect_exit() {
+    local status
+    click "$(menu_id "Exit")" > /dev/null 2>&1
+    for _ in $(seq 1 50); do
+        kill -0 "$APP_PID" 2> /dev/null || break
+        sleep 0.1
+    done
+    kill -0 "$APP_PID" 2> /dev/null && fail "the application ignored Exit"
+    wait "$APP_PID"
+    status=$?
+    [[ "$status" == 0 ]] || fail "Exit exited with $status, expected 0"
+    echo "ok: Exit exited with 0"
+}
+
+# ---- A click on the icon opens the window (the default): no entry for it ----
+
+FIRST=$(mktemp -d)
+DIRS+=("$FIRST")
+start_app "click opens the window" "$FIRST"
+
+expect_property Id "io.github.handewo.clash-kde.tray"
+expect_property Title "Clash KDE"
+expect_property Status "Active"
+expect_property Menu "/MenuBar"
+expect_icon
+
+layout | scripts/tray-menu.py > /dev/null || fail "could not read the menu layout"
+for label in "System Proxy" "TUN Mode" "Exit"; do
+    menu_id "$label" > /dev/null || fail "no $label item"
 done
-kill -0 "$APP_PID" 2> /dev/null && fail "the application ignored Quit"
+if menu_id "Dashboard" > /dev/null 2>&1; then
+    fail "a Dashboard item although a click on the icon opens the window"
+fi
+echo "ok: no Dashboard item while a click on the icon opens the window"
 
-wait "$APP_PID"
-STATUS=$?
-rm -rf "$TMPDIR"
+busctl --user call "$ITEM" /StatusNotifierItem "$INTERFACE" Activate -- ii 0 0 > /dev/null ||
+    fail "Activate was rejected"
+alive || fail "the application exited on Activate"
+echo "ok: Activate did not end the application"
+
+# The entry of a submenu does nothing when it is chosen, which makes it a
+# harmless one to click.
+click "$(menu_id "Open Directory")" > /dev/null || fail "the click on a menu entry was rejected"
+alive || fail "the application exited on a click on a menu entry"
+echo "ok: a click on a menu entry did not end the application"
+
+expect_exit
+
+# ---- The click toggles the system proxy instead: the window needs its entry ----
+
+SCENARIO="click toggles the system proxy"
+SECOND=$(mktemp -d)
+DIRS+=("$SECOND")
+# The settings as the first run left them, with the click action changed.
+cp -r "$FIRST/data" "$SECOND/"
+VERGE=$(echo "$SECOND"/data/*/verge.yaml)
+[[ -f "$VERGE" ]] || fail "no settings file was found under $SECOND/data"
+if grep -q '^tray_event:' "$VERGE"; then
+    sed -i 's/^tray_event:.*/tray_event: system_proxy/' "$VERGE"
+else
+    printf '\ntray_event: system_proxy\n' >> "$VERGE"
+fi
+
+start_app "$SCENARIO" "$SECOND"
+DASHBOARD=$(menu_id "Dashboard") || fail "no Dashboard item although the click does not open the window"
+echo "ok: a Dashboard item while the click does not open the window"
+
+click "$DASHBOARD" > /dev/null || fail "the Dashboard click was rejected"
+alive || fail "the application exited on Dashboard"
+echo "ok: Dashboard did not end the application"
+
+expect_exit
+
+rm -rf "${DIRS[@]}"
 trap - EXIT
-[[ "$STATUS" == 0 ]] || fail "Quit exited with $STATUS, expected 0"
-echo "ok: Quit exited with 0"
 echo "tray-check: PASS"

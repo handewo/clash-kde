@@ -571,7 +571,13 @@ fn build_menu(
 
     let quit = item(TrayItemId::Exit, texts.exit);
 
-    let mut menu: Vec<TrayEntry> = vec![item(TrayItemId::Dashboard, texts.dashboard), TrayEntry::Separator];
+    // A click on the icon opens the window, so an entry for the window would
+    // say the same thing twice. It is in the menu only when the click is set to
+    // do something else: there it is the way to the window from the tray.
+    let mut menu: Vec<TrayEntry> = Vec::new();
+    if TrayAction::from(verge_settings.tray_event.as_deref().unwrap_or("main_window")) != TrayAction::MainWindow {
+        menu.extend([item(TrayItemId::Dashboard, texts.dashboard), TrayEntry::Separator]);
+    }
 
     if show_outbound_modes_inline {
         menu.extend([rule_mode, global_mode, direct_mode]);
