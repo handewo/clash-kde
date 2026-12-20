@@ -91,13 +91,13 @@ scripts/check.sh
 # A Debian .deb package under build/pkg/
 packaging/deb/build-deb.sh
 
-# An .rpm for Fedora under build/pkg/ (needs rpmbuild: dnf install rpm-build)
+# An .rpm for Fedora or RHEL under build/pkg/ (needs rpmbuild: dnf install rpm-build)
 packaging/rpm/build-rpm.sh
 ```
 
 Packaging recipes for Debian and Ubuntu (`packaging/deb/`), Arch Linux
-(`packaging/arch/PKGBUILD`) and Fedora (`packaging/rpm/`) are included under
-`packaging/`. The complete list of packages CI installs for all of that is in
+(`packaging/arch/PKGBUILD`) and Fedora and RHEL (`packaging/rpm/`) are included
+under `packaging/`. The complete list of packages CI installs for all of that is in
 `.github/workflows/ci.yml`.
 Note that packages declare a conflict with `clash-verge` because both applications
 manage the same privileged `clash-verge-service` unit and single-core execution lock.
@@ -119,15 +119,17 @@ packaging/deb/build-deb.sh
 # on the other machine
 sudo apt install ./clash-kde_<version>_<arch>.deb
 
-# Fedora: build/pkg/clash-kde-<version>-<release>.fc<N>.<arch>.rpm
+# Fedora and RHEL: build/pkg/clash-kde-<version>-<release>.<dist>.<arch>.rpm
 cargo build --release --locked --bins
 packaging/rpm/build-rpm.sh
 # on the other machine
-sudo dnf install ./clash-kde-<version>-<release>.fc<N>.<arch>.rpm
+sudo dnf install ./clash-kde-<version>-<release>.<dist>.<arch>.rpm
 ```
 
-Fedora 44 and 45 have the Qt for it (Fedora's own Rust is older than 1.100, so
-take it from rustup); Fedora 43 and the releases before it do not. The package
+Fedora 44 and 45 have the Qt for it, and so has RHEL 10.3 with EPEL and its
+clones (AlmaLinux, Rocky), which use Fedora's package names. On Fedora and on
+RHEL take Rust from rustup: the distribution's is older than 1.100. Fedora 43
+and the releases before it do not have the Qt. The package
 is for the kind of machine it was built on: x86-64 on an x86-64 machine, where
 the core needs a processor with the x86-64-v2 instruction set (Intel's have it
 since 2009, AMD's since 2013); arm64 on an arm64 machine, for which
