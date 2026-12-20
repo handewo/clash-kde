@@ -88,34 +88,50 @@ clash-kde-ctl select Proxy "Tokyo 01"
 # qmllint, packaging validators, Xvfb smoke screenshots, tray, D-Bus/CLI, notify
 scripts/check.sh
 
-# Build a Debian .deb package under build/pkg/
+# A Debian .deb package under build/pkg/
 packaging/deb/build-deb.sh
+
+# An .rpm for Fedora under build/pkg/ (needs rpmbuild: dnf install rpm-build)
+packaging/rpm/build-rpm.sh
 ```
 
-Packaging recipes for Debian (`packaging/deb/`), Arch Linux (`packaging/arch/PKGBUILD`),
-and Fedora/openSUSE (`packaging/rpm/clash-kde.spec`) are included under `packaging/`.
-The complete list of packages CI installs for all of that is in
+Packaging recipes for Debian and Ubuntu (`packaging/deb/`), Arch Linux
+(`packaging/arch/PKGBUILD`) and Fedora (`packaging/rpm/`) are included under
+`packaging/`. The complete list of packages CI installs for all of that is in
 `.github/workflows/ci.yml`.
 Note that packages declare a conflict with `clash-verge` because both applications
 manage the same privileged `clash-verge-service` unit and single-core execution lock.
 
 ## Installing on Another Machine
 
-The Debian package is for systems like the one it was built on. The binary needs
-Qt 6.10 or newer, and the package names its dependencies as Ubuntu 26.04 and
-Debian testing do, so that is where `apt` installs it. It is 64-bit x86 only, for
-a processor with the x86-64-v2 instruction set (Intel's have it since 2009,
-AMD's since 2013).
+Build the package on the system it is for. The QML files are compiled ahead of
+time into the binary, against the Qt of the machine it is built on, and that
+interface is private to each Qt build: a binary made with Ubuntu's Qt 6.10 does
+not load with Fedora's Qt 6.10, which labels it differently, nor with Qt 6.11.
+Both recipes therefore name the Qt minor version the binary was built with, and
+the package manager refuses the package anywhere else instead of installing a
+binary that cannot start.
 
 ```sh
-# here
+# Debian and Ubuntu: build/pkg/clash-kde_<version>_<arch>.deb
 cargo build --release --locked --bins
-packaging/deb/build-deb.sh          # build/pkg/clash-kde_<version>_amd64.deb
-
+packaging/deb/build-deb.sh
 # on the other machine
-sudo apt install ./clash-kde_<version>_amd64.deb
+sudo apt install ./clash-kde_<version>_<arch>.deb
+
+# Fedora: build/pkg/clash-kde-<version>-<release>.fc<N>.<arch>.rpm
+cargo build --release --locked --bins
+packaging/rpm/build-rpm.sh
+# on the other machine
+sudo dnf install ./clash-kde-<version>-<release>.fc<N>.<arch>.rpm
 ```
 
-Anywhere else with what "Building & Running" lists, a checkout builds and runs
-as described there. Settings and profiles live in the data directory of the
+Fedora 44 and 45 have the Qt for it (Fedora's own Rust is older than 1.100, so
+take it from rustup); Fedora 43 and the releases before it do not. The package
+is for the kind of machine it was built on: x86-64 on an x86-64 machine, where
+the core needs a processor with the x86-64-v2 instruction set (Intel's have it
+since 2009, AMD's since 2013); arm64 on an arm64 machine, for which
+`scripts/fetch-runtime.sh` takes the core and the service by itself. Anywhere
+else with what "Building & Running" lists, a checkout builds and runs as
+described there. Settings and profiles live in the data directory of the
 machine that made them; "Backup & WebDAV" in the Settings carries them over.
