@@ -31,7 +31,6 @@ define_menu! {
     rule_mode, "tray.ruleMode",
     global_mode, "tray.globalMode",
     direct_mode, "tray.directMode",
-    outbound_modes, "tray.outboundModes",
     profiles, "tray.profiles",
     proxies, "tray.proxies",
     system_proxy, "tray.systemProxy",

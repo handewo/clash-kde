@@ -153,7 +153,6 @@ pub enum TrayItemId {
     },
 
     // Entries that only hold others; they are never reported back.
-    OutboundModes,
     Profiles,
     Proxies,
     ProxyGroup(String),
@@ -178,6 +177,10 @@ pub struct TrayItem {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TrayEntry {
     Item(TrayItem),
+    /// Entries of which exactly one is chosen, shown side by side as radio
+    /// buttons: the tray host marks the one whose `checked` is `Some(true)`
+    /// and none can be switched off by itself. Each keeps its own `id`.
+    RadioGroup(Vec<TrayItem>),
     Separator,
 }
 

@@ -458,8 +458,6 @@
     "groupsSubmenu": "子菜单",
     "groupsInline": "直接显示",
     "groupsHidden": "隐藏",
-    "outboundModes": "出站模式",
-    "outboundModesInline": "直接显示“规则 / 全局 / 直连”",
     "speedLabel": "速度显示",
     "speedLabelShow": "在托盘中显示实时上传 / 下载速度",
     "commonIcon": "常规图标",

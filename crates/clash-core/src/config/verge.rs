@@ -189,7 +189,6 @@ pub struct IVerge {
 
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tray_proxy_groups_display_mode: Option<String>,
-    pub tray_inline_outbound_modes: Option<bool>,
 
     pub enable_auto_light_weight_mode: Option<bool>,
 
@@ -379,7 +378,6 @@ impl IVerge {
             webdav_password: None,
             enable_tray_speed: Some(false),
             tray_proxy_groups_display_mode: Some("default".into()),
-            tray_inline_outbound_modes: Some(false),
             enable_global_hotkey: Some(true),
             enable_auto_light_weight_mode: Some(false),
             auto_light_weight_minutes: Some(10),
@@ -474,7 +472,6 @@ impl IVerge {
         patch_opt_field!(self, patch, webdav_password);
         patch_opt_field!(self, patch, enable_tray_speed);
         patch_opt_field!(self, patch, tray_proxy_groups_display_mode);
-        patch_opt_field!(self, patch, tray_inline_outbound_modes);
         patch_opt_field!(self, patch, enable_auto_light_weight_mode);
         patch_opt_field!(self, patch, auto_light_weight_minutes);
         patch_opt_field!(self, patch, enable_dns_settings);

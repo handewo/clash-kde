@@ -1,9 +1,12 @@
 // Ported from Clash Verge Rev, `src-tauri/src/core/tray/mod.rs` (GPL-3.0-only).
 //
-// What the tray shows and what its entries do is upstream's. How it reaches
-// the desktop is not: upstream built a toolkit menu on its main thread and
-// found out what was clicked by parsing item ids. Here the tray is one
-// `TraySnapshot` handed to the `tray` port, which reports typed ids back.
+// What the tray shows and what its entries do is upstream's, with two
+// changes of this app's own, both in `build_menu`: the entry for the window
+// is left out when a click on the icon opens it, and the outbound modes are
+// radio buttons in the main menu instead of a submenu. How it reaches the
+// desktop is not upstream's either: upstream built a toolkit menu on its main
+// thread and found out what was clicked by parsing item ids. Here the tray is
+// one `TraySnapshot` handed to the `tray` port, which reports typed ids back.
 
 //! The system tray.
 
@@ -276,8 +279,7 @@ impl Tray {
                     }
                 }
                 // Entries that only hold others are never reported.
-                TrayItemId::OutboundModes
-                | TrayItemId::Profiles
+                TrayItemId::Profiles
                 | TrayItemId::Proxies
                 | TrayItemId::ProxyGroup(_)
                 | TrayItemId::OpenDir
@@ -321,6 +323,17 @@ fn check_item(id: TrayItemId, label: impl Into<std::string::String>, enabled: bo
         checked: Some(checked),
         children: None,
     })
+}
+
+/// One entry of a group of which exactly one is chosen; see [`TrayEntry::RadioGroup`].
+fn radio_item(id: TrayItemId, label: impl Into<std::string::String>, selected: bool) -> TrayItem {
+    TrayItem {
+        id,
+        label: label.into(),
+        enabled: true,
+        checked: Some(selected),
+        children: None,
+    }
 }
 
 /// An entry that holds other entries.
@@ -478,8 +491,6 @@ fn build_menu(
     let include_proxy_groups =
         options.include_proxy_groups && verge_settings.tray_proxy_groups_display_mode.as_deref() != Some("disable");
 
-    let show_outbound_modes_inline = verge_settings.tray_inline_outbound_modes.unwrap_or(false);
-
     let version = crate::platform_info::app_version();
 
     let texts = MenuTexts::new();
@@ -498,24 +509,21 @@ fn build_menu(
         })
         .collect();
 
-    let rule_mode = check_item(
-        TrayItemId::RuleMode,
-        texts.rule_mode,
-        true,
-        current_proxy_mode == "rule",
-    );
-    let global_mode = check_item(
-        TrayItemId::GlobalMode,
-        texts.global_mode,
-        true,
-        current_proxy_mode == "global",
-    );
-    let direct_mode = check_item(
-        TrayItemId::DirectMode,
-        texts.direct_mode,
-        true,
-        current_proxy_mode == "direct",
-    );
+    // The outbound modes are one choice of three, so they are radio buttons
+    // in the main menu, with the current one chosen.
+    let outbound_modes = TrayEntry::RadioGroup(vec![
+        radio_item(TrayItemId::RuleMode, texts.rule_mode, current_proxy_mode == "rule"),
+        radio_item(
+            TrayItemId::GlobalMode,
+            texts.global_mode,
+            current_proxy_mode == "global",
+        ),
+        radio_item(
+            TrayItemId::DirectMode,
+            texts.direct_mode,
+            current_proxy_mode == "direct",
+        ),
+    ]);
 
     let profiles = submenu(TrayItemId::Profiles, texts.profiles, profile_entries);
 
@@ -579,22 +587,7 @@ fn build_menu(
         menu.extend([item(TrayItemId::Dashboard, texts.dashboard), TrayEntry::Separator]);
     }
 
-    if show_outbound_modes_inline {
-        menu.extend([rule_mode, global_mode, direct_mode]);
-    } else {
-        let current_mode_text = match current_proxy_mode {
-            "global" => clash_verge_i18n::t!("tray.global"),
-            "direct" => clash_verge_i18n::t!("tray.direct"),
-            _ => clash_verge_i18n::t!("tray.rule"),
-        };
-        menu.push(submenu(
-            TrayItemId::OutboundModes,
-            format!("{} ({})", texts.outbound_modes, current_mode_text),
-            vec![rule_mode, global_mode, direct_mode],
-        ));
-    }
-
-    menu.extend([TrayEntry::Separator, profiles]);
+    menu.extend([outbound_modes, TrayEntry::Separator, profiles]);
     menu.extend(proxy_entries);
     menu.extend([
         TrayEntry::Separator,

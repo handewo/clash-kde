@@ -32,7 +32,6 @@ Kirigami.Dialog {
         const cfg = VergeStore.config || {};
         clickCombo.currentIndex = Math.max(0, clickModes.indexOf(cfg.tray_event || "main_window"));
         groupsCombo.currentIndex = Math.max(0, groupModes.indexOf(cfg.tray_proxy_groups_display_mode || "default"));
-        inlineModesCheck.checked = Boolean(cfg.tray_inline_outbound_modes);
         traySpeedCheck.checked = Boolean(cfg.enable_tray_speed);
         commonCustomCheck.checked = Boolean(cfg.common_tray_icon);
         sysproxyCustomCheck.checked = Boolean(cfg.sysproxy_tray_icon);
@@ -69,7 +68,6 @@ Kirigami.Dialog {
         VergeStore.patch({
             "tray_event": clickModes[clickCombo.currentIndex] || "main_window",
             "tray_proxy_groups_display_mode": groupModes[groupsCombo.currentIndex] || "default",
-            "tray_inline_outbound_modes": inlineModesCheck.checked,
             "enable_tray_speed": traySpeedCheck.checked,
             "common_tray_icon": commonCustomCheck.checked,
             "sysproxy_tray_icon": sysproxyCustomCheck.checked,
@@ -95,12 +93,6 @@ Kirigami.Dialog {
             id: groupsCombo
             Kirigami.FormData.label: I18n.t("kde.tray.groups") + I18n.colon
             model: [I18n.t("kde.tray.groupsSubmenu"), I18n.t("kde.tray.groupsInline"), I18n.t("kde.tray.groupsHidden")]
-        }
-
-        QQC2.CheckBox {
-            id: inlineModesCheck
-            Kirigami.FormData.label: I18n.t("kde.tray.outboundModes") + I18n.colon
-            text: I18n.t("kde.tray.outboundModesInline")
         }
 
         QQC2.CheckBox {

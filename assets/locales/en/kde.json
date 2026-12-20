@@ -458,8 +458,6 @@
     "groupsSubmenu": "Submenu",
     "groupsInline": "Inline",
     "groupsHidden": "Hidden",
-    "outboundModes": "Outbound modes",
-    "outboundModesInline": "Show Rule / Global / Direct inline",
     "speedLabel": "Speed label",
     "speedLabelShow": "Show live upload/download speed in the tray",
     "commonIcon": "Common icon",

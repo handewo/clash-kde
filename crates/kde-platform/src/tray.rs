@@ -9,7 +9,7 @@
 
 use crate::{AppIdentity, icons};
 use ksni::TrayMethods as _;
-use ksni::menu::{CheckmarkItem, StandardItem, SubMenu};
+use ksni::menu::{CheckmarkItem, RadioGroup, RadioItem, StandardItem, SubMenu};
 use std::sync::Arc;
 use tokio::sync::Mutex;
 
@@ -45,6 +45,12 @@ pub struct MenuItem<Id> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MenuEntry<Id> {
     Item(MenuItem<Id>),
+    /// The entries of one choice, shown side by side as radio buttons: the
+    /// id and the label of each, and the index of the one that is chosen.
+    RadioGroup {
+        options: Vec<(Id, String)>,
+        selected: usize,
+    },
     Separator,
 }
 
@@ -373,6 +379,25 @@ fn build_menu<Id: Clone + Send + Sync + 'static, const MENU_ON_ACTIVATE: bool>(
                     }
                     .into()
                 }
+            }
+            MenuEntry::RadioGroup { options, selected } => {
+                let ids: Vec<Id> = options.iter().map(|(id, _)| id.clone()).collect();
+                RadioGroup {
+                    selected: *selected,
+                    select: Box::new(move |tray: &mut TrayImplWith<Id, MENU_ON_ACTIVATE>, index: usize| {
+                        if let Some(id) = ids.get(index) {
+                            (tray.dispatch)(TrayEvent::MenuItem(id.clone()));
+                        }
+                    }),
+                    options: options
+                        .iter()
+                        .map(|(_, label)| RadioItem {
+                            label: label.clone(),
+                            ..Default::default()
+                        })
+                        .collect(),
+                }
+                .into()
             }
         })
         .collect()

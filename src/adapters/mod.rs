@@ -441,6 +441,14 @@ fn map_entry(entry: &TrayEntry) -> MenuEntry<TrayItemId> {
             checked: *checked,
             children: children.as_ref().map(|items| items.iter().map(map_entry).collect()),
         }),
+        TrayEntry::RadioGroup(items) => MenuEntry::RadioGroup {
+            options: items.iter().map(|item| (item.id.clone(), item.label.clone())).collect(),
+            // With none chosen no index matches, so none is switched on.
+            selected: items
+                .iter()
+                .position(|item| item.checked == Some(true))
+                .unwrap_or(usize::MAX),
+        },
     }
 }
 

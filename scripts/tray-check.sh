@@ -20,6 +20,10 @@
 #   (the application must keep running), and "Exit" again. The icon is not
 #   activated in this run: that would switch the system proxy of this machine.
 #
+# Both runs look for the outbound modes: radio buttons in the main menu, with
+# the current mode on and no "Outbound Modes" submenu around them. They are
+# not clicked, since that would ask a core to change its mode.
+#
 # Runs on a session bus of its own (dbus-run-session with
 # dbus-check-session.conf), so an instance that is running in the session keeps
 # its tray entry and control name and nothing of the session is started over
@@ -136,6 +140,25 @@ alive() {
     kill -0 "$APP_PID" 2> /dev/null
 }
 
+# An outbound mode as a radio button in the main menu, on or off.
+expect_mode() {
+    layout | scripts/tray-menu.py |
+        grep -qE "^  id=[0-9]+ type=radio state=$2 label='$1' enabled=True$" ||
+        fail "$1 is not a radio button in the main menu that is $2"
+}
+
+# The outbound modes are one choice of three: radio buttons in the main menu,
+# the current one on, and no "Outbound Modes" submenu around them any more.
+expect_outbound_modes() {
+    if layout | scripts/tray-menu.py | grep -q "label='Outbound Modes"; then
+        fail "an Outbound Modes entry: the modes have left that submenu"
+    fi
+    expect_mode "Rule Mode" on
+    expect_mode "Global Mode" off
+    expect_mode "Direct Mode" off
+    echo "ok: Rule Mode, Global Mode and Direct Mode are radio buttons in the main menu, Rule Mode on"
+}
+
 # "Exit" must end the application with 0. The application exits before it can
 # answer, so the call itself may report that; what matters is the exit.
 expect_exit() {
@@ -163,6 +186,7 @@ expect_property Title "Clash KDE"
 expect_property Status "Active"
 expect_property Menu "/MenuBar"
 expect_icon
+expect_outbound_modes
 
 layout | scripts/tray-menu.py > /dev/null || fail "could not read the menu layout"
 for label in "System Proxy" "TUN Mode" "Exit"; do
@@ -204,6 +228,7 @@ fi
 start_app "$SCENARIO" "$SECOND"
 DASHBOARD=$(menu_id "Dashboard") || fail "no Dashboard item although the click does not open the window"
 echo "ok: a Dashboard item while the click does not open the window"
+expect_outbound_modes
 
 click "$DASHBOARD" > /dev/null || fail "the Dashboard click was rejected"
 alive || fail "the application exited on Dashboard"
