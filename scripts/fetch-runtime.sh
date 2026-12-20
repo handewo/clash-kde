@@ -183,21 +183,27 @@ else
 fi
 
 # Links beside the executables. Absolute, so they work from any directory;
-# replaced, so a moved checkout is repaired.
+# replaced, so a moved checkout is repaired. Both build directories are made
+# here, so that a first build finds the links. Started without any, the
+# application makes an empty `resources` directory next to itself: an empty
+# one is taken away here, one with files in it is left alone.
 ROOT="$(pwd)"
-linked=false
 for profile in debug release; do
     directory="target/$profile"
-    [[ -d "$directory" ]] || continue
+    mkdir --parents "$directory"
+    if [[ -d "$directory/resources" && ! -L "$directory/resources" ]] && rmdir "$directory/resources" 2> /dev/null; then
+        say "took away the empty $directory/resources"
+    fi
     for name in "${LINKS[@]}"; do
         ln --symbolic --force --no-dereference "$ROOT/$BIN/$name" "$directory/$name"
     done
+    if [[ -d "$directory/resources" && ! -L "$directory/resources" ]]; then
+        # A directory with files in it is a place the application looks, so it stays.
+        say "$directory/resources holds files: the geodata is not linked there"
+        continue
+    fi
     ln --symbolic --force --no-target-directory "$ROOT/$RESOURCES" "$directory/resources"
     say "linked into $directory"
-    linked=true
 done
-if [[ "$linked" == false ]]; then
-    say "nothing to link into yet: build first"
-fi
 
 "$BIN/verge-mihomo" -v
