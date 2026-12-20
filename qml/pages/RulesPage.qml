@@ -88,7 +88,9 @@ Kirigami.Page {
     actions: [
         Kirigami.Action {
             text: I18n.t("kde.rules.providers") + (page.providersList.length > 0 ? (" (" + page.providersList.length + ")") : "")
-            icon.name: "view-list-tree"
+            // A rack of stored lists, the meaning the reference app gives this button
+            // (Material's Storage); not the document stack, which is Profiles in the sidebar.
+            icon.name: "drive-multidisk"
             onTriggered: providersDialog.open()
         },
         Kirigami.Action {
