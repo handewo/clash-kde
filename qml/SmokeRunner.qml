@@ -563,11 +563,17 @@ QtObject {
                     runner._ruleShown = page.columnWidth("rule");
                     runner._chainShown = page.columnWidth("chain");
                     page.beginColumnDrag("rule");
-                    page.moveColumnLine("rule", -30);
+                    page.smokeDragColumnLine("rule", -30);
                     page.endColumnDrag();
                 } else {
                     // Even the minimums do not fit: the table is wider than the window.
-                    // Scroll it and check that the headings move with the columns.
+                    // It shows its start, wherever the page reads from: the first column is
+                    // on show and the last is not. Scroll it and check that the headings
+                    // move with the columns.
+                    runner.record("tableShowsItsStart@" + sidebar,
+                        page.smokeColumnOnShow("network") && !page.smokeColumnOnShow("traffic"),
+                        "first column " + (page.smokeColumnOnShow("network") ? "on show" : "out of view") + ", last column "
+                            + (page.smokeColumnOnShow("traffic") ? "on show" : "out of view"));
                     runner._squeezedDrag = false;
                     runner._lineBeforeScroll = page.smokeColumnLineX("rule");
                     page.smokeScrollTable(120);
@@ -621,6 +627,18 @@ QtObject {
                     off === "" && scrolled === 120 && Math.abs(lineMoved - 120) <= 0.5 && captured,
                     "table scrolled " + scrolled + "px, headings moved " + lineMoved.toFixed(1) + "px"
                         + (off === "" ? "" : ", " + off));
+                // The scroll bar says where the table is and moves it: the handle is as far
+                // along its way as the table is scrolled on from its start, and putting it
+                // halfway scrolls the table halfway, the headings still over their columns.
+                const overflow = page.smokeTableOverflow();
+                const shown = page.smokeScrollBarFromStart();
+                page.smokePutScrollBar(0.5);
+                const scrolledTo = page.smokeTableScrollX();
+                runner.record("tableScrollBarFollows@" + sidebar,
+                    Math.abs(shown - scrolled / overflow) < 0.01 && Math.abs(scrolledTo - overflow / 2) <= 1
+                        && page.smokeColumnsAligned() === "",
+                    "handle at " + shown.toFixed(3) + " of the table's way with " + scrolled + " of " + overflow
+                        + "px scrolled; halfway scrolls it to " + Math.round(scrolledTo) + "px");
                 page.smokeScrollTable(0);
             }
             runner._narrowPage++;
@@ -645,13 +663,14 @@ QtObject {
     property int _hostAfterDrag: 0
 
     /**
-     * Moves the line between Rule and Chain the way dragging it does. It must
-     * follow the pointer, with Chain taking what Rule gives up and nothing
-     * else moving; stop where Rule reaches its minimum; measure from the start
-     * of the drag. The widths must be kept across leaving the page, and the
-     * line's double-click must give Rule its default width back, taken from
-     * Chain. The columns may be squeezed into the window this runs in, so
-     * everything is measured from the widths it shows.
+     * Moves the line between Rule and Chain the way dragging it does, through
+     * the line itself, which reads the pointer. It must follow the pointer,
+     * with Chain taking what Rule gives up and nothing else moving; stop where
+     * Rule reaches its minimum; measure from the start of the drag. The widths
+     * must be kept across leaving the page, and the line's double-click must
+     * give Rule its default width back, taken from Chain. The columns may be
+     * squeezed into the window this runs in, so everything is measured from
+     * the widths it shows.
      */
     function _startColumnResizeCheck() {
         _resizeStep = 0;
@@ -685,17 +704,17 @@ QtObject {
                 runner._hostBefore = page.columnWidth("host");
                 // 30 px to the left.
                 page.beginColumnDrag("rule");
-                page.moveColumnLine("rule", -30);
+                page.smokeDragColumnLine("rule", -30);
             } else if (runner._resizeStep === 1) {
                 runner._resizeStep = 2;
                 runner._follows = traded(30);
                 // Now 10 px from where the drag began, not 10 more.
-                page.moveColumnLine("rule", -10);
+                page.smokeDragColumnLine("rule", -10);
             } else if (runner._resizeStep === 2) {
                 runner._resizeStep = 3;
                 runner._fromStart = traded(10);
                 // 500 px to the left: as far as Rule can shrink, and no further.
-                page.moveColumnLine("rule", -500);
+                page.smokeDragColumnLine("rule", -500);
             } else if (runner._resizeStep === 3) {
                 runner._resizeStep = 4;
                 runner._asFar = runner._ruleShown - limits.rule;

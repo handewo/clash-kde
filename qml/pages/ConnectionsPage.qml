@@ -118,6 +118,67 @@ Kirigami.Page {
      */
     readonly property int tableWidth: listView.width + fitted.overflow
 
+    /**
+     * The narrowest the table can get: every column but Host at its minimum,
+     * and Host at its own. By that much the table is wider than the list even
+     * when the list has all of the scroll view's width.
+     */
+    readonly property int narrowestTableWidth: {
+        let total = rowFixedWidth + hostColumnMinWidth + Kirigami.Units.largeSpacing * 2;
+        for (const name in minColumnWidths)
+            total += minColumnWidths[name];
+        return total;
+    }
+
+    /**
+     * The width the vertical scroll bar takes from the list when it shows: what
+     * the scroll view keeps at its sides beyond the frame's own padding.
+     */
+    readonly property real _verticalBarWidth: scrollView.leftPadding + scrollView.rightPadding
+        - ((scrollView.background && scrollView.background.visible)
+            ? scrollView.background.leftPadding + scrollView.background.rightPadding : 0)
+
+    /**
+     * The horizontal scroll bar of the table is the table's own (the scroll
+     * view's is switched off, below). The bar and the list set each other's
+     * position; `_settingScroll` keeps the one from setting the other back
+     * while it is being set.
+     */
+    property bool _settingScroll: false
+
+    readonly property Connections _scrollFollow: Connections {
+        target: listView
+        function onContentXChanged() {
+            page.followTableScroll();
+        }
+    }
+
+    readonly property Connections _overflowFollow: Connections {
+        target: page
+        function onFittedChanged() {
+            page.followTableScroll();
+        }
+    }
+
+    /** Puts the scroll bar where the list is scrolled to. */
+    function followTableScroll() {
+        if (_settingScroll)
+            return;
+        _settingScroll = true;
+        tableScrollBar.position = Math.max(0, Math.min(1, listView.contentX / Math.max(1, fitted.overflow)))
+            * (1 - tableScrollBar.size);
+        _settingScroll = false;
+    }
+
+    /** Scrolls the list to where the user has put the scroll bar. */
+    function followScrollBar() {
+        if (_settingScroll)
+            return;
+        _settingScroll = true;
+        listView.contentX = tableScrollBar.position / (1 - tableScrollBar.size) * fitted.overflow;
+        _settingScroll = false;
+    }
+
     /** The column to the right of the given one: "" after the last one. */
     function columnRightOf(name: string): string {
         const at = columns.indexOf(name);
@@ -213,17 +274,66 @@ Kirigami.Page {
     }
 
     /**
-     * Hook of the headless self-test: where the line right of a column is,
-     * counted across the page, once the layout has caught up with the widths;
-     * -1 without such a column.
+     * Hook of the headless self-test: where the line right of a column is, the
+     * line the user drags, counted across the page; -1 without such a column.
      */
     function smokeColumnLineX(name: string): real {
+        const handle = _columnLine(name);
+        return handle ? handle.mapToItem(page, handle.width / 2, 0).x : -1;
+    }
+
+    /** The line the user drags right of the column `name`; null without one. */
+    function _columnLine(name: string): Item {
         const heads = headerRow.children;
         for (let i = 0; i < heads.length; ++i) {
-            if (String(heads[i].objectName) === "header-" + name)
-                return heads[i].mapToItem(page, heads[i].width, 0).x + columnSpacing / 2;
+            if (String(heads[i].objectName) !== "header-" + name)
+                continue;
+            const parts = heads[i].children;
+            for (let j = 0; j < parts.length; ++j) {
+                if (String(parts[j].objectName) === "line-" + name)
+                    return parts[j];
+            }
         }
-        return -1;
+        return null;
+    }
+
+    /**
+     * Hook of the headless self-test: drags the line right of the column `name`
+     * the way the user does, through the line itself: it reports the pointer's
+     * way, to the right when positive.
+     */
+    function smokeDragColumnLine(name: string, distance: real) {
+        const handle = _columnLine(name);
+        if (handle)
+            handle.dragged(distance);
+    }
+
+    /**
+     * Hook of the headless self-test: whether a column's heading is on show,
+     * whole, in the part of the table the list gives to see.
+     */
+    function smokeColumnOnShow(name: string): bool {
+        const heads = headerRow.children;
+        for (let i = 0; i < heads.length; ++i) {
+            if (String(heads[i].objectName) !== "header-" + name)
+                continue;
+            const x = heads[i].mapToItem(listView, 0, 0).x;
+            return x >= -0.5 && x + heads[i].width <= listView.width + 0.5;
+        }
+        return false;
+    }
+
+    /**
+     * Hook of the headless self-test: how far the scroll bar's handle is along
+     * its way from the left.
+     */
+    function smokeScrollBarFromStart(): real {
+        return tableScrollBar.position / (1 - tableScrollBar.size);
+    }
+
+    /** Hook of the headless self-test: puts the scroll bar's handle at `along` of its way from the left. */
+    function smokePutScrollBar(along: real) {
+        tableScrollBar.position = along * (1 - tableScrollBar.size);
     }
 
     /**
@@ -554,6 +664,8 @@ Kirigami.Page {
                         ColumnHandle {
                             id: line
 
+                            objectName: "line-" + headingCell.modelData
+
                             readonly property string column: headingCell.modelData
 
                             visible: page.columnRightOf(column).length > 0
@@ -583,14 +695,30 @@ Kirigami.Page {
         }
 
         QQC2.ScrollView {
+            id: scrollView
             Layout.fillWidth: true
             Layout.fillHeight: true
+            // No horizontal scroll bar of the scroll view's own: it took the place
+            // of the last rows, which made the vertical scroll bar necessary, whose
+            // room made the columns overflow, which kept it. Once both had appeared,
+            // as they could while a page began small, the columns stayed at their
+            // narrowest although the window had room for them. The table's own bar
+            // lies over the rows instead.
+            QQC2.ScrollBar.horizontal.policy: QQC2.ScrollBar.AlwaysOff
 
             ListView {
                 id: listView
                 clip: true
                 model: page.filteredConnections
                 contentWidth: page.tableWidth
+                // The horizontal scroll bar lies over the last rows: where it shows
+                // and the rows run under it, the last row gets its height at the end,
+                // so that it can scroll clear of it. Not where the table overflows only
+                // because of the vertical scroll bar: that room would keep the
+                // vertical bar, and with it the overflow, for good.
+                bottomMargin: (page.fitted.overflow > 0 && page.narrowestTableWidth > listView.width + page._verticalBarWidth)
+                    ? tableScrollBar.implicitHeight
+                    : 0
 
                 Kirigami.PlaceholderMessage {
                     anchors.centerIn: parent
@@ -717,6 +845,26 @@ Kirigami.Page {
                     }
                 }
             }
+
+            // The table's horizontal scroll bar, over the last rows of the list.
+            QQC2.ScrollBar {
+                id: tableScrollBar
+
+                parent: scrollView
+                z: 1
+                orientation: Qt.Horizontal
+                visible: size < 1
+                x: scrollView.leftPadding
+                y: scrollView.height - scrollView.bottomPadding - height
+                width: scrollView.availableWidth
+                size: listView.width / page.tableWidth
+                snapMode: QQC2.ScrollBar.NoSnap
+                active: pressed || hovered || listView.movingHorizontally
+
+                onPositionChanged: page.followScrollBar()
+                onSizeChanged: page.followTableScroll()
+            }
+
         }
     }
 
