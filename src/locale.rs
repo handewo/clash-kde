@@ -34,17 +34,14 @@ const LANGUAGE_VARIABLES: [&str; 7] = [
     "LC_COLLATE",
 ];
 
-/// The locale each bundled UI language is written in.
+/// The locale each bundled UI language is written in. `language` is anything
+/// [`i18n::normalize_locale`] accepts.
 #[must_use]
 pub fn posix_locale(language: &str) -> &'static str {
-    let lower = language.trim().to_ascii_lowercase();
-    let traditional_chinese = lower == "zhtw" || lower.starts_with("zh-tw") || lower.starts_with("zh-hk");
-    if traditional_chinese {
-        return "zh_TW.UTF-8";
-    }
-    match lower.split(['-', '_']).next().unwrap_or_default() {
+    match crate::i18n::normalize_locale(language) {
         "zh" => "zh_CN.UTF-8",
-        "jp" | "ja" => "ja_JP.UTF-8",
+        "zhtw" => "zh_TW.UTF-8",
+        "jp" => "ja_JP.UTF-8",
         "ko" => "ko_KR.UTF-8",
         "ar" => "ar_SA.UTF-8",
         "de" => "de_DE.UTF-8",
@@ -116,9 +113,18 @@ mod tests {
         assert_eq!(posix_locale("zh-CN"), "zh_CN.UTF-8");
         assert_eq!(posix_locale("zhtw"), "zh_TW.UTF-8");
         assert_eq!(posix_locale("zh-TW"), "zh_TW.UTF-8");
+        // Every way of writing Traditional Chinese gives Traditional glyphs.
+        assert_eq!(posix_locale("zh_TW"), "zh_TW.UTF-8");
+        assert_eq!(posix_locale("zh-Hant-HK"), "zh_TW.UTF-8");
+        assert_eq!(posix_locale("zh-HK"), "zh_TW.UTF-8");
+        assert_eq!(posix_locale("zh-Hans"), "zh_CN.UTF-8");
         assert_eq!(posix_locale("jp"), "ja_JP.UTF-8");
+        assert_eq!(posix_locale("ja-JP"), "ja_JP.UTF-8");
         assert_eq!(posix_locale("en"), "en_US.UTF-8");
         assert_eq!(posix_locale("de"), "de_DE.UTF-8");
+        assert_eq!(posix_locale("fa-IR"), "fa_IR.UTF-8");
+        assert_eq!(posix_locale("pt-BR"), "pt_BR.UTF-8");
+        assert_eq!(posix_locale("tt"), "tt_RU.UTF-8");
         assert_eq!(posix_locale("klingon"), "en_US.UTF-8");
         assert_eq!(posix_locale(""), "en_US.UTF-8");
     }

@@ -99,7 +99,7 @@ QtObject {
             busy = false;
         }, function (err) {
             busy = false;
-            Notice.error(I18n.t("shared.feedback.validation.config.failed"), (err && err.detail) ? String(err.detail) : "");
+            Notice.error(I18n.t("kde.validation.configFailed"), (err && err.detail) ? String(err.detail) : "");
             throw err;
         });
     }

@@ -158,10 +158,44 @@ QtObject {
         const zhTitle = I18n.t("kde.nav.proxies");
         const zhHelper = I18n.t("kde.settings.systemProxy") + I18n.runMode("NotRunning") + I18n.serviceState("notInstalled")
             + I18n.unlockStatus("No (IP Banned)") + I18n.colon + I18n.t("kde.profiles.usage", { "used": "1", "total": "2" });
-        // Leave the UI in the language the run was asked to screenshot.
-        I18n.setLanguage(Backend.smokeLanguage.length > 0 ? Backend.smokeLanguage : "en");
         record("i18nSwitch", enTitle === "Proxies" && zhTitle === "代理", enTitle + " / " + zhTitle);
         record("i18nHelpers", zhHelper === "系统代理未运行未安装不可用：1 / 2", zhHelper);
+
+        // Every language the Settings offer loads through that same path, in
+        // the name it is offered under, and shows its own words for what is on
+        // show first: the pages and the outbound modes. Three of the six may
+        // be the same as the English, for a language that writes "Global" and
+        // "TUN" as English does.
+        const problems = [];
+        const languages = JSON.parse(Backend.languagesJson());
+        const firstShown = ["kde.nav.settings", "kde.outbound.rule", "kde.outbound.global", "kde.outbound.direct",
+            "kde.toolbar.systemProxy", "kde.toolbar.tun"];
+        I18n.setLanguage("en");
+        const english = [];
+        for (let k = 0; k < firstShown.length; ++k)
+            english.push(I18n.t(firstShown[k]));
+        for (let i = 0; i < languages.length; ++i) {
+            const code = languages[i].code;
+            I18n.setLanguage(code);
+            if (I18n.language !== code)
+                problems.push(code + " loads as " + I18n.language);
+            let own = 0;
+            for (let k = 0; k < firstShown.length; ++k) {
+                const text = I18n.t(firstShown[k]);
+                if (text === firstShown[k] || text === "")
+                    problems.push(code + " has no " + firstShown[k]);
+                else if (text !== english[k])
+                    own++;
+            }
+            if (code !== "en" && own < 3)
+                problems.push(code + " shows English: " + own + " of 6 its own");
+        }
+        record("languagesLoad", problems.length === 0, languages.length + " offered" + (problems.length === 0 ? "" : ": " + problems.join("; ")));
+        // Leave the UI in the language the run was asked to screenshot, under
+        // the name of the bundle it is: "zhtw" must not load the Simplified one.
+        const wanted = Backend.smokeLanguage.length > 0 ? Backend.smokeLanguage : "en";
+        I18n.setLanguage(wanted);
+        record("runLanguage", I18n.language === wanted, wanted + " loads as " + I18n.language);
 
         // 2. Config round-trip & structured unknown-command failure
         Api.getVergeConfig().then(function (cfg) {
@@ -491,9 +525,10 @@ QtObject {
             if (pageId === "connections")
                 runner._checkConnectionsTable("connectionsColumnsAlign");
             if (pageId === "settings") {
-                // A number in front of every unit, whatever the language writes for them.
+                // A number in front of every unit, whatever the language writes for
+                // them and whether it puts a space between (Korean writes none).
                 const uptime = String(mainWindow.pageStack.currentItem.uptimeText);
-                runner.record("uptimeShown", /^\d+ \D+( \d+ \D+)*$/.test(uptime), uptime);
+                runner.record("uptimeShown", /^\d+ ?\D+( \d+ ?\D+)*$/.test(uptime), uptime);
             }
             runner._pageIndex++;
             runner._captureNextPage();
@@ -532,15 +567,49 @@ QtObject {
             _narrowWidth++;
         }
         if (_narrowWidth >= narrowSidebarWidths.length) {
-            mainWindow.sidebarWidth = _sidebarBeforeNarrow;
-            mainWindow.width = _sizeBeforeNarrow.width;
-            mainWindow.height = _sizeBeforeNarrow.height;
-            _startColumnResizeCheck();
+            // The window is still at its minimum: the list of languages has to fit in it.
+            mainWindow.switchPage("settings");
+            languageListTimer.start();
             return;
         }
         mainWindow.sidebarWidth = narrowSidebarWidths[_narrowWidth];
         mainWindow.switchPage(toolbarPages[_narrowPage]);
         narrowPaintTimer.start();
+    }
+
+    /**
+     * Opens the list of languages while the window is at its minimum size.
+     * Fourteen entries: the last has to be on show there as much as the first.
+     * Closes the list and gives the window its size back.
+     */
+    readonly property Timer languageListTimer: Timer {
+        interval: 300
+        repeat: false
+        onTriggered: {
+            const page = runner.mainWindow.pageStack.currentItem;
+            const opened = page.smokeOpenLanguageList();
+            runner.record("languageListOpens", opened, opened ? "" : "the Settings page has no list of languages");
+            languageListPaintTimer.start();
+        }
+    }
+
+    readonly property Timer languageListPaintTimer: Timer {
+        interval: 300
+        repeat: false
+        onTriggered: {
+            const page = runner.mainWindow.pageStack.currentItem;
+            const bottom = page.smokeLanguageListBottom();
+            const captured = Backend.captureWindow(Backend.smokeDir + "/narrow-settings-language-list.png");
+            runner.record("languageListFits", bottom >= 0 && bottom <= mainWindow.height + 0.5 && captured,
+                bottom < 0 ? "the list did not open" : "the list ends at y=" + Math.round(bottom) + " in a window " + Math.round(mainWindow.height) + " high");
+            // The window is too short for all the entries: the list scrolls, and its end is reached.
+            runner.record("languageListReachesLast", page.smokeLanguageListReachesLast(), "scrolled to the last language");
+            page.smokeCloseLanguageList();
+            mainWindow.sidebarWidth = runner._sidebarBeforeNarrow;
+            mainWindow.width = runner._sizeBeforeNarrow.width;
+            mainWindow.height = runner._sizeBeforeNarrow.height;
+            runner._startColumnResizeCheck();
+        }
     }
 
     readonly property Timer narrowPaintTimer: Timer {

@@ -24,11 +24,14 @@ FormCard.FormCardPage {
     property string uptimeText: "—"
 
     readonly property var logLevels: ["debug", "info", "warning", "error", "silent"]
-    readonly property var languageCodes: ["en", "zh"]
+    // The languages offered, in Clash Verge Rev's order and under the names each gives itself.
+    readonly property var languages: JSON.parse(Backend.languagesJson())
     readonly property var themeModes: ["system", "light", "dark"]
     readonly property var startPages: ["proxies", "profiles", "connections", "rules", "logs", "unlock", "settings"]
 
-    // Hooks of the headless self-test (`--smoke`): it captures the TUN settings.
+    // Hooks of the headless self-test (`--smoke`): it captures the TUN settings
+    // and opens the list of languages in the smallest window, where the last of
+    // them has to be on show as much as the first.
     function smokeOpenDialog() {
         tunDialog.loadAndOpen();
     }
@@ -39,6 +42,61 @@ FormCard.FormCardPage {
 
     function smokeIsDialogOpen(): bool {
         return tunDialog.visible;
+    }
+
+    function smokeOpenLanguageList(): bool {
+        const combo = page.languageCombo();
+        if (!combo)
+            return false;
+        // Bring the row into the window, as someone opening the list has it.
+        let flick = languageRow.parent;
+        while (flick && flick.contentY === undefined)
+            flick = flick.parent;
+        if (flick) {
+            const top = languageRow.mapToItem(flick.contentItem, 0, 0).y;
+            flick.contentY = Math.max(flick.originY, Math.min(top - 16, flick.contentHeight - flick.height));
+        }
+        combo.popup.open();
+        return true;
+    }
+
+    /** Where the open list of languages ends, counted from the top of the window; -1 while it is closed. */
+    function smokeLanguageListBottom(): real {
+        const combo = page.languageCombo();
+        if (!combo || !combo.popup.visible)
+            return -1;
+        return combo.popup.contentItem.mapToItem(null, 0, combo.popup.contentItem.height).y;
+    }
+
+    /**
+     * Whether the last language is on show in the open list once the list is
+     * scrolled to its end, as it has to be when the window is too short for
+     * all fourteen entries.
+     */
+    function smokeLanguageListReachesLast(): bool {
+        const combo = page.languageCombo();
+        if (!combo || !combo.popup.visible)
+            return false;
+        const list = combo.popup.contentItem;
+        list.positionViewAtEnd();
+        const last = list.itemAtIndex(list.count - 1);
+        return last !== null && last.mapToItem(list, 0, last.height).y <= list.height + 0.5;
+    }
+
+    function smokeCloseLanguageList() {
+        const combo = page.languageCombo();
+        if (combo)
+            combo.popup.close();
+    }
+
+    /** The drop-down the form delegate keeps its list in. */
+    function languageCombo() {
+        const items = languageRow.contentItem ? languageRow.contentItem.children : [];
+        for (let i = 0; i < items.length; ++i) {
+            if (items[i].popup && items[i].count !== undefined)
+                return items[i];
+        }
+        return null;
     }
 
     function refreshUptime() {
@@ -258,16 +316,17 @@ FormCard.FormCardPage {
 
     FormCard.FormCard {
         FormCard.FormComboBoxDelegate {
+            id: languageRow
             text: I18n.t("kde.settings.language")
-            model: ["English", "简体中文"]
-            currentIndex: I18n.language.indexOf("zh") === 0 ? 1 : 0
+            model: page.languages.map(function (language) { return language.name; })
+            currentIndex: Math.max(0, page.languages.findIndex(function (language) { return language.code === I18n.language; }))
             enabled: Backend.ready && !VergeStore.busy
             onActivated: function (idx) {
-                const code = page.languageCodes[idx] || "en";
-                if (code === I18n.language)
+                const language = page.languages[idx];
+                if (!language || language.code === I18n.language)
                     return;
-                I18n.setLanguage(code);
-                VergeStore.patch({ "language": code });
+                I18n.setLanguage(language.code);
+                VergeStore.patch({ "language": language.code });
                 // Fonts and the toolkit's own strings follow the process locale.
                 Notice.info(I18n.t("kde.settings.languageRestart"), "", 10000);
             }

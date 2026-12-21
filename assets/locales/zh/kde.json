@@ -77,6 +77,7 @@
   "profiles": {
     "importPlaceholder": "输入订阅链接（http:// 或 https://）…",
     "importAction": "导入",
+    "invalidUrl": "无效的订阅链接，请输入以 http:// 或 https:// 开头的地址",
     "newProfile": "新建配置",
     "updateAll": "全部更新",
     "reactivate": "重载",
@@ -494,6 +495,24 @@
     "mixedPortFallback": "端口 {{old}} 已被占用，本次会话改用 {{new}}",
     "mixedPortFallbackGeneric": "混合端口已回退到可用端口",
     "mixedPortFallbackError": "混合端口被占用，且回退失败"
+  },
+  "outbound": {
+    "rule": "规则",
+    "global": "全局",
+    "direct": "直连"
+  },
+  "validation": {
+    "configFailed": "订阅配置校验失败，请检查订阅配置文件，变更已撤销，错误详情：",
+    "configTerminated": "验证进程被终止，请检查是否有安全软件阻止了内核运行，或电脑 CPU/运行环境是否支持该内核程序。",
+    "scriptFileError": "脚本文件错误，变更已撤销",
+    "scriptSyntaxError": "脚本语法错误，变更已撤销",
+    "scriptMissingMain": "脚本错误，变更已撤销",
+    "scriptFileNotFound": "文件丢失，变更已撤销",
+    "yamlSyntaxError": "YAML 语法错误，变更已撤销",
+    "yamlReadError": "YAML 读取错误，变更已撤销",
+    "yamlMappingError": "YAML 映射错误，变更已撤销",
+    "mergeSyntaxError": "覆写文件语法错误，变更已撤销",
+    "mergeMappingError": "覆写文件映射错误，变更已撤销"
   },
   "sortBy": "排序方式"
 }

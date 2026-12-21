@@ -64,6 +64,18 @@ pub mod qobject {
         #[cxx_name = "localeJson"]
         fn locale_json(self: Pin<&mut Backend>, lang: QString) -> QString;
 
+        /// Returns the name of the bundled locale that `tag` names, `"en"` for
+        /// one that is not bundled (`"zh-TW"` is `"zhtw"`).
+        #[qinvokable]
+        #[cxx_name = "normalizeLocale"]
+        fn normalize_locale(self: Pin<&mut Backend>, tag: QString) -> QString;
+
+        /// Returns the languages the Settings offer, as a JSON array of
+        /// `{"code", "name"}` objects.
+        #[qinvokable]
+        #[cxx_name = "languagesJson"]
+        fn languages_json(self: Pin<&mut Backend>) -> QString;
+
         /// Applies `"light"`, `"dark"`, or `"system"` color scheme override via Qt 6 StyleHints.
         #[qinvokable]
         #[cxx_name = "setColorScheme"]
@@ -193,6 +205,14 @@ impl qobject::Backend {
     pub fn locale_json(self: Pin<&mut Self>, lang: QString) -> QString {
         let code = crate::i18n::normalize_locale(&lang.to_string());
         crate::i18n::locale_json(code).into()
+    }
+
+    pub fn normalize_locale(self: Pin<&mut Self>, tag: QString) -> QString {
+        crate::i18n::normalize_locale(&tag.to_string()).into()
+    }
+
+    pub fn languages_json(self: Pin<&mut Self>) -> QString {
+        crate::i18n::languages_json().into()
     }
 
     pub fn set_color_scheme(self: Pin<&mut Self>, mode: QString) {

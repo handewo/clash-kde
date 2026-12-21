@@ -100,7 +100,7 @@ QtObject {
     function importUrl(url: string): var {
         const trimmed = (url || "").trim();
         if (!/^https?:\/\//i.test(trimmed)) {
-            Notice.error(I18n.t("profiles.page.feedback.errors.invalidUrl"), "");
+            Notice.error(I18n.t("kde.profiles.invalidUrl"), "");
             return Promise.reject({ "detail": "invalid URL" });
         }
         busy = true;
@@ -122,7 +122,7 @@ QtObject {
 
         // 1. First try with system proxy (or direct if system proxy is off), matching CVR.
         return Api.importProfile(trimmed, { "with_proxy": true }).then(function () {
-            return onSuccess("shared.feedback.notifications.importSubscriptionSuccess");
+            return onSuccess("kde.notice.subscriptionImported");
         }, function (initialErr) {
             const detail = (initialErr && initialErr.detail) ? String(initialErr.detail) : "";
             if (detail.toLowerCase().indexOf("legacy tls") >= 0)
@@ -131,12 +131,12 @@ QtObject {
             // 2. Retry through the running Clash core proxy (`self_proxy: true`), matching CVR.
             if (RunState.coreRunning) {
                 return Api.importProfile(trimmed, { "with_proxy": false, "self_proxy": true }).then(function () {
-                    return onSuccess("shared.feedback.notifications.importSubscriptionSuccess");
+                    return onSuccess("kde.notice.subscriptionImported");
                 }, function (retryErr) {
                     // 3. If system proxy was active on attempt 1, try direct as a last resort.
                     if (VergeStore.observedSystemProxyEnabled) {
                         return Api.importProfile(trimmed, { "with_proxy": false, "self_proxy": false }).then(function () {
-                            return onSuccess("shared.feedback.notifications.importSubscriptionSuccess");
+                            return onSuccess("kde.notice.subscriptionImported");
                         }, function () {
                             return onFail(retryErr);
                         });
@@ -147,7 +147,7 @@ QtObject {
 
             if (VergeStore.observedSystemProxyEnabled) {
                 return Api.importProfile(trimmed, { "with_proxy": false, "self_proxy": false }).then(function () {
-                    return onSuccess("shared.feedback.notifications.importSubscriptionSuccess");
+                    return onSuccess("kde.notice.subscriptionImported");
                 }, function () {
                     return onFail(initialErr);
                 });

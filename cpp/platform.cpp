@@ -10,6 +10,7 @@
 #include <QtGui/QImage>
 #include <QtGui/QPixmap>
 #include <QtQuick/QQuickWindow>
+#include <QtCore/QCoreApplication>
 #include <QtCore/QDir>
 #include <QtCore/QFileInfo>
 #include <QtCore/QLibraryInfo>
@@ -172,25 +173,39 @@ void
 installQtTranslations()
 {
   auto* app = QCoreApplication::instance();
-  const QString locale = QLocale::system().name();
   const QString qtCatalogs = QLibraryInfo::path(QLibraryInfo::TranslationsPath);
   const QString kdeCatalogs =
     QStandardPaths::locate(QStandardPaths::GenericDataLocation, QStringLiteral("locale"), QStandardPaths::LocateDirectory);
-  const QStringList catalogs = {
+  // The languages of the process locale, most specific first: "pt-BR", then
+  // "pt". KDE's catalogs are named by either ("pt_BR", but "de"), and a
+  // translator only drops a country from a file name, not from a directory.
+  const QStringList languages = QLocale::system().uiLanguages();
+  QStringList files;
+  for (const QString& name : languages) {
+    const QString locale = QString(name).replace(QLatin1Char('-'), QLatin1Char('_'));
     // Standard buttons and messages of Qt and Qt Quick Controls.
-    qtCatalogs + QStringLiteral("/qtbase_") + locale + QStringLiteral(".qm"),
-    qtCatalogs + QStringLiteral("/qtdeclarative_") + locale + QStringLiteral(".qm"),
-    // The QML of the KDE libraries.
-    kdeCatalogs + QLatin1Char('/') + locale + QStringLiteral("/LC_MESSAGES/libkirigami6_qt.qm"),
-    kdeCatalogs + QLatin1Char('/') + locale + QStringLiteral("/LC_MESSAGES/qqc2desktopstyle_qt.qm"),
-  };
-  for (const QString& path : catalogs) {
-    auto* translator = new QTranslator(app);
-    if (!translator->load(path)) {
-      delete translator;
-      continue;
+    for (const QString& catalog : { QStringLiteral("qtbase"), QStringLiteral("qtdeclarative") }) {
+      const QString file = qtCatalogs + QLatin1Char('/') + catalog + QLatin1Char('_') + locale + QStringLiteral(".qm");
+      if (QFileInfo::exists(file) && !files.contains(file)) {
+        files.append(file);
+      }
     }
-    app->installTranslator(translator);
+    // The QML of the KDE libraries.
+    for (const QString& catalog : { QStringLiteral("libkirigami6_qt"), QStringLiteral("qqc2desktopstyle_qt") }) {
+      const QString file = kdeCatalogs + QLatin1Char('/') + locale + QStringLiteral("/LC_MESSAGES/") + catalog + QStringLiteral(".qm");
+      if (QFileInfo::exists(file) && !files.contains(file)) {
+        files.append(file);
+      }
+    }
+  }
+  // The translator installed last is asked first, so the most specific goes last.
+  for (auto it = files.crbegin(); it != files.crend(); ++it) {
+    auto* translator = new QTranslator(app);
+    if (translator->load(*it)) {
+      app->installTranslator(translator);
+    } else {
+      delete translator;
+    }
   }
 }
 

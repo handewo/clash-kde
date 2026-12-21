@@ -77,6 +77,7 @@
   "profiles": {
     "importPlaceholder": "Enter subscription URL (http:// or https://)…",
     "importAction": "Import",
+    "invalidUrl": "Invalid subscription URL. Please enter a URL starting with http:// or https://",
     "newProfile": "New Profile",
     "updateAll": "Update All",
     "reactivate": "Reload",
@@ -494,6 +495,24 @@
     "mixedPortFallback": "Port {{old}} is in use; using {{new}} for this session",
     "mixedPortFallbackGeneric": "The mixed port fell back to an available port",
     "mixedPortFallbackError": "Failed to fall back from the occupied mixed port"
+  },
+  "outbound": {
+    "rule": "Rule",
+    "global": "Global",
+    "direct": "Direct"
+  },
+  "validation": {
+    "configFailed": "Subscription configuration validation failed. Please check the subscription configuration file; modifications have been rolled back.",
+    "configTerminated": "The validation process was terminated. Please check whether security software is preventing the core from running, or whether your computer's CPU and runtime environment support the core executable.",
+    "scriptFileError": "Script file error, changes reverted",
+    "scriptSyntaxError": "Script syntax error, changes reverted",
+    "scriptMissingMain": "Script error, changes reverted",
+    "scriptFileNotFound": "File missing, changes reverted",
+    "yamlSyntaxError": "YAML syntax error, changes reverted",
+    "yamlReadError": "YAML read error, changes reverted",
+    "yamlMappingError": "YAML mapping error, changes reverted",
+    "mergeSyntaxError": "Merge file syntax error, changes reverted",
+    "mergeMappingError": "Merge file mapping error, changes reverted"
   },
   "sortBy": "Sort by"
 }

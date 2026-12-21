@@ -214,37 +214,37 @@ QtObject {
             error(I18n.t("kde.notice.validationBootError"), detail);
             break;
         case "config_validate::error":
-            error(I18n.t("shared.feedback.validation.config.failed"), detail);
+            error(I18n.t("kde.validation.configFailed"), detail);
             break;
         case "config_validate::process_terminated":
-            error(I18n.t("shared.feedback.validation.config.processTerminated"), "");
+            error(I18n.t("kde.validation.configTerminated"), "");
             break;
         case "config_validate::script_error":
-            error(I18n.t("shared.feedback.validation.script.fileError"), detail);
+            error(I18n.t("kde.validation.scriptFileError"), detail);
             break;
         case "config_validate::script_syntax_error":
-            error(I18n.t("shared.feedback.validation.script.syntaxError"), detail);
+            error(I18n.t("kde.validation.scriptSyntaxError"), detail);
             break;
         case "config_validate::script_missing_main":
-            error(I18n.t("shared.feedback.validation.script.missingMain"), detail);
+            error(I18n.t("kde.validation.scriptMissingMain"), detail);
             break;
         case "config_validate::file_not_found":
-            error(I18n.t("shared.feedback.validation.script.fileNotFound"), detail);
+            error(I18n.t("kde.validation.scriptFileNotFound"), detail);
             break;
         case "config_validate::yaml_syntax_error":
-            error(I18n.t("shared.feedback.validation.yaml.syntaxError"), detail);
+            error(I18n.t("kde.validation.yamlSyntaxError"), detail);
             break;
         case "config_validate::yaml_read_error":
-            error(I18n.t("shared.feedback.validation.yaml.readError"), detail);
+            error(I18n.t("kde.validation.yamlReadError"), detail);
             break;
         case "config_validate::yaml_mapping_error":
-            error(I18n.t("shared.feedback.validation.yaml.mappingError"), detail);
+            error(I18n.t("kde.validation.yamlMappingError"), detail);
             break;
         case "config_validate::merge_syntax_error":
-            error(I18n.t("shared.feedback.validation.merge.syntaxError"), detail);
+            error(I18n.t("kde.validation.mergeSyntaxError"), detail);
             break;
         case "config_validate::merge_mapping_error":
-            error(I18n.t("shared.feedback.validation.merge.mappingError"), detail);
+            error(I18n.t("kde.validation.mergeMappingError"), detail);
             break;
         case "config_core::change_success":
             success(I18n.t("kde.core.switchedTo", { "name": detail }), "");

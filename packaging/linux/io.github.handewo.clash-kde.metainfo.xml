@@ -7,6 +7,19 @@
   <project_license>GPL-3.0-only</project_license>
   <name>Clash KDE</name>
   <summary>Native KDE Plasma proxy client with Clash Verge Rev features</summary>
+  <summary xml:lang="ar">عميل وكيل أصيل لـ KDE Plasma بميزات Clash Verge Rev</summary>
+  <summary xml:lang="de">Nativer KDE-Plasma-Proxy-Client mit den Funktionen von Clash Verge Rev</summary>
+  <summary xml:lang="es">Cliente proxy nativo para KDE Plasma con las funciones de Clash Verge Rev</summary>
+  <summary xml:lang="fa">کلاینت پراکسی بومی KDE Plasma با امکانات Clash Verge Rev</summary>
+  <summary xml:lang="id">Klien proksi KDE Plasma native dengan fitur Clash Verge Rev</summary>
+  <summary xml:lang="ja">Clash Verge Rev の機能を備えたネイティブ KDE Plasma プロキシクライアント</summary>
+  <summary xml:lang="ko">Clash Verge Rev 기능을 갖춘 네이티브 KDE Plasma 프록시 클라이언트</summary>
+  <summary xml:lang="pt">Cliente proxy nativo do KDE Plasma com recursos do Clash Verge Rev</summary>
+  <summary xml:lang="ru">Родной прокси-клиент для KDE Plasma с возможностями Clash Verge Rev</summary>
+  <summary xml:lang="tr">Clash Verge Rev özelliklerine sahip yerel KDE Plasma vekil istemcisi</summary>
+  <summary xml:lang="tt">Clash Verge Rev мөмкинлекләре булган KDE Plasma өчен туган прокси клиенты</summary>
+  <summary xml:lang="zh-CN">具有 Clash Verge Rev 功能的原生 KDE Plasma 代理客户端</summary>
+  <summary xml:lang="zh-TW">具備 Clash Verge Rev 功能的原生 KDE Plasma 代理用戶端</summary>
   <description>
     <p>
       Clash KDE is a single-process, native KDE Plasma 6 proxy client combining the Rust proxy
@@ -19,6 +32,23 @@
       integration, and an optional Plasma 6 panel widget and CLI.
     </p>
   </description>
+  <!-- The languages the Settings offer, the 14 of Clash Verge Rev. -->
+  <languages>
+    <lang percentage="100">ar</lang>
+    <lang percentage="100">de</lang>
+    <lang percentage="100">en</lang>
+    <lang percentage="100">es</lang>
+    <lang percentage="100">fa</lang>
+    <lang percentage="100">id</lang>
+    <lang percentage="100">ja</lang>
+    <lang percentage="100">ko</lang>
+    <lang percentage="100">pt</lang>
+    <lang percentage="100">ru</lang>
+    <lang percentage="100">tr</lang>
+    <lang percentage="100">tt</lang>
+    <lang percentage="100">zh-CN</lang>
+    <lang percentage="100">zh-TW</lang>
+  </languages>
   <launchable type="desktop-id">io.github.handewo.clash-kde.desktop</launchable>
   <url type="homepage">https://github.com/handewo/clash-kde</url>
   <developer id="io.github.handewo.clash-kde">

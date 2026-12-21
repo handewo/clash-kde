@@ -10,9 +10,10 @@ import io.github.handewo.clash_kde
 
 /**
  * UI localization singleton backed by Clash Verge Rev's bundled locales plus
- * `kde.json` overlays (en + zh, fallback to `en` for missing keys). All
- * user-visible text goes through here; `scripts/i18n-check.py` verifies that
- * every key resolves in both languages and that nothing uses `qsTr`.
+ * `kde.json` overlays (the languages Clash Verge Rev offers, fallback to `en`
+ * for missing keys). All user-visible text goes through here;
+ * `scripts/i18n-check.py` verifies that every key resolves in every language
+ * and that nothing uses `qsTr`.
  *
  * Every call to `t(key, vars)` reads `revision` so QML property bindings
  * automatically re-evaluate when the active language changes.
@@ -20,6 +21,7 @@ import io.github.handewo.clash_kde
 QtObject {
     id: i18n
 
+    // A bundled locale's name, whatever the configuration calls it ("zh-TW" is "zhtw").
     property string language: "en"
     property int revision: 0
     property var _fallback: null
@@ -51,7 +53,7 @@ QtObject {
     function setLanguage(lang: string) {
         // Not `lang.length > 0`: Qt 6.10.1's QML compiler, which RHEL 10 ships, turns that into
         // code that crashes when it runs (Qt fixed it in 6.10.2). An empty string is falsy just the same.
-        const next = lang ? lang : "en";
+        const next = Backend.normalizeLocale(lang ? lang : "en");
         language = next;
         _active = _parse(Backend.localeJson(next));
         revision++;

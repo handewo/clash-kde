@@ -65,9 +65,9 @@ QQC2.ToolBar {
 
             Repeater {
                 model: [
-                    { "id": "rule", "key": "proxies.page.modes.rule" },
-                    { "id": "global", "key": "proxies.page.modes.global" },
-                    { "id": "direct", "key": "proxies.page.modes.direct" }
+                    { "id": "rule", "key": "kde.outbound.rule" },
+                    { "id": "global", "key": "kde.outbound.global" },
+                    { "id": "direct", "key": "kde.outbound.direct" }
                 ]
 
                 delegate: QQC2.ToolButton {
