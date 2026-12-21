@@ -143,6 +143,11 @@ QtObject {
         record("backendReady", Backend.ready === true, "Backend.ready=" + Backend.ready);
         record("trayAvailable", Backend.trayAvailable === true, "Backend.trayAvailable=" + Backend.trayAvailable);
         record("coreRunning", RunState.coreRunning === true, "mode=" + RunState.mode);
+        // The layout stays left-to-right for every language, as Clash Verge Rev's
+        // does, whatever direction the process locale reads in (an Arabic or
+        // Persian one makes Qt mirror an application at start-up).
+        record("leftToRight", Qt.application.layoutDirection === Qt.LeftToRight,
+            "application " + Qt.application.layoutDirection + " (1 is right-to-left)");
         mainWindow.globalDrawer.footer.smokeShowIpInfo(sampleIpInfo);
 
         // 1. i18n en <-> zh live check. Both sides are set explicitly: a fresh

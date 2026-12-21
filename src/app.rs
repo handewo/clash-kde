@@ -162,6 +162,7 @@ fn run_application(is_smoke: bool, start_core: bool, mock_mihomo: bool, deep_lin
     bridge::platform::ffi::setApplicationIdentity("clash-kde", "clash-kde", APP_ID);
     bridge::platform::ffi::ensureIconTheme();
     bridge::platform::ffi::setApplicationIcon(kde_platform::icons::icons().application_png);
+    bridge::platform::ffi::keepLeftToRight();
     bridge::platform::ffi::installQtTranslations();
 
     // Install ports before loading QML so any event or window request has a

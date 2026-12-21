@@ -14,6 +14,12 @@
 //! So the locale environment is set to the UI language's locale before the
 //! toolkit starts. A later language change therefore takes full effect after
 //! a restart; the settings page says so.
+//!
+//! A right-to-left locale has a second effect, which is not wanted: Qt then
+//! mirrors the whole application at start-up, and the layout is left-to-right
+//! for every language, as Clash Verge Rev's is. `keepLeftToRight` in
+//! `cpp/platform.cpp` keeps it so; it is called right after the application
+//! exists.
 
 /// Locale environment variables that decide the language, formats and font
 /// choice. The `LC_*` variables for paper size, units, names and addresses are

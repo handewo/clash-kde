@@ -163,6 +163,12 @@ setColorScheme(const ::rust::Str mode)
 }
 
 void
+keepLeftToRight()
+{
+  QGuiApplication::setLayoutDirection(Qt::LeftToRight);
+}
+
+void
 installQtTranslations()
 {
   auto* app = QCoreApplication::instance();

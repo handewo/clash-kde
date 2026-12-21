@@ -7,8 +7,10 @@
 #   scripts/smoke.sh [OUTPUT_DIR] [--offscreen] [--dark]
 #
 # Builds, runs `clash-kde --smoke` without a display and leaves screenshots
-# plus report.json in OUTPUT_DIR (default: build/smoke), once in English and
-# once in Simplified Chinese under zh/: one per page (<page>.png), the pages
+# plus report.json in OUTPUT_DIR (default: build/smoke), once in English, once
+# in Simplified Chinese under zh/ and once in Arabic under ar/ (a right-to-left
+# locale, where the layout is checked on staying left-to-right): one per page
+# (<page>.png), the pages
 # with a filter bar at the smallest window size (narrow-<page>-<sidebar>.png,
 # where no control may be cut off; narrow-connections-<sidebar>-after.png shows
 # the Connections table after a line was dragged there, or scrolled when even
@@ -118,6 +120,14 @@ mkdir -p "$OUTPUT_DIR/zh"
 rm --force "$OUTPUT_DIR"/zh/*.png "$OUTPUT_DIR"/zh/report.json
 new_dark_run
 run_app --smoke --screenshot-dir "$OUTPUT_DIR/zh" --smoke-lang zh --exit-after "${SMOKE_TIMEOUT:-60}" "${DARK_ARGS[@]}"
+
+# And in Arabic. Its locale makes Qt mirror an application at start-up, so this
+# run is where the layout is checked on staying left-to-right; every run cycles
+# through all the languages the Settings offer.
+mkdir -p "$OUTPUT_DIR/ar"
+rm --force "$OUTPUT_DIR"/ar/*.png "$OUTPUT_DIR"/ar/report.json
+new_dark_run
+run_app --smoke --screenshot-dir "$OUTPUT_DIR/ar" --smoke-lang ar --exit-after "${SMOKE_TIMEOUT:-60}" "${DARK_ARGS[@]}"
 
 # Verify saved window geometry is restored on a subsequent launch.
 GEOM_DIR="$(mktemp -d)"
