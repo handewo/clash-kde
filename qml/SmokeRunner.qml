@@ -554,6 +554,16 @@ QtObject {
                 ? "the page has no filter bar"
                 : ("bar " + Math.round(layout.width) + "px wide, " + (outside === "" ? "all controls inside" : "cut off:" + outside));
             runner.record("narrowBar:" + pageId + "@" + sidebar, outside === "" && captured, detail);
+            if (pageId === "logs") {
+                // How the Logs bar is laid out besides. On two rows the field has the
+                // bar to itself and the levels start at the bar's edge; on one row the
+                // levels end at the far edge and the field kept its least width.
+                const shape = page.smokeBarShape();
+                const laidOut = shape.rows === 2
+                    ? shape.field >= Math.min(360, shape.bar) - 1 && shape.x <= 1 && shape.width <= shape.bar + 0.5
+                    : shape.field >= 119.5 && shape.x + shape.width <= shape.bar + 0.5 && shape.lines === 1;
+                runner.record("logsBarLaysOut@" + sidebar, laidOut, (laidOut ? "" : "not laid out: ") + shape.text);
+            }
             if (pageId === "connections") {
                 runner._checkConnectionsTable("narrowConnectionsColumns@" + sidebar);
                 if (page.smokeTableOverflow() === 0) {
@@ -930,6 +940,9 @@ QtObject {
                 report += " one ending at x=" + Math.round(child.x + child.width);
             else if (child.y + child.height > layout.height + 0.5)
                 report += " one ending at y=" + Math.round(child.y + child.height);
+            // What a group that wraps its controls holds may stick out of the group.
+            else if (child instanceof Flow)
+                report += _controlsOutside(child);
         }
         return report;
     }

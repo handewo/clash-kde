@@ -147,11 +147,53 @@ Kirigami.Page {
     ]
 
     // The level buttons move below the search field once the bar is too
-    // narrow for both side by side.
+    // narrow for both side by side. They are measured on one line: a Flow
+    // tells the width of the lines it is on now, and once its buttons had
+    // wrapped that made the bar think there was room beside the field again.
     readonly property int toolbarRows: {
         const gap = toolbarLayout.columnSpacing;
-        const needed = filterField.Layout.minimumWidth + levelGroup.implicitWidth + gap * 2;
+        const needed = filterField.Layout.minimumWidth + levelGroupNeeded + gap * 2;
         return toolbarLayout.width >= needed ? 1 : 2;
+    }
+
+    /** The width the level buttons take together on one line. */
+    readonly property real levelGroupNeeded: {
+        const buttons = levelGroupButtons();
+        let total = levelGroup.spacing * (buttons.length - 1);
+        for (let i = 0; i < buttons.length; ++i)
+            total += buttons[i].implicitWidth;
+        return Math.max(0, total);
+    }
+
+    /** How much of the bar the level buttons may take: all of it on their own line, the rest otherwise. */
+    readonly property real levelGroupRoom: toolbarLayout.width
+        - (toolbarRows === 1 ? filterField.Layout.minimumWidth + toolbarLayout.columnSpacing * 2 : 0)
+
+    function levelGroupButtons() {
+        const buttons = [];
+        const items = levelGroup.children;
+        for (let i = 0; i < items.length; ++i) {
+            if (items[i] instanceof QQC2.ToolButton)
+                buttons.push(items[i]);
+        }
+        return buttons;
+    }
+
+    // Hook of the headless self-test (`--smoke`): how the filter bar is laid out.
+    function smokeBarShape() {
+        const buttons = levelGroupButtons();
+        const line = buttons.length > 0 ? buttons[0].height : 0;
+        const lines = line > 0 ? Math.round(levelGroup.height / line) : 0;
+        return {
+            "rows": toolbarRows,
+            "bar": toolbarLayout.width,
+            "field": filterField.width,
+            "x": levelGroup.x,
+            "width": levelGroup.width,
+            "lines": lines,
+            "text": toolbarRows + " row(s), field " + Math.round(filterField.width) + " of " + Math.round(toolbarLayout.width)
+                + " px, levels " + Math.round(levelGroup.width) + " px wide at x " + Math.round(levelGroup.x) + " on " + lines + " line(s)"
+        };
     }
 
     header: QQC2.ToolBar {
@@ -180,15 +222,23 @@ Kirigami.Page {
                 Layout.column: 1
             }
 
-            // Log levels
-            RowLayout {
+            // Log levels. On their own line they wrap onto another when even
+            // that is narrower than the five of them, as it is for a language
+            // with long words for them (Russian, Spanish).
+            Flow {
                 id: levelGroup
                 Layout.row: page.toolbarRows - 1
                 Layout.column: page.toolbarRows === 1 ? 2 : 0
                 Layout.fillHeight: true
+                Layout.preferredWidth: Math.min(page.levelGroupNeeded, page.levelGroupRoom)
+                Layout.alignment: Qt.AlignLeading
                 spacing: 2
 
+                // Invisible, so that the flow does not lay its buttons out
+                // around an empty item.
                 Repeater {
+                    visible: false
+
                     model: [
                         { "id": "all", "key": "kde.logs.levelAll" },
                         { "id": "debug", "key": "kde.logs.levelDebug" },
