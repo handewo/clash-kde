@@ -219,7 +219,8 @@ Kirigami.ApplicationWindow {
             },
             Kirigami.Action {
                 text: I18n.t("kde.nav.unlock")
-                icon.name: "speedometer-symbolic"
+                // An open padlock, as Clash Verge Rev's `unlock.svg` for its page.
+                icon.name: "unlock-symbolic"
                 checked: root.currentPageId === "unlock"
                 onTriggered: root.switchPage("unlock")
             },
