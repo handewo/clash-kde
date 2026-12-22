@@ -162,3 +162,41 @@ pub fn app_startup_time() -> Instant {
 pub fn is_admin() -> bool {
     PLATFORM.read().appinfo.app_is_admin
 }
+
+/// The release page of the privileged service the application ships. The
+/// service is Clash Verge Rev's `clash-verge-service`: `scripts/fetch-runtime.sh`
+/// takes it from the release that is named after the version of the client
+/// library the backend is built against, and checks it against the release's
+/// `SHA256SUMS`. The Settings say so where the service is installed from.
+#[must_use]
+pub fn service_release_url() -> String {
+    format!(
+        "https://github.com/clash-verge-rev/clash-verge-service-ipc/releases/tag/v{}",
+        clash_verge_service_ipc::VERSION
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::service_release_url;
+
+    #[test]
+    fn the_service_release_page_is_named_after_the_client_library() {
+        let url = service_release_url();
+        assert!(url.starts_with("https://github.com/clash-verge-rev/clash-verge-service-ipc/releases/tag/v"));
+        assert!(url.ends_with(clash_verge_service_ipc::VERSION));
+        assert!(!url.contains(char::is_whitespace));
+    }
+
+    #[test]
+    fn the_service_the_build_fetches_is_that_release() {
+        // What the page names has to be what the fetch script downloads by
+        // default, or the Settings would send the user to the wrong release.
+        let script = include_str!("../../../scripts/fetch-runtime.sh");
+        let Some((_, rest)) = script.split_once("SERVICE_VERSION=\"${SERVICE_VERSION:-") else {
+            unreachable!("scripts/fetch-runtime.sh no longer sets SERVICE_VERSION as it did");
+        };
+        let version = rest.split(['}', '"']).next().unwrap_or("");
+        assert_eq!(version, clash_verge_service_ipc::VERSION);
+    }
+}

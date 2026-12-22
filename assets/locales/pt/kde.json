@@ -373,6 +373,7 @@
   },
   "service": {
     "tunReady": "Pronto",
+    "about": "O clash-verge-service do Clash Verge Rev (GPL-3.0), retirado de {{release}} quando o clash-kde foi compilado e verificado com SHA-256. O sistema o lista como “Clash Verge Service”.",
     "tunNeedsService": "Requer o serviço privilegiado"
   },
   "sysproxy": {

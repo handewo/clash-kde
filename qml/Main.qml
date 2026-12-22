@@ -318,6 +318,17 @@ Kirigami.ApplicationWindow {
     Component { id: unlockPageComponent; UnlockPage {} }
     Component { id: settingsPageComponent; SettingsPage {} }
 
+    // Hooks of the headless self-test (`--smoke`) for the Privileged Service
+    // dialog, which is opened as the Settings page opens it: what it says about
+    // where the service comes from, and a way to close it.
+    function smokeServiceSource() {
+        return globalServiceDialog.smokeSource();
+    }
+
+    function smokeCloseServiceDialog() {
+        globalServiceDialog.close();
+    }
+
     // The headless self-test (`--smoke`) checks the window from the inside.
     Loader {
         active: Backend.smoke

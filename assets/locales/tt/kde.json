@@ -373,6 +373,7 @@
   },
   "service": {
     "tunReady": "Әзер",
+    "about": "Clash Verge Rev проектының clash-verge-service хезмәте (GPL-3.0); clash-kde төзелгәндә {{release}} релизыннан алынган һәм SHA-256 белән тикшерелгән. Система аны “Clash Verge Service” дип күрсәтә.",
     "tunNeedsService": "Аерым хокуклы хезмәт кирәк"
   },
   "sysproxy": {

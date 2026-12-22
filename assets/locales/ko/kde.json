@@ -373,6 +373,7 @@
   },
   "service": {
     "tunReady": "준비됨",
+    "about": "Clash Verge Rev의 clash-verge-service(GPL-3.0)입니다. clash-kde를 빌드할 때 {{release}}에서 가져와 SHA-256으로 확인했습니다. 시스템에는 “Clash Verge Service”로 표시됩니다.",
     "tunNeedsService": "특권 서비스가 필요합니다"
   },
   "sysproxy": {

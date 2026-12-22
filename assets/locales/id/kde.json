@@ -373,6 +373,7 @@
   },
   "service": {
     "tunReady": "Siap",
+    "about": "clash-verge-service dari Clash Verge Rev (GPL-3.0), diambil dari {{release}} saat clash-kde dibangun dan diperiksa dengan SHA-256. Sistem mencantumkannya sebagai “Clash Verge Service”.",
     "tunNeedsService": "Memerlukan layanan istimewa"
   },
   "sysproxy": {

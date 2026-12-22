@@ -76,6 +76,12 @@ pub mod qobject {
         #[cxx_name = "languagesJson"]
         fn languages_json(self: Pin<&mut Backend>) -> QString;
 
+        /// Returns the address of the release page of the privileged service
+        /// the application ships, from where the build took it.
+        #[qinvokable]
+        #[cxx_name = "serviceReleaseUrl"]
+        fn service_release_url(self: Pin<&mut Backend>) -> QString;
+
         /// Applies `"light"`, `"dark"`, or `"system"` color scheme override via Qt 6 StyleHints.
         #[qinvokable]
         #[cxx_name = "setColorScheme"]
@@ -213,6 +219,10 @@ impl qobject::Backend {
 
     pub fn languages_json(self: Pin<&mut Self>) -> QString {
         crate::i18n::languages_json().into()
+    }
+
+    pub fn service_release_url(self: Pin<&mut Self>) -> QString {
+        clash_core::platform_info::service_release_url().into()
     }
 
     pub fn set_color_scheme(self: Pin<&mut Self>, mode: QString) {

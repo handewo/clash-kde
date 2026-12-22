@@ -373,6 +373,7 @@
   },
   "service": {
     "tunReady": "Bereit",
+    "about": "clash-verge-service aus Clash Verge Rev (GPL-3.0), beim Erstellen von clash-kde aus {{release}} übernommen und mit SHA-256 geprüft. Das System führt ihn als „Clash Verge Service“.",
     "tunNeedsService": "Erfordert den privilegierten Dienst"
   },
   "sysproxy": {

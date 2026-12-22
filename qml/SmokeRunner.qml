@@ -1027,11 +1027,93 @@ QtObject {
 
     function _captureNextDialog() {
         if (_dialogIndex >= dialogs.length) {
-            _verifyCloseHides();
+            _captureServiceDialog();
             return;
         }
         mainWindow.switchPage(dialogs[_dialogIndex]);
         dialogOpenTimer.start();
+    }
+
+    /**
+     * The Privileged Service dialog, opened the way the Settings page opens it.
+     * The service is not this application's, so the dialog has to say where it
+     * comes from and to link to its release; and all of that has to be on show
+     * inside the window, at the window's usual size and at its smallest one.
+     */
+    function _captureServiceDialog() {
+        Notice.requestService("settings");
+        serviceDialogTimer.start();
+    }
+
+    /** What is wrong with the dialog as `shown` describes it; nothing when all is well. */
+    function _serviceDialogProblems(shown) {
+        const expected = Backend.serviceReleaseUrl();
+        const problems = [];
+        if (!shown.open)
+            problems.push("closed");
+        if (!shown.noteShown)
+            problems.push("the note is not on show");
+        if (shown.source.indexOf("Clash Verge Rev") < 0)
+            problems.push("does not say whose service it is");
+        const link = "<a href=\"" + expected + "\">" + expected + "</a>";
+        if (shown.url !== expected || shown.source.indexOf(link) < 0)
+            problems.push("does not link the release page " + expected);
+        if (shown.noteBottom > shown.contentHeight + 0.5)
+            problems.push("the note ends below what the dialog shows (" + Math.round(shown.noteBottom) + " of "
+                + Math.round(shown.contentHeight) + " px)");
+        if (shown.left < -0.5 || shown.top < -0.5 || shown.left + shown.width > mainWindow.width + 0.5
+            || shown.top + shown.height > mainWindow.height + 0.5)
+            problems.push("lies outside the " + Math.round(mainWindow.width) + "x" + Math.round(mainWindow.height) + " window: "
+                + Math.round(shown.width) + "x" + Math.round(shown.height) + " at " + Math.round(shown.left) + "," + Math.round(shown.top));
+        return problems;
+    }
+
+    property size _sizeBeforeServiceDialog
+
+    readonly property Timer serviceDialogTimer: Timer {
+        interval: 300
+        repeat: false
+        onTriggered: {
+            const shown = mainWindow.smokeServiceSource();
+            const captured = Backend.captureWindow(Backend.smokeDir + "/dialog-service.png");
+            const problems = runner._serviceDialogProblems(shown);
+            runner.record("dialog:service", problems.length === 0 && captured,
+                (problems.length === 0 ? "open, all of it on show" : problems.join("; ")) + "; link " + shown.url);
+            mainWindow.smokeCloseServiceDialog();
+            // The same once more in the smallest window.
+            runner._sizeBeforeServiceDialog = Qt.size(mainWindow.width, mainWindow.height);
+            mainWindow.width = mainWindow.minSafeWidth;
+            mainWindow.height = mainWindow.minSafeHeight;
+            serviceDialogSmallTimer.start();
+        }
+    }
+
+    readonly property Timer serviceDialogSmallTimer: Timer {
+        interval: 300
+        repeat: false
+        onTriggered: {
+            Notice.requestService("settings");
+            serviceDialogSmallShotTimer.start();
+        }
+    }
+
+    readonly property Timer serviceDialogSmallShotTimer: Timer {
+        interval: 300
+        repeat: false
+        onTriggered: {
+            const shown = mainWindow.smokeServiceSource();
+            const captured = Backend.captureWindow(Backend.smokeDir + "/dialog-service-small.png");
+            const problems = runner._serviceDialogProblems(shown);
+            runner.record("dialog:service@small", problems.length === 0 && captured,
+                (problems.length === 0 ? "all of it on show" : problems.join("; "))
+                    + ": " + Math.round(shown.width) + "x" + Math.round(shown.height) + " at "
+                    + Math.round(shown.left) + "," + Math.round(shown.top)
+                    + " in a " + Math.round(mainWindow.width) + "x" + Math.round(mainWindow.height) + " window");
+            mainWindow.smokeCloseServiceDialog();
+            mainWindow.width = runner._sizeBeforeServiceDialog.width;
+            mainWindow.height = runner._sizeBeforeServiceDialog.height;
+            runner._verifyCloseHides();
+        }
     }
 
     readonly property Timer dialogOpenTimer: Timer {

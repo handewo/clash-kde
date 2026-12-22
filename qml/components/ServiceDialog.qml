@@ -13,7 +13,9 @@ import io.github.handewo.clash_kde
 
 /**
  * Privileged service (`clash-verge-service`) lifecycle dialog: install,
- * reinstall, force repair, uninstall, or continue with sidecar.
+ * reinstall, force repair, uninstall, or continue with sidecar. It also says
+ * what the service is and where clash-kde got it, since it is not this
+ * application's: the system lists it under Clash Verge Rev's name.
  */
 Kirigami.Dialog {
     id: dialog
@@ -22,10 +24,39 @@ Kirigami.Dialog {
     property bool busy: false
     property string errorText: ""
 
+    /** The release page of the service, from where the build took it. */
+    readonly property string releaseUrl: Backend.serviceReleaseUrl()
+
     title: I18n.t("kde.settings.serviceMode")
     preferredWidth: 500
     padding: Kirigami.Units.largeSpacing
     standardButtons: Kirigami.Dialog.Close
+
+    /** The address as a link that shows itself. */
+    function linkedUrl(url: string): string {
+        return "<a href=\"" + url + "\">" + url + "</a>";
+    }
+
+    // Hook of the headless self-test (`--smoke`): what the dialog says about where the service comes from,
+    // and where it lies in the window.
+    function smokeSource() {
+        return {
+            "open": dialog.visible,
+            "url": dialog.releaseUrl,
+            // What the note says, link included.
+            "source": sourceMessage.text,
+            // Whether the note is on show: shown, not still faded out, and with room.
+            "noteShown": sourceMessage.visible && sourceMessage.opacity > 0.99
+                && sourceMessage.width > 0 && sourceMessage.height > 0,
+            // Where the note ends, counted from the top of what the dialog shows.
+            "noteBottom": sourceMessage.mapToItem(dialog.contentItem, 0, sourceMessage.height).y,
+            "contentHeight": dialog.contentItem.height,
+            "left": dialog.x,
+            "top": dialog.y,
+            "width": dialog.width,
+            "height": dialog.height
+        };
+    }
 
     function openWithReason(reason: string) {
         triggerReason = reason || "";
@@ -63,6 +94,21 @@ Kirigami.Dialog {
             visible: RunState.serviceUnavailableReason.length > 0
             type: Kirigami.MessageType.Warning
             text: RunState.serviceUnavailableReason
+        }
+
+        // The service is not this application's: it is Clash Verge Rev's, which
+        // the system lists under that name. The note says so and where it came from.
+        // (A Kirigami banner is hidden until it is told to show.)
+        Kirigami.InlineMessage {
+            id: sourceMessage
+
+            Layout.fillWidth: true
+            visible: true
+            type: Kirigami.MessageType.Information
+            text: I18n.t("kde.service.about", { "release": dialog.linkedUrl(dialog.releaseUrl) })
+            onLinkActivated: function (link) {
+                Qt.openUrlExternally(link);
+            }
         }
 
         Kirigami.FormLayout {
