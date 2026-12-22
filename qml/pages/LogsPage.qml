@@ -183,7 +183,15 @@ Kirigami.Page {
     function smokeBarShape() {
         const buttons = levelGroupButtons();
         const line = buttons.length > 0 ? buttons[0].height : 0;
-        const lines = line > 0 ? Math.round(levelGroup.height / line) : 0;
+        // The lines the buttons lie on, from where they lie: the group itself is
+        // as high as the row it is in, which is as high as the search field.
+        let top = Infinity;
+        let bottom = -Infinity;
+        for (let i = 0; i < buttons.length; ++i) {
+            top = Math.min(top, buttons[i].y);
+            bottom = Math.max(bottom, buttons[i].y);
+        }
+        const lines = buttons.length > 0 && line > 0 ? Math.round((bottom - top) / line) + 1 : 0;
         return {
             "rows": toolbarRows,
             "bar": toolbarLayout.width,
@@ -192,7 +200,11 @@ Kirigami.Page {
             "width": levelGroup.width,
             "lines": lines,
             "text": toolbarRows + " row(s), field " + Math.round(filterField.width) + " of " + Math.round(toolbarLayout.width)
-                + " px, levels " + Math.round(levelGroup.width) + " px wide at x " + Math.round(levelGroup.x) + " on " + lines + " line(s)"
+                + " px, levels " + Math.round(levelGroup.width) + " px wide at x " + Math.round(levelGroup.x) + " on " + lines + " line(s)",
+            // For when it is not laid out as it should be: what the buttons ask for and what they got.
+            "sizes": "needs " + levelGroupNeeded.toFixed(1) + " px; each asks for and gets "
+                + buttons.map(function (button) { return button.implicitWidth.toFixed(1) + "/" + button.width.toFixed(1); }).join(" ")
+                + "; group " + levelGroup.width.toFixed(1) + " of " + levelGroup.Layout.minimumWidth.toFixed(1) + ".." + levelGroup.Layout.maximumWidth.toFixed(1)
         };
     }
 
@@ -230,6 +242,9 @@ Kirigami.Page {
                 Layout.row: page.toolbarRows - 1
                 Layout.column: page.toolbarRows === 1 ? 2 : 0
                 Layout.fillHeight: true
+                // Beside the field the five keep the width of one line: the bar
+                // has room for it, so no layout needs to make them wrap there.
+                Layout.minimumWidth: page.toolbarRows === 1 ? page.levelGroupNeeded : 0
                 Layout.preferredWidth: Math.min(page.levelGroupNeeded, page.levelGroupRoom)
                 Layout.alignment: Qt.AlignLeading
                 spacing: 2

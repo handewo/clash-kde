@@ -4,6 +4,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Controls as QQC2
 
 import org.kde.kirigamiaddons.formcard as FormCard
 
@@ -89,12 +90,23 @@ FormCard.FormCardPage {
             combo.popup.close();
     }
 
-    /** The drop-down the form delegate keeps its list in. */
+    /**
+     * The drop-down the form delegate keeps its list in. Where in the row the
+     * library nests it differs between its versions (1.11 directly in the row,
+     * 1.13 two layouts down), so the row is searched for it.
+     */
     function languageCombo() {
-        const items = languageRow.contentItem ? languageRow.contentItem.children : [];
+        return languageRow.contentItem ? page.comboBoxInside(languageRow.contentItem) : null;
+    }
+
+    function comboBoxInside(item) {
+        const items = item.children;
         for (let i = 0; i < items.length; ++i) {
-            if (items[i].popup && items[i].count !== undefined)
+            if (items[i] instanceof QQC2.ComboBox)
                 return items[i];
+            const deeper = page.comboBoxInside(items[i]);
+            if (deeper)
+                return deeper;
         }
         return null;
     }

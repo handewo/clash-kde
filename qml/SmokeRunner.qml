@@ -636,7 +636,7 @@ QtObject {
                 const laidOut = shape.rows === 2
                     ? shape.field >= Math.min(360, shape.bar) - 1 && shape.x <= 1 && shape.width <= shape.bar + 0.5
                     : shape.field >= 119.5 && shape.x + shape.width <= shape.bar + 0.5 && shape.lines === 1;
-                runner.record("logsBarLaysOut@" + sidebar, laidOut, (laidOut ? "" : "not laid out: ") + shape.text);
+                runner.record("logsBarLaysOut@" + sidebar, laidOut, (laidOut ? "" : "not laid out: ") + shape.text + (laidOut ? "" : "; " + shape.sizes));
             }
             if (pageId === "connections") {
                 runner._checkConnectionsTable("narrowConnectionsColumns@" + sidebar);
