@@ -231,6 +231,7 @@
     "externalControllerDesc": "Ekspos API pengendali TCP selain soket unix lokal",
     "appSection": "Aplikasi",
     "language": "Bahasa",
+    "languageSystem": "Ikuti sistem",
     "themeMode": "Mode Tema",
     "themeSystem": "Ikuti Plasma",
     "themeLight": "Terang",

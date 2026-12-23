@@ -23,6 +23,7 @@ pub struct IVerge {
     pub app_log_max_size: Option<u64>,
 
     pub app_log_max_count: Option<usize>,
+    /// A bundled language's code, or `auto` for the language of the system.
     pub language: Option<String>,
 
     /// `light` or `dark` or `system`
@@ -321,7 +322,9 @@ impl IVerge {
             app_log_max_size: Some(128),
             app_log_max_count: Some(8),
             clash_core: Some("verge-mihomo".into()),
-            language: Some(clash_verge_i18n::system_language().into()),
+            // A new configuration follows the system's language; the value is
+            // resolved where it is used, so that it follows a change of it.
+            language: Some("auto".into()),
             theme_mode: Some("system".into()),
             #[cfg(not(target_os = "windows"))]
             env_type: Some("bash".into()),

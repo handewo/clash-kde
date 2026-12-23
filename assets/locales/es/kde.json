@@ -231,6 +231,7 @@
     "externalControllerDesc": "Exponer la API de control por TCP además del socket local de Unix",
     "appSection": "Aplicación",
     "language": "Idioma",
+    "languageSystem": "Seguir el sistema",
     "themeMode": "Modo del tema",
     "themeSystem": "Seguir Plasma",
     "themeLight": "Claro",

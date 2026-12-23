@@ -231,6 +231,7 @@
     "externalControllerDesc": "Yerel unix yuvasına ek olarak TCP denetleyici API'sini aç",
     "appSection": "Uygulama",
     "language": "Dil",
+    "languageSystem": "Sistemi İzle",
     "themeMode": "Tema Modu",
     "themeSystem": "Plasma'yı İzle",
     "themeLight": "Açık",

@@ -17,13 +17,15 @@ Licensed under **GPL-3.0-only** (see `LICENSE` and `NOTICE`).
 - **The 14 languages Clash Verge Rev offers**, each under its own name in
   Settings: English, Русский, 简体中文, فارسی, Татарча, Bahasa Indonesia,
   العربية, 한국어, Türkçe, Deutsch, Español, 日本語, 繁體中文 and Português,
-  switched live. Clash Verge Rev's own translations come with its locale
-  files; the strings this application adds are translated into all 14, and
-  `scripts/i18n-check.py` keeps every key translated in every language. The
-  language also sets the process locale, so Chinese is drawn with the glyphs of
-  its script and the toolkit's own strings (dialog buttons) follow; a language
-  change takes full effect after a restart. The layout stays left-to-right for
-  every language, as Clash Verge Rev's does.
+  switched live, and **Follow system**, which shows whichever of them the
+  system's locale names (a new configuration starts with it; the tray menu
+  and the notifications follow). Clash Verge Rev's own translations come with
+  its locale files; the strings this application adds are translated into all
+  14, and `scripts/i18n-check.py` keeps every key translated in every
+  language. A language also sets the process locale, so Chinese is drawn with
+  the glyphs of its script and the toolkit's own strings (dialog buttons)
+  follow; a language change takes full effect after a restart. The layout
+  stays left-to-right for every language, as Clash Verge Rev's does.
 - **Full feature parity with Clash Verge Rev** — Proxies (providers, delay test,
   chain mode), Profiles (URL import, share-link import, QR share, syntax-highlighted
   YAML/JS editor with inline validation, per-profile rules/proxies/groups and

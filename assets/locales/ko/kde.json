@@ -231,6 +231,7 @@
     "externalControllerDesc": "로컬 unix 소켓 외에 TCP 컨트롤러 API도 공개합니다",
     "appSection": "애플리케이션",
     "language": "언어",
+    "languageSystem": "시스템 따르기",
     "themeMode": "테마 모드",
     "themeSystem": "Plasma 따르기",
     "themeLight": "라이트",

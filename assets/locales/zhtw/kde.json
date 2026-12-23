@@ -231,6 +231,7 @@
     "externalControllerDesc": "除了本機 unix socket 之外，另外開放 TCP 控制器 API",
     "appSection": "應用程式",
     "language": "語言",
+    "languageSystem": "跟隨系統",
     "themeMode": "主題模式",
     "themeSystem": "跟隨 Plasma",
     "themeLight": "淺色",

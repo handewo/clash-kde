@@ -231,6 +231,7 @@
     "externalControllerDesc": "Expose TCP controller API in addition to the local unix socket",
     "appSection": "Application",
     "language": "Language",
+    "languageSystem": "Follow system",
     "themeMode": "Theme Mode",
     "themeSystem": "Follow Plasma",
     "themeLight": "Light",

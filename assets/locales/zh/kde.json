@@ -231,6 +231,7 @@
     "externalControllerDesc": "在本地 Unix Socket 之外额外监听 TCP 控制端口",
     "appSection": "应用设置",
     "language": "界面语言",
+    "languageSystem": "跟随系统",
     "themeMode": "主题模式",
     "themeSystem": "跟随 Plasma",
     "themeLight": "浅色",

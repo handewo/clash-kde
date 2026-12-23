@@ -25,8 +25,9 @@ FormCard.FormCardPage {
     property string uptimeText: "—"
 
     readonly property var logLevels: ["debug", "info", "warning", "error", "silent"]
-    // The languages offered, in Clash Verge Rev's order and under the names each gives itself.
-    readonly property var languages: JSON.parse(Backend.languagesJson())
+    // The languages offered: the system's own first, then the languages Clash
+    // Verge Rev offers, in its order and under the names each gives itself.
+    readonly property var languages: [{ "code": "auto" }].concat(JSON.parse(Backend.languagesJson()))
     readonly property var themeModes: ["system", "light", "dark"]
     readonly property var startPages: ["proxies", "profiles", "connections", "rules", "logs", "unlock", "settings"]
 
@@ -72,7 +73,7 @@ FormCard.FormCardPage {
     /**
      * Whether the last language is on show in the open list once the list is
      * scrolled to its end, as it has to be when the window is too short for
-     * all fourteen entries.
+     * all fifteen entries.
      */
     function smokeLanguageListReachesLast(): bool {
         const combo = page.languageCombo();
@@ -82,6 +83,18 @@ FormCard.FormCardPage {
         list.positionViewAtEnd();
         const last = list.itemAtIndex(list.count - 1);
         return last !== null && last.mapToItem(list, 0, last.height).y <= list.height + 0.5;
+    }
+
+    /**
+     * Of the open list of languages: its first entry, the index of the chosen
+     * one and what the drop-down shows for it, joined with `|`; "" while the
+     * list is closed.
+     */
+    function smokeLanguageListChoice() {
+        const combo = page.languageCombo();
+        if (!combo || !combo.popup.visible)
+            return "";
+        return String(combo.model[0]) + "|" + combo.currentIndex + "|" + String(combo.displayText);
     }
 
     function smokeCloseLanguageList() {
@@ -97,6 +110,16 @@ FormCard.FormCardPage {
      */
     function languageCombo() {
         return languageRow.contentItem ? page.comboBoxInside(languageRow.contentItem) : null;
+    }
+
+    /**
+     * Which entry the language setting names. Following the system is a
+     * setting of its own; every other value is one of the bundles, whatever
+     * the configuration calls it.
+     */
+    function selectedLanguageIndex() {
+        const wanted = VergeStore.language === "auto" ? "auto" : I18n.language;
+        return Math.max(0, page.languages.findIndex(function (language) { return language.code === wanted; }));
     }
 
     function comboBoxInside(item) {
@@ -330,12 +353,14 @@ FormCard.FormCardPage {
         FormCard.FormComboBoxDelegate {
             id: languageRow
             text: I18n.t("kde.settings.language")
-            model: page.languages.map(function (language) { return language.name; })
-            currentIndex: Math.max(0, page.languages.findIndex(function (language) { return language.code === I18n.language; }))
+            model: page.languages.map(function (language) {
+                return language.code === "auto" ? I18n.t("kde.settings.languageSystem") : language.name;
+            })
+            currentIndex: page.selectedLanguageIndex()
             enabled: Backend.ready && !VergeStore.busy
             onActivated: function (idx) {
                 const language = page.languages[idx];
-                if (!language || language.code === I18n.language)
+                if (!language || idx === page.selectedLanguageIndex())
                     return;
                 I18n.setLanguage(language.code);
                 VergeStore.patch({ "language": language.code });

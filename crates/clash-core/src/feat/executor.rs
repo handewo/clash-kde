@@ -53,7 +53,9 @@ async fn ensure_effect(
         Effect::Autostart => autostart::update_launch().await?,
         Effect::Language => {
             if let Some(language) = &patch.language {
-                clash_verge_i18n::set_locale(language.as_str());
+                // "auto", and anything else that names no bundled language, is
+                // the system's language; `set_locale` would make it the default.
+                clash_verge_i18n::sync_locale(Some(language.as_str()));
             }
         }
         Effect::SystemProxy => {
@@ -186,5 +188,17 @@ mod tests {
         assert!(manager.claim_config_update(&write).is_ok());
         drop(write);
         Ok(())
+    }
+
+    #[test]
+    fn following_the_system_is_the_systems_language_not_the_default() {
+        // `set_locale` would make "auto" Chinese, Clash Verge Rev's default
+        // language: the setting means whatever the system's locale names.
+        assert_eq!(
+            clash_verge_i18n::current_language(Some("auto")),
+            clash_verge_i18n::system_language()
+        );
+        // A language of the application resolves as before.
+        assert_eq!(clash_verge_i18n::current_language(Some("pt-BR")), "pt");
     }
 }

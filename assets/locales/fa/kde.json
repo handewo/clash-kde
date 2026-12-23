@@ -231,6 +231,7 @@
     "externalControllerDesc": "در کنار سوکت unix محلی، API کنترل‌کننده TCP را نیز در دسترس قرار می‌دهد",
     "appSection": "برنامه",
     "language": "زبان",
+    "languageSystem": "پیروی از سیستم",
     "themeMode": "حالت تم",
     "themeSystem": "پیروی از Plasma",
     "themeLight": "روشن",

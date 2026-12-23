@@ -231,6 +231,7 @@
     "externalControllerDesc": "ローカルの unix ソケットに加えて TCP コントローラー API を公開します",
     "appSection": "アプリケーション",
     "language": "言語",
+    "languageSystem": "システムに従う",
     "themeMode": "テーマモード",
     "themeSystem": "Plasma に従う",
     "themeLight": "ライト",

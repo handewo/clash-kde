@@ -231,6 +231,7 @@
     "externalControllerDesc": "Die TCP-Controllerschnittstelle zusätzlich zum lokalen Unix-Socket anbieten",
     "appSection": "Anwendung",
     "language": "Sprache",
+    "languageSystem": "Systemsprache",
     "themeMode": "Design",
     "themeSystem": "Plasma folgen",
     "themeLight": "Hell",

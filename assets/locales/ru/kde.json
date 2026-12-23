@@ -231,6 +231,7 @@
     "externalControllerDesc": "Открыть API контроллера по TCP в дополнение к локальному сокету Unix",
     "appSection": "Приложение",
     "language": "Язык",
+    "languageSystem": "Как в системе",
     "themeMode": "Цветовая тема",
     "themeSystem": "Как в Plasma",
     "themeLight": "Светлая",

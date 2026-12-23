@@ -191,6 +191,14 @@ QtObject {
                 problems.push(code + " shows English: " + own + " of 6 its own");
         }
         record("languagesLoad", problems.length === 0, languages.length + " offered" + (problems.length === 0 ? "" : ": " + problems.join("; ")));
+        // Following the system is a setting of its own: it loads one of the
+        // bundles, the one the system's locale names.
+        const systemCode = Backend.normalizeLocale("auto");
+        I18n.setLanguage("auto");
+        const followsSystem = I18n.language === systemCode
+            && languages.some(function (language) { return language.code === systemCode; })
+            && I18n.t("kde.nav.proxies") !== "kde.nav.proxies";
+        record("followsSystem", followsSystem, "auto loads " + I18n.language + " for the system's " + systemCode);
         // Leave the UI in the language the run was asked to screenshot, under
         // the name of the bundle it is: "zhtw" must not load the Simplified one,
         // and an alias such as "ja" is the Japanese bundle, "jp".
@@ -581,8 +589,9 @@ QtObject {
 
     /**
      * Opens the list of languages while the window is at its minimum size.
-     * Fourteen entries: the last has to be on show there as much as the first.
-     * Closes the list and gives the window its size back.
+     * Fifteen entries: the last has to be on show there as much as the first.
+     * Following the system comes first and is what a new configuration
+     * chooses. Closes the list and gives the window its size back.
      */
     readonly property Timer languageListTimer: Timer {
         interval: 300
@@ -606,6 +615,11 @@ QtObject {
                 bottom < 0 ? "the list did not open" : "the list ends at y=" + Math.round(bottom) + " in a window " + Math.round(mainWindow.height) + " high");
             // The window is too short for all the entries: the list scrolls, and its end is reached.
             runner.record("languageListReachesLast", page.smokeLanguageListReachesLast(), "scrolled to the last language");
+            // Following the system is the first entry, and the one a new
+            // configuration comes with.
+            const choice = page.smokeLanguageListChoice();
+            const follow = I18n.t("kde.settings.languageSystem");
+            runner.record("followsSystemOffered", choice === follow + "|0|" + follow, "the list shows " + choice);
             page.smokeCloseLanguageList();
             mainWindow.sidebarWidth = runner._sidebarBeforeNarrow;
             mainWindow.width = runner._sizeBeforeNarrow.width;

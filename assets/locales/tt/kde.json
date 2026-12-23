@@ -231,6 +231,7 @@
     "externalControllerDesc": "Җирле unix сокетына өстәп TCP контроллер API-сын ачу",
     "appSection": "Кушымта",
     "language": "Тел",
+    "languageSystem": "Система буйынча",
     "themeMode": "Тема режимы",
     "themeSystem": "Plasma буйынча",
     "themeLight": "Якты",

@@ -231,6 +231,7 @@
     "externalControllerDesc": "إتاحة واجهة وحدة التحكم عبر TCP إضافة إلى مقبس unix المحلي",
     "appSection": "التطبيق",
     "language": "اللغة",
+    "languageSystem": "اتباع النظام",
     "themeMode": "وضع السمة",
     "themeSystem": "اتباع Plasma",
     "themeLight": "فاتح",

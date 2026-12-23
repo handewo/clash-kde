@@ -176,9 +176,17 @@ pub fn service_release_url() -> String {
     )
 }
 
+/// The language of the system, as Clash Verge Rev's i18n finds it: the code
+/// of a locale (`en_US`, `zh-CN`), or `zh` where the environment names none.
+/// The application's language setting offers it as "follow system".
+#[must_use]
+pub fn system_language() -> std::string::String {
+    clash_verge_i18n::system_language().into_owned()
+}
+
 #[cfg(test)]
 mod tests {
-    use super::service_release_url;
+    use super::{service_release_url, system_language};
 
     #[test]
     fn the_service_release_page_is_named_after_the_client_library() {
@@ -186,6 +194,13 @@ mod tests {
         assert!(url.starts_with("https://github.com/clash-verge-rev/clash-verge-service-ipc/releases/tag/v"));
         assert!(url.ends_with(clash_verge_service_ipc::VERSION));
         assert!(!url.contains(char::is_whitespace));
+    }
+
+    #[test]
+    fn the_system_language_is_something_a_setting_can_hold() {
+        let language = system_language();
+        assert!(!language.trim().is_empty());
+        assert!(!language.contains(char::is_whitespace));
     }
 
     #[test]

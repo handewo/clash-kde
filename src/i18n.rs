@@ -5,11 +5,24 @@
 
 include!(concat!(env!("OUT_DIR"), "/locales_index.rs"));
 
+/// The language setting that follows the system: whatever language the
+/// system's locale names, as Clash Verge Rev's i18n finds it.
+pub const FOLLOW_SYSTEM: &str = "auto";
+
 /// Normalizes a locale tag (such as `"zh-CN"`, `"zh_TW"`, `"en-US"`) to one of
-/// the bundled locale directory names.
+/// the bundled locale directory names. [`FOLLOW_SYSTEM`] gives the language of
+/// the system.
 #[must_use]
 pub fn normalize_locale(tag: &str) -> &'static str {
     let lower = tag.trim().to_ascii_lowercase();
+    if lower == FOLLOW_SYSTEM {
+        return bundled_locale(&clash_core::platform_info::system_language().to_ascii_lowercase());
+    }
+    bundled_locale(&lower)
+}
+
+/// The bundled locale a lower-cased locale tag names.
+fn bundled_locale(lower: &str) -> &'static str {
     if lower == "zhtw" || lower == "jp" {
         // The two bundled codes that are not a language tag.
         return if lower == "zhtw" { "zhtw" } else { "jp" };
@@ -34,9 +47,11 @@ pub fn normalize_locale(tag: &str) -> &'static str {
         .unwrap_or("en")
 }
 
-/// The languages the Settings offer: the languages Clash Verge Rev offers, in
-/// its order and under the names each language gives itself. A code is the
-/// name of its locale directory.
+/// The languages the Settings offer besides [`FOLLOW_SYSTEM`], which comes
+/// first: the languages Clash Verge Rev offers, in its order and under the
+/// names each language gives itself. A code is the name of its locale
+/// directory. "Follow system" has no name of its own here: it is written in
+/// the language the application shows.
 pub const LANGUAGES: [(&str, &str); 14] = [
     ("en", "English"),
     ("ru", "Русский"),
@@ -70,7 +85,7 @@ pub fn languages_json() -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{AVAILABLE_LOCALES, LANGUAGES, languages_json, locale_json, normalize_locale};
+    use super::{AVAILABLE_LOCALES, FOLLOW_SYSTEM, LANGUAGES, languages_json, locale_json, normalize_locale};
 
     #[test]
     fn every_bundled_locale_is_valid_json_with_its_own_strings() {
@@ -127,5 +142,17 @@ mod tests {
         assert_eq!(normalize_locale(" FA_ir "), "fa");
         assert_eq!(normalize_locale("xx-UNKNOWN"), "en");
         assert_eq!(normalize_locale(""), "en");
+    }
+
+    #[test]
+    fn following_the_system_loads_the_language_of_the_system() {
+        // Whatever the system's locale is, the setting for it is one of the
+        // bundles, the one that locale names when it is written out.
+        let system = clash_core::platform_info::system_language();
+        let expected = normalize_locale(&system);
+        assert!(AVAILABLE_LOCALES.contains(&expected), "{system} resolves to {expected}");
+        for written in [FOLLOW_SYSTEM, "AUTO", " auto "] {
+            assert_eq!(normalize_locale(written), expected, "{written:?}");
+        }
     }
 }
