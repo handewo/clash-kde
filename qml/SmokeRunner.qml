@@ -192,10 +192,12 @@ QtObject {
         }
         record("languagesLoad", problems.length === 0, languages.length + " offered" + (problems.length === 0 ? "" : ": " + problems.join("; ")));
         // Leave the UI in the language the run was asked to screenshot, under
-        // the name of the bundle it is: "zhtw" must not load the Simplified one.
-        const wanted = Backend.smokeLanguage.length > 0 ? Backend.smokeLanguage : "en";
-        I18n.setLanguage(wanted);
-        record("runLanguage", I18n.language === wanted, wanted + " loads as " + I18n.language);
+        // the name of the bundle it is: "zhtw" must not load the Simplified one,
+        // and an alias such as "ja" is the Japanese bundle, "jp".
+        const asked = Backend.smokeLanguage.length > 0 ? Backend.smokeLanguage : "en";
+        const wanted = Backend.normalizeLocale(asked);
+        I18n.setLanguage(asked);
+        record("runLanguage", I18n.language === wanted, asked + " loads as " + I18n.language + (I18n.language === wanted ? "" : ", not " + wanted));
 
         // 2. Config round-trip & structured unknown-command failure
         Api.getVergeConfig().then(function (cfg) {
