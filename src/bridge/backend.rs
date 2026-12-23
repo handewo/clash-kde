@@ -226,6 +226,6 @@ impl qobject::Backend {
     }
 
     pub fn set_color_scheme(self: Pin<&mut Self>, mode: QString) {
-        crate::bridge::platform::ffi::setColorScheme(&mode.to_string());
+        crate::bridge::platform::set_color_scheme(&mode.to_string());
     }
 }

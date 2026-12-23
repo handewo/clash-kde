@@ -26,7 +26,7 @@ jobs:
             qml6-module-qt5compat-graphicaleffects qml6-module-org-kde-desktop \
             qml6-module-org-kde-kirigami kirigami-addons-dev \
             qml6-module-org-kde-kitemmodels qml6-module-org-kde-quickcharts \
-            qml6-module-org-kde-syntaxhighlighting qt6-wayland \
+            qml6-module-org-kde-syntaxhighlighting qt6-wayland libkf6config-dev \
             xvfb xauth dbus-x11 python3-gi desktop-file-utils appstream libxml2-utils
 
       - name: Install Rust toolchain

@@ -12,8 +12,9 @@ Licensed under **GPL-3.0-only** (see `LICENSE` and `NOTICE`).
   whose footer shows the active profile, live download/upload rates and the
   egress IP in a status card (click it for history, totals and IP details),
   global toolbar (profile selector, `Rule` / `Global` / `Direct`, System Proxy &
-  TUN switches), light/dark override via Qt 6 `QStyleHints::setColorScheme`,
-  and `Kirigami.Addons.FormCard` settings.
+  TUN switches), a theme that follows Plasma or is Breeze Light or Breeze Dark
+  throughout the window whatever the session's colours (pages, icons, menus
+  and dialogs alike), and `Kirigami.Addons.FormCard` settings.
 - **The 14 languages Clash Verge Rev offers**, each under its own name in
   Settings: English, Русский, 简体中文, فارسی, Татарча, Bahasa Indonesia,
   العربية, 한국어, Türkçe, Deutsch, Español, 日本語, 繁體中文 and Português,
@@ -45,17 +46,20 @@ Licensed under **GPL-3.0-only** (see `LICENSE` and `NOTICE`).
 
 ## Building & Running
 
-The build needs Qt 6.10 or newer with Kirigami, the `mold` linker and Rust
-1.100 or newer (`rust-toolchain.toml` picks the version, `rustup` installs it).
-On Ubuntu 26.04 these are the packages:
+The build needs Qt 6.10 or newer with Kirigami, KDE Frameworks' configuration
+library (the theme setting keeps its colours through it), the `mold` linker
+and Rust 1.100 or newer (`rust-toolchain.toml` picks the version, `rustup`
+installs it). On Ubuntu 26.04 these are the packages:
 
 ```sh
 sudo apt install build-essential pkg-config cmake mold git \
     qt6-base-dev qt6-base-dev-tools qt6-declarative-dev qt6-declarative-dev-tools \
     qml6-module-org-kde-desktop qml6-module-org-kde-kirigami kirigami-addons-dev \
     qml6-module-org-kde-kitemmodels qml6-module-org-kde-quickcharts \
-    qml6-module-org-kde-syntaxhighlighting qt6-wayland
+    qml6-module-org-kde-syntaxhighlighting qt6-wayland libkf6config-dev
 ```
+
+(`kf6-kconfig-devel` on Fedora and RHEL, `kconfig` on Arch.)
 
 ```sh
 # 1. Fetch mihomo sidecars, service helpers, and geodata into runtime/
@@ -144,3 +148,9 @@ since 2009, AMD's since 2013); arm64 on an arm64 machine, for which
 else with what "Building & Running" lists, a checkout builds and runs as
 described there. Settings and profiles live in the data directory of the
 machine that made them; "Backup & WebDAV" in the Settings carries them over.
+
+A theme set to Light or Dark keeps the colours of the scheme in the
+application's own configuration file, `~/.config/clash-kderc`, where they
+rank above the session's and are in force before the window exists; "Follow
+Plasma" takes them out again. The file is the application's, like the window's
+saved size beside it.

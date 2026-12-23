@@ -46,6 +46,27 @@ pub fn configured_language() -> Option<String> {
     language_from_verge_yaml(&text)
 }
 
+/// The theme mode saved in `verge.yaml` (`light`, `dark` or `system`), read
+/// before anything else starts. The theme is applied before the window
+/// exists, so that the window never comes up in the session's colours and
+/// then switches.
+pub fn configured_theme_mode() -> Option<String> {
+    let text = std::fs::read_to_string(crate::utils::dirs::verge_path().ok()?).ok()?;
+    theme_mode_from_verge_yaml(&text)
+}
+
+fn theme_mode_from_verge_yaml(text: &str) -> Option<String> {
+    #[derive(serde::Deserialize)]
+    struct ThemeMode {
+        theme_mode: Option<String>,
+    }
+    let saved: ThemeMode = serde_yaml_ng::from_str(text).ok()?;
+    saved
+        .theme_mode
+        .map(|mode| mode.trim().to_owned())
+        .filter(|mode| !mode.is_empty())
+}
+
 fn language_from_verge_yaml(text: &str) -> Option<String> {
     #[derive(serde::Deserialize)]
     struct Language {
@@ -319,7 +340,10 @@ pub fn is_resolve_done() -> bool {
 
 #[cfg(test)]
 mod startup_tests {
-    use super::{SingletonDisposition, StartupAction, handle_singleton_startup, language_from_verge_yaml};
+    use super::{
+        SingletonDisposition, StartupAction, handle_singleton_startup, language_from_verge_yaml,
+        theme_mode_from_verge_yaml,
+    };
     use std::cell::Cell;
 
     #[test]
@@ -332,6 +356,18 @@ mod startup_tests {
         assert_eq!(language_from_verge_yaml("theme_mode: system\n"), None);
         assert_eq!(language_from_verge_yaml("language: \"\"\n"), None);
         assert_eq!(language_from_verge_yaml("not: [valid"), None);
+    }
+
+    #[test]
+    fn the_saved_theme_mode_is_read_from_the_verge_config() {
+        assert_eq!(
+            theme_mode_from_verge_yaml("language: en\ntheme_mode: dark\n"),
+            Some("dark".to_owned())
+        );
+        // A config without one, or with nothing in it, has the session's theme.
+        assert_eq!(theme_mode_from_verge_yaml("language: en\n"), None);
+        assert_eq!(theme_mode_from_verge_yaml("theme_mode: \"\"\n"), None);
+        assert_eq!(theme_mode_from_verge_yaml("not: [valid"), None);
     }
 
     #[test]

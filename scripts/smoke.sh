@@ -20,6 +20,12 @@
 # (popover-traffic.png). The exit code is the application's:
 # 0 pass, 1 a failed check, 2 timeout, 3 the UI never loaded.
 #
+# Last, the application is started again in the same data directory, once with
+# the dark theme chosen before and once following the session: the colours of
+# a chosen theme are saved with the application's own settings
+# (clash-kderc), so they are in force from the first frame, and following the
+# session takes them out of that file again.
+#
 # With Xvfb the window is rendered through the real OpenGL path (Mesa software
 # rasteriser), which is what a session shows. --offscreen, or the fallback when
 # Xvfb is missing, uses Qt's software renderer: layout and text are right, but
@@ -150,3 +156,32 @@ width, height = struct.unpack(">II", data[16:24])
 assert (width, height) == (880, 610), f"expected restored geometry 880x610, got {width}x{height}"
 print(f"SMOKE: geometry restore verified ({width}x{height})")
 EOF
+
+# The theme chosen before is in force at the next start, through the colours
+# saved with the application's own settings; following the session takes them
+# out of that file again.
+THEME_RC="$GEOM_DIR/config/clash-kderc"
+THEME_VERGE="$(find "$GEOM_DIR/data" -name verge.yaml | head -1)"
+[ -f "$THEME_VERGE" ] || { echo "smoke.sh: no verge.yaml under $GEOM_DIR/data" >&2; exit 1; }
+sed -i 's/^theme_mode: .*/theme_mode: dark/' "$THEME_VERGE"
+run_app --smoke --data-dir "$GEOM_DIR" --screenshot-dir "$GEOM_DIR/out" --exit-after "${SMOKE_TIMEOUT:-60}"
+python3 - "$GEOM_DIR/out/report.json" "$THEME_RC" <<'CHECK'
+import json, sys
+report = json.load(open(sys.argv[1]))
+start = next(check for check in report["checks"] if check["name"] == "themeAtStart")
+assert start["detail"].startswith("#202326 #fcfcfc"), f"started in {start['detail']}, not in the dark theme"
+saved = open(sys.argv[2]).read()
+assert "BackgroundNormal=32,35,38" in saved, "the dark colours are not saved with the application's settings"
+print("SMOKE: a theme chosen before is in force at the next start, its colours saved with the application's settings")
+CHECK
+sed -i 's/^theme_mode: .*/theme_mode: system/' "$THEME_VERGE"
+run_app --smoke --data-dir "$GEOM_DIR" --screenshot-dir "$GEOM_DIR/out" --exit-after "${SMOKE_TIMEOUT:-60}"
+python3 - "$GEOM_DIR/out/report.json" "$THEME_RC" <<'CHECK'
+import json, os, sys
+report = json.load(open(sys.argv[1]))
+checks = {check["name"]: check for check in report["checks"]}
+assert checks["themeSystem"]["ok"] and checks["themeRestored"]["ok"], "the session's colours did not come back"
+saved = open(sys.argv[2]).read() if os.path.exists(sys.argv[2]) else ""
+assert "BackgroundNormal=32,35,38" not in saved, "the chosen theme is still saved with the application's settings"
+print("SMOKE: following the session takes a chosen theme out of the application's settings")
+CHECK

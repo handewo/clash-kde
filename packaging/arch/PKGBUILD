@@ -18,8 +18,9 @@ depends=(
   'kquickcharts'
   'syntax-highlighting'
   'qqc2-desktop-style'
+  'kconfig'
 )
-makedepends=('cargo' 'cmake' 'pkgconf' 'mold')
+makedepends=('cargo' 'cmake' 'pkgconf' 'mold' 'kconfig')
 optdepends=('plasma-workspace: Plasma 6 panel widget support')
 # Both applications share the privileged clash-verge-service unit and single-core lock.
 conflicts=('clash-verge' 'clash-verge-rev' 'clash-verge-rev-bin')

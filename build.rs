@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 //! Builds the single QML module of the application: the QML sources, the Rust
-//! `Backend` singleton, the bundled locale JSONs, and the hand-written C++ helper.
+//! `Backend` singleton, the bundled locale JSONs, and the hand-written C++
+//! helpers.
 //!
 //! Every `.qml` file under `qml/` is part of the module, and every file with a
 //! `#[cxx_qt::bridge]` is listed in [`BRIDGE_FILES`]; all of those have to live
@@ -15,7 +16,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 const BRIDGE_FILES: [&str; 2] = ["src/bridge/backend.rs", "src/bridge/platform.rs"];
-const CPP_FILES: [&str; 1] = ["cpp/platform.cpp"];
+const CPP_FILES: [&str; 2] = ["cpp/color_scheme.cpp", "cpp/platform.cpp"];
 
 fn describe(path: &Path, error: &io::Error) -> String {
     format!("could not read {}: {error}", path.display())
@@ -139,6 +140,62 @@ fn bundle_locales() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
+/// Where the C++ side finds KDE Frameworks' configuration library, which
+/// `cpp/color_scheme.cpp` keeps the colours of the theme setting with
+/// (`KSharedConfig`, `KConfigGroup`): the directories its headers are included
+/// from and the directory its library is linked from.
+struct Kf6ConfigCore {
+    include_paths: Vec<PathBuf>,
+    link_path: PathBuf,
+}
+
+/// Finds KDE Frameworks' configuration library, `KF6ConfigCore`. Its
+/// development files are needed to build: `libkf6config-dev` on Debian and
+/// Ubuntu, `kf6-kconfig-devel` on Fedora and RHEL, `kconfig` on Arch.
+///
+/// Their packages ship CMake's configuration files and no pkg-config file, so
+/// the library is looked for where they put it: under `/usr`, or under
+/// `KF6_CONFIG_PREFIX` where it is installed elsewhere.
+fn kf6_config_core() -> Result<Kf6ConfigCore, String> {
+    const MISSING: &str = "KF6ConfigCore not found: build needs the development files of KDE \
+                          Frameworks' configuration library (libkf6config-dev on Debian and \
+                          Ubuntu, kf6-kconfig-devel on Fedora and RHEL)";
+    let prefix = PathBuf::from(std::env::var_os("KF6_CONFIG_PREFIX").unwrap_or_else(|| "/usr".into()));
+    let include = prefix.join("include/KF6");
+    if !include.join("KConfigCore/KSharedConfig").is_file() {
+        return Err(MISSING.to_owned());
+    }
+    // `libKF6ConfigCore.so` without a version number is a link that only the
+    // development package adds. Debian and Ubuntu keep the libraries of an
+    // architecture in a directory of their own under `lib/`.
+    let link_path: PathBuf = [prefix.join("lib64"), prefix.join("lib")]
+        .into_iter()
+        .chain(subdirectories(&prefix.join("lib")))
+        .find(|directory| directory.join("libKF6ConfigCore.so").is_file())
+        .ok_or_else(|| MISSING.to_owned())?;
+    Ok(Kf6ConfigCore {
+        // The library's headers are included as `<KConfigGroup>`; its version
+        // header, which it includes itself, lies in `KF6` or, where Debian,
+        // Ubuntu and Fedora keep it, in `KF6/KConfig`.
+        include_paths: vec![include.join("KConfigCore"), include.join("KConfig"), include.clone()],
+        link_path,
+    })
+}
+
+/// The directories under `dir`, sorted; none when it cannot be read.
+fn subdirectories(dir: &Path) -> Vec<PathBuf> {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    let mut found: Vec<PathBuf> = entries
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| path.is_dir())
+        .collect();
+    found.sort();
+    found
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     bundle_locales()?;
 
@@ -146,9 +203,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     collect_qml(Path::new("qml"), &mut qml_files)?;
     // The header is only reached through the .cpp, so nothing else tracks it.
     println!("cargo::rerun-if-changed=cpp/platform.h");
+    println!("cargo::rerun-if-env-changed=KF6_CONFIG_PREFIX");
+
+    let kf6_config = kf6_config_core()?;
+    println!("cargo:rustc-link-search=native={}", kf6_config.link_path.display());
+    println!("cargo:rustc-link-lib=dylib=KF6ConfigCore");
 
     // The application's own icons sit beside its QML, where `AppIcons` finds them.
-    CxxQtBuilder::new_qml_module(
+    let builder = CxxQtBuilder::new_qml_module(
         QmlModule::new("io.github.handewo.clash_kde")
             .depend("QtCore")
             .depend("QtQuick")
@@ -172,9 +234,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     .crate_include_root(None)
     .include_dir("cpp")
     .cpp_files(CPP_FILES)
-    // QtQuick: the helper reaches QQuickWindow, and linking it here keeps `cargo test` working.
+    // QtQuick and QtDBus: the helpers reach QQuickWindow and the session bus,
+    // and linking them here keeps `cargo test` working.
     .qt_module("Quick")
-    .build();
+    .qt_module("DBus");
+    // SAFETY: the closure only adds include directories to the C++ compilation.
+    let builder = unsafe {
+        builder.cc_builder(|cc| {
+            for path in &kf6_config.include_paths {
+                cc.include(path);
+            }
+        })
+    };
+    builder.build();
 
     Ok(())
 }

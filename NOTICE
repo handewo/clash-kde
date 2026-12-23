@@ -18,6 +18,13 @@ tauri-plugin-mihomo — https://github.com/clash-verge-rev/tauri-plugin-mihomo
 CXX-Qt — https://github.com/KDAB/cxx-qt
   MIT OR Apache-2.0, Copyright (c) Klarälvdalens Datakonsult AB (KDAB).
 
+Breeze colour schemes — https://invent.kde.org/plasma/breeze
+  (colors/BreezeLight.colors, colors/BreezeDark.colors)
+  LGPL-2.0-or-later, Copyright (c) the Breeze contributors named in the
+  files. assets/color-schemes/ holds the two without their translated names;
+  their colours are what the application shows with its theme set to Light or
+  Dark.
+
 The mihomo core (https://github.com/MetaCubeX/mihomo, GPL-3.0) and the
 clash-verge-service binaries (https://github.com/clash-verge-rev/
 clash-verge-service-ipc, GPL-3.0) are downloaded at build time into runtime/,

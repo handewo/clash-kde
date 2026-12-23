@@ -88,10 +88,12 @@ mkdir -p "$STAGE/DEBIAN"
 # uses (older releases name the QML modules differently): the QML modules its
 # QML files import; the plugins and icon theme without which it cannot open a
 # window or draw an icon; the certificate roots it reads when it builds the
-# client for its core; and KDE's configuration tool, without which it cannot
-# switch the system proxy off, and so cannot stop its core. The two package
-# names for the Qt core are those of the releases with and without the "t64"
-# suffix.
+# client for its core; KDE's configuration library, through which a theme set
+# to Light or Dark keeps its colours, and its configuration tool, without
+# which it cannot switch the system proxy off, and so cannot stop its core;
+# and Qt's D-Bus library, through which it tells the platform theme that the
+# colours changed. The two package names for the Qt core are those of the
+# releases with and without the "t64" suffix.
 cat > "$STAGE/DEBIAN/control" <<CONTROL
 Package: clash-kde
 Version: ${VERSION}
@@ -109,7 +111,9 @@ Depends: libqt6core6 (>= ${QT_MINOR}) | libqt6core6t64 (>= ${QT_MINOR}),
  qt6-svg-plugins,
  breeze-icon-theme,
  ca-certificates,
+ libkf6configcore6,
  libkf6config-bin,
+ libqt6dbus6,
  qml6-module-qtcore,
  qml6-module-qtquick,
  qml6-module-qtquick-controls,

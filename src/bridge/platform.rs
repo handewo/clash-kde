@@ -22,8 +22,20 @@ pub mod ffi {
         fn grabMainWindow(path: String) -> bool;
         fn setApplicationIdentity(app_name: &str, org_name: &str, org_domain: &str);
         fn setClipboardText(text: &str);
-        fn setColorScheme(mode: &str);
+        fn setColorScheme(mode: &str, light: &str, dark: &str);
         fn keepLeftToRight();
         fn installQtTranslations();
     }
+}
+
+/// The two colour schemes the theme setting chooses between, KDE's Breeze
+/// Light and Breeze Dark (`assets/color-schemes/`, from Plasma's Breeze).
+const BREEZE_LIGHT: &str = include_str!("../../assets/color-schemes/BreezeLight.colors");
+const BREEZE_DARK: &str = include_str!("../../assets/color-schemes/BreezeDark.colors");
+
+/// Makes the whole application use Breeze Light (`"light"`) or Breeze Dark
+/// (`"dark"`), or the session's colours again (anything else, `"system"`).
+/// Qt GUI thread only.
+pub fn set_color_scheme(mode: &str) {
+    ffi::setColorScheme(mode, BREEZE_LIGHT, BREEZE_DARK);
 }

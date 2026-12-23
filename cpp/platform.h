@@ -7,8 +7,8 @@
 
 #include <cstdint>
 
-// The few Qt pieces that cxx-qt-lib does not expose. Every function here has to
-// be called on the Qt GUI thread.
+// The Qt and KDE pieces that cxx-qt-lib does not expose. Every function here
+// has to be called on the Qt GUI thread.
 namespace clash_kde {
 
 void
@@ -49,9 +49,13 @@ setApplicationIdentity(::rust::Str appName, ::rust::Str orgName, ::rust::Str org
 void
 setClipboardText(::rust::Str text);
 
-// Overrides the Qt 6 color scheme ("light", "dark", or anything else for system default).
+// Makes the whole application use the colours of one of two colour schemes
+// ("light" takes `lightScheme`, "dark" takes `darkScheme`: KDE colour scheme
+// files) or the session's colours again (anything else). The colours are
+// saved with the application's own settings, so the choice stands at the next
+// start until this says otherwise.
 void
-setColorScheme(::rust::Str mode);
+setColorScheme(::rust::Str mode, ::rust::Str lightScheme, ::rust::Str darkScheme);
 
 // Keeps the layout left-to-right for every language, as Clash Verge Rev does.
 // Qt mirrors an application whose process locale reads right to left (Arabic,

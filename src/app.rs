@@ -164,6 +164,10 @@ fn run_application(is_smoke: bool, start_core: bool, mock_mihomo: bool, deep_lin
     bridge::platform::ffi::setApplicationIcon(kde_platform::icons::icons().application_png);
     bridge::platform::ffi::keepLeftToRight();
     bridge::platform::ffi::installQtTranslations();
+    // A theme of the application's own is in force before the window exists.
+    bridge::platform::set_color_scheme(
+        &clash_core::boot::configured_theme_mode().unwrap_or_else(|| "system".to_owned()),
+    );
 
     // Install ports before loading QML so any event or window request has a
     // destination.

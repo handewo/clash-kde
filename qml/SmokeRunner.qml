@@ -4,6 +4,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import org.kde.kirigami as Kirigami
 
 import io.github.handewo.clash_kde
 
@@ -118,6 +119,84 @@ QtObject {
         return new Promise(function (resolve) {
             _resumeEditor = resolve;
             editorTimer.start();
+        });
+    }
+
+    property var _resumeTheme: null
+
+    readonly property Timer themeTimer: Timer {
+        interval: 250
+        repeat: false
+        onTriggered: {
+            const resume = runner._resumeTheme;
+            runner._resumeTheme = null;
+            if (resume)
+                resume();
+        }
+    }
+
+    function _themeWait(): var {
+        return new Promise(function (resolve) {
+            runner._resumeTheme = resolve;
+            runner.themeTimer.start();
+        });
+    }
+
+    readonly property SystemPalette palette: SystemPalette {}
+
+    /**
+     * The colours the window shows, as one line: the theme of the window and
+     * of its page, then the palette.
+     */
+    function themeColours(): string {
+        const window = runner.mainWindow;
+        const page = window.pageStack.currentItem;
+        return [window.Kirigami.Theme.backgroundColor, window.Kirigami.Theme.textColor,
+                page.Kirigami.Theme.backgroundColor, page.Kirigami.Theme.textColor,
+                palette.window, palette.windowText, palette.base, palette.highlight].join(" ");
+    }
+
+    /** What the window shows after the theme has been set to `mode`. */
+    function _themeShown(mode: string): var {
+        Backend.setColorScheme(mode);
+        return _themeWait().then(function () {
+            return themeColours();
+        });
+    }
+
+    /**
+     * The theme setting, changed while the window is on show: a theme of the
+     * application's own (Breeze Dark, Breeze Light) is in force in the window
+     * and in its page and in the palette, and following the session gives the
+     * session's colours back. The run goes on in the theme it was started
+     * with; what that was is recorded for the script, which starts the
+     * application again with a theme chosen before, and looks at the
+     * application's settings file after it.
+     */
+    function _themeChecks(): var {
+        const start = themeColours();
+        record("themeAtStart", true, start);
+        const dark = "#202326 #fcfcfc #202326 #fcfcfc #202326 #fcfcfc #141618 #3daee9";
+        const light = "#eff0f1 #232629 #eff0f1 #232629 #eff0f1 #232629 #ffffff #3daee9";
+        // Which colours are the session's is read after following it: a run
+        // may start with a theme of the application's own.
+        let session = "";
+        return _themeShown("system").then(function (shown) {
+            session = shown;
+            return _themeShown("dark");
+        }).then(function (shown) {
+            record("themeDark", shown === dark, shown);
+            return _themeShown("light");
+        }).then(function (shown) {
+            record("themeLight", shown === light, shown);
+            return _themeShown("system");
+        }).then(function (shown) {
+            record("themeSystem", shown === session, shown === session ? "the session's colours" : shown + ", not " + session);
+            Backend.setColorScheme(VergeStore.themeMode);
+            return _themeWait();
+        }).then(function () {
+            const shown = themeColours();
+            record("themeRestored", shown === start, shown === start ? VergeStore.themeMode : shown + ", not " + start);
         });
     }
 
@@ -450,11 +529,10 @@ QtObject {
                 record("processNamesSwitch", false, JSON.stringify(err));
             });
         }).then(function () {
-            // 7. M4 parity checks: unlock items, QR SVG, share links, proxy providers, CVR detect, color scheme
-            Backend.setColorScheme("dark");
-            Backend.setColorScheme("system");
+            // 7. M4 parity checks: unlock items, QR SVG, share links, proxy providers, CVR detect, the theme setting
             record("proxyProvidersLoaded", ProxyStore.providers.length >= 1, "providers=" + ProxyStore.providers.length);
-            return Promise.all([
+            return runner._themeChecks().then(function () {
+                return Promise.all([
                 UnlockStore.load().then(function (list) {
                     record("unlockItemsLoaded", list.length >= 10, "unlock=" + list.length);
                 }),
@@ -467,7 +545,8 @@ QtObject {
                 Api.detectClashVergeRevData(null).then(function (res) {
                     record("cvrDetectCallable", Boolean(res && typeof res.path === "string"), "found=" + Boolean(res && res.found));
                 })
-            ]);
+                ]);
+            });
         }).then(function () {
             // Start live streams so Connections & Logs pages render real rows.
             ConnectionsStore.start();
