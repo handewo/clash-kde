@@ -373,7 +373,7 @@
   },
   "service": {
     "tunReady": "آماده",
-    "about": "clash-verge-service پروژه Clash Verge Rev (GPL-3.0) است؛ هنگام ساخت clash-kde از {{release}} گرفته و با SHA-256 بررسی شده است. سیستم آن را با نام «Clash Verge Service» فهرست می‌کند.",
+    "about": "clash-verge-service پروژه Clash Verge Rev (GPL-3.0) است؛ هنگام ساخت clash-kde از {{release}} گرفته و با SHA-256 بررسی شده است.",
     "tunNeedsService": "به سرویس دسترسی ویژه نیاز دارد"
   },
   "sysproxy": {

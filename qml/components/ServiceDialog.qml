@@ -15,7 +15,7 @@ import io.github.handewo.clash_kde
  * Privileged service (`clash-verge-service`) lifecycle dialog: install,
  * reinstall, force repair, uninstall, or continue with sidecar. It also says
  * what the service is and where clash-kde got it, since it is not this
- * application's: the system lists it under Clash Verge Rev's name.
+ * application's.
  */
 Kirigami.Dialog {
     id: dialog
@@ -96,8 +96,8 @@ Kirigami.Dialog {
             text: RunState.serviceUnavailableReason
         }
 
-        // The service is not this application's: it is Clash Verge Rev's, which
-        // the system lists under that name. The note says so and where it came from.
+        // The service is not this application's: it is Clash Verge Rev's.
+        // The note says so and where it came from.
         // (A Kirigami banner is hidden until it is told to show.)
         Kirigami.InlineMessage {
             id: sourceMessage

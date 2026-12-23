@@ -373,7 +373,7 @@
   },
   "service": {
     "tunReady": "已就緒",
-    "about": "Clash Verge Rev 的 clash-verge-service（GPL-3.0），於建置 clash-kde 時從 {{release}} 取得，並以 SHA-256 驗證。系統會將它列為「Clash Verge Service」。",
+    "about": "Clash Verge Rev 的 clash-verge-service（GPL-3.0），於建置 clash-kde 時從 {{release}} 取得，並以 SHA-256 驗證。",
     "tunNeedsService": "需要系統服務"
   },
   "sysproxy": {

@@ -373,7 +373,7 @@
   },
   "service": {
     "tunReady": "جاهزة",
-    "about": "هو clash-verge-service من Clash Verge Rev (GPL-3.0)، أُخذ من {{release}} عند بناء clash-kde وتم التحقق منه بـ SHA-256. يعرضه النظام باسم “Clash Verge Service”.",
+    "about": "هو clash-verge-service من Clash Verge Rev (GPL-3.0)، أُخذ من {{release}} عند بناء clash-kde وتم التحقق منه بـ SHA-256.",
     "tunNeedsService": "تتطلب خدمة النظام"
   },
   "sysproxy": {

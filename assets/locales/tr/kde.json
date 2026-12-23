@@ -373,7 +373,7 @@
   },
   "service": {
     "tunReady": "Hazır",
-    "about": "Clash Verge Rev’in clash-verge-service hizmeti (GPL-3.0); clash-kde derlenirken {{release}} adresinden alınmış ve SHA-256 ile doğrulanmıştır. Sistem onu “Clash Verge Service” olarak listeler.",
+    "about": "Clash Verge Rev’in clash-verge-service hizmeti (GPL-3.0); clash-kde derlenirken {{release}} adresinden alınmış ve SHA-256 ile doğrulanmıştır.",
     "tunNeedsService": "Ayrıcalıklı hizmeti gerektirir"
   },
   "sysproxy": {
