@@ -393,12 +393,32 @@
   },
   "tun": {
     "stack": "스택",
+    "stackSystem": "System",
+    "stackGvisor": "gVisor",
+    "stackMixed": "Mixed",
+    "stackMips": "Mips",
+    "stackHintSystem": "TCP 연결은 시스템 자체 네트워크 스택이 처리하고 UDP는 mihomo가 처리합니다.",
+    "stackHintGvisor": "모든 트래픽을 gVisor(Google gVisor 프로젝트의 사용자 공간 네트워크 스택)가 처리합니다.",
+    "stackHintMixed": "TCP는 System과 같고 UDP는 gVisor와 같습니다.",
+    "stackHintMips": "mihomo 자체의 사용자 공간 네트워크 스택으로, 작고 mihomo를 위해 만들어졌습니다. 기본값입니다.",
+    "dnsMode": "DNS 모드",
+    "dnsModeAuto": "Auto",
+    "dnsModeDisabled": "Disabled",
+    "dnsModeNative": "Native",
+    "dnsModeHijack": "Hijack",
+    "dnsModeHint": "Auto는 기존 동작을 유지합니다. hijack은 Windows에서 엄격 라우팅 또는 Linux에서 Auto Redirect가 필요합니다",
     "device": "장치",
     "dnsHijack": "DNS 하이재킹",
     "routing": "라우팅",
     "autoRoute": "자동 라우팅",
+    "autoRedirect": "자동 리다이렉트",
+    "autoRedirectHint": "nftables/iptables TCP 리다이렉트를 자동으로 구성합니다",
     "autoDetectInterface": "인터페이스 자동 감지",
-    "strictRoute": "엄격 라우팅"
+    "strictRoute": "엄격 라우팅",
+    "routeExcludeAddress": "라우트 제외 주소",
+    "routeExcludeAddressHint": "IPv4/IPv6 CIDR만 지원합니다. 예: 192.168.0.0/16 또는 fd00::/8",
+    "routeExcludeAddressInvalid": "유효한 CIDR 대역을 입력하세요",
+    "resetToDefault": "기본값으로 재설정"
   },
   "dns": {
     "invalid": "DNS 설정이 올바르지 않습니다"

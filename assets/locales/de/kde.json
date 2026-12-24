@@ -393,12 +393,32 @@
   },
   "tun": {
     "stack": "Stack",
+    "stackSystem": "System",
+    "stackGvisor": "gVisor",
+    "stackMixed": "Mixed",
+    "stackMips": "Mips",
+    "stackHintSystem": "TCP-Verbindungen behandelt der Netzwerkstack des Systems selbst, UDP behandelt mihomo.",
+    "stackHintGvisor": "Der gesamte Datenverkehr wird von gVisor behandelt, einem Netzwerkstack im Userspace aus dem gVisor-Projekt von Google.",
+    "stackHintMixed": "TCP wie bei System, UDP wie bei gVisor.",
+    "stackHintMips": "mihomos eigener Netzwerkstack im Userspace, klein und für mihomo gemacht. Der Standard.",
+    "dnsMode": "DNS-Modus",
+    "dnsModeAuto": "Auto",
+    "dnsModeDisabled": "Disabled",
+    "dnsModeNative": "Native",
+    "dnsModeHijack": "Hijack",
+    "dnsModeHint": "Auto behält das alte Verhalten bei; hijack erfordert Strenges Routing unter Windows oder Automatische Umleitung unter Linux",
     "device": "Gerät",
     "dnsHijack": "DNS-Umleitung",
     "routing": "Routing",
     "autoRoute": "Automatisches Routing",
+    "autoRedirect": "Automatische Umleitung",
+    "autoRedirectHint": "Richtet TCP-Umleitungen per nftables/iptables automatisch ein",
     "autoDetectInterface": "Schnittstelle automatisch erkennen",
-    "strictRoute": "Strenges Routing"
+    "strictRoute": "Strenges Routing",
+    "routeExcludeAddress": "Routen-Ausnahmeadressen",
+    "routeExcludeAddressHint": "Es werden nur IPv4-/IPv6-CIDR-Blöcke unterstützt, z. B. 192.168.0.0/16 oder fd00::/8",
+    "routeExcludeAddressInvalid": "Bitte geben Sie einen gültigen CIDR-Block ein",
+    "resetToDefault": "Auf Standardwerte zurücksetzen"
   },
   "dns": {
     "invalid": "Die DNS-Konfiguration ist ungültig"

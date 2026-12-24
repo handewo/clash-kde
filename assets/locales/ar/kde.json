@@ -393,12 +393,32 @@
   },
   "tun": {
     "stack": "المكدس",
+    "stackSystem": "System",
+    "stackGvisor": "gVisor",
+    "stackMixed": "Mixed",
+    "stackMips": "Mips",
+    "stackHintSystem": "يتولى مكدّس الشبكة الخاص بالنظام اتصالات TCP، ويتولى mihomo حزم UDP.",
+    "stackHintGvisor": "تتولى gVisor كل حركة المرور؛ وهي مكدّس شبكة في مساحة المستخدم من مشروع gVisor من Google.",
+    "stackHintMixed": "TCP كما في System، وUDP كما في gVisor.",
+    "stackHintMips": "مكدّس الشبكة الخاص بـ mihomo في مساحة المستخدم؛ صغير ومصمّم له. الافتراضي.",
+    "dnsMode": "وضع DNS",
+    "dnsModeAuto": "Auto",
+    "dnsModeDisabled": "Disabled",
+    "dnsModeNative": "Native",
+    "dnsModeHijack": "Hijack",
+    "dnsModeHint": "يحافظ Auto على السلوك القديم؛ يتطلب hijack تفعيل توجيه صارم على Windows أو Auto Redirect على Linux",
     "device": "الجهاز",
     "dnsHijack": "اختطاف DNS",
     "routing": "التوجيه",
     "autoRoute": "توجيه تلقائي",
+    "autoRedirect": "إعادة التوجيه التلقائي",
+    "autoRedirectHint": "يهيئ قواعد nftables/iptables لإعادة توجيه TCP تلقائيًا",
     "autoDetectInterface": "كشف الواجهة تلقائيًا",
-    "strictRoute": "توجيه صارم"
+    "strictRoute": "توجيه صارم",
+    "routeExcludeAddress": "عناوين مستثناة من التوجيه",
+    "routeExcludeAddressHint": "يتم دعم CIDR لـ IPv4/IPv6 فقط، مثل 192.168.0.0/16 أو fd00::/8",
+    "routeExcludeAddressInvalid": "يرجى إدخال نطاق CIDR صالح",
+    "resetToDefault": "إعادة تعيين إلى الافتراضي"
   },
   "dns": {
     "invalid": "إعدادات DNS غير صالحة"

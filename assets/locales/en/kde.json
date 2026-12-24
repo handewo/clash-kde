@@ -393,12 +393,32 @@
   },
   "tun": {
     "stack": "Stack",
+    "stackSystem": "System",
+    "stackGvisor": "gVisor",
+    "stackMixed": "Mixed",
+    "stackMips": "Mips",
+    "stackHintSystem": "TCP connections are handled by the system's own network stack, UDP by mihomo.",
+    "stackHintGvisor": "All traffic is handled by gVisor, a userspace network stack from Google's gVisor project.",
+    "stackHintMixed": "TCP as with System, UDP as with gVisor.",
+    "stackHintMips": "mihomo's own userspace network stack, small and made for it. The default.",
+    "dnsMode": "DNS mode",
+    "dnsModeAuto": "Auto",
+    "dnsModeDisabled": "Disabled",
+    "dnsModeNative": "Native",
+    "dnsModeHijack": "Hijack",
+    "dnsModeHint": "Auto keeps the legacy behavior; hijack requires Strict Route on Windows or Auto Redirect on Linux",
     "device": "Device",
     "dnsHijack": "DNS hijack",
     "routing": "Routing",
     "autoRoute": "Auto route",
+    "autoRedirect": "Auto redirect",
+    "autoRedirectHint": "Automatically configures nftables/iptables TCP redirects",
     "autoDetectInterface": "Auto-detect interface",
-    "strictRoute": "Strict route"
+    "strictRoute": "Strict route",
+    "routeExcludeAddress": "Route exclude address",
+    "routeExcludeAddressHint": "Only IPv4/IPv6 CIDR is supported, such as 192.168.0.0/16 or fd00::/8",
+    "routeExcludeAddressInvalid": "Please enter a valid CIDR block",
+    "resetToDefault": "Reset to default"
   },
   "dns": {
     "invalid": "The DNS configuration is invalid"

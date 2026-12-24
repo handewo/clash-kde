@@ -393,12 +393,32 @@
   },
   "tun": {
     "stack": "پشته",
+    "stackSystem": "System",
+    "stackGvisor": "gVisor",
+    "stackMixed": "Mixed",
+    "stackMips": "Mips",
+    "stackHintSystem": "اتصال‌های TCP را پشته شبکه خود سیستم مدیریت می‌کند و UDP را mihomo.",
+    "stackHintGvisor": "همه ترافیک توسط gVisor مدیریت می‌شود؛ پشته شبکه فضای کاربر از پروژه gVisor گوگل.",
+    "stackHintMixed": "TCP مانند System و UDP مانند gVisor.",
+    "stackHintMips": "پشته شبکه فضای کاربر خود mihomo؛ کوچک و ساخته‌شده برای آن. پیش‌فرض.",
+    "dnsMode": "حالت DNS",
+    "dnsModeAuto": "Auto",
+    "dnsModeDisabled": "Disabled",
+    "dnsModeNative": "Native",
+    "dnsModeHijack": "Hijack",
+    "dnsModeHint": "Auto رفتار قدیمی را حفظ می‌کند؛ hijack در ویندوز نیاز به مسیر دقیق یا در لینوکس نیاز به Auto Redirect دارد",
     "device": "دستگاه",
     "dnsHijack": "ربایش DNS",
     "routing": "مسیریابی",
     "autoRoute": "مسیر خودکار",
+    "autoRedirect": "ریدایرکت خودکار",
+    "autoRedirectHint": "پیکربندی خودکار ریدایرکت‌های TCP در nftables/iptables",
     "autoDetectInterface": "تشخیص خودکار رابط",
-    "strictRoute": "مسیر دقیق"
+    "strictRoute": "مسیر دقیق",
+    "routeExcludeAddress": "نشانی‌های مستثنا از مسیردهی",
+    "routeExcludeAddressHint": "فقط CIDRهای IPv4/IPv6 پشتیبانی می‌شوند، مانند 192.168.0.0/16 یا fd00::/8",
+    "routeExcludeAddressInvalid": "لطفاً یک محدوده CIDR معتبر وارد کنید",
+    "resetToDefault": "بازنشانی به پیش‌فرض"
   },
   "dns": {
     "invalid": "پیکربندی DNS نامعتبر است"

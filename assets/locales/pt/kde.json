@@ -393,12 +393,32 @@
   },
   "tun": {
     "stack": "Pilha",
+    "stackSystem": "System",
+    "stackGvisor": "gVisor",
+    "stackMixed": "Mixed",
+    "stackMips": "Mips",
+    "stackHintSystem": "As conexões TCP são tratadas pela própria pilha de rede do sistema, e o UDP pelo mihomo.",
+    "stackHintGvisor": "Todo o tráfego é tratado pelo gVisor, uma pilha de rede em espaço de usuário do projeto gVisor do Google.",
+    "stackHintMixed": "TCP como em System, UDP como em gVisor.",
+    "stackHintMips": "A pilha de rede em espaço de usuário própria do mihomo, pequena e feita para ele. A padrão.",
+    "dnsMode": "Modo DNS",
+    "dnsModeAuto": "Auto",
+    "dnsModeDisabled": "Disabled",
+    "dnsModeNative": "Native",
+    "dnsModeHijack": "Hijack",
+    "dnsModeHint": "Auto mantém o comportamento antigo; hijack requer Rota Estrita no Windows ou Redirecionamento Automático no Linux",
     "device": "Dispositivo",
     "dnsHijack": "Sequestro de DNS",
     "routing": "Roteamento",
     "autoRoute": "Rota automática",
+    "autoRedirect": "Redirecionamento Automático",
+    "autoRedirectHint": "Configura automaticamente os redirecionamentos TCP do nftables/iptables",
     "autoDetectInterface": "Detectar a interface automaticamente",
-    "strictRoute": "Rota estrita"
+    "strictRoute": "Rota estrita",
+    "routeExcludeAddress": "Endereços Excluídos da Rota",
+    "routeExcludeAddressHint": "Somente CIDR IPv4/IPv6 é suportado, como 192.168.0.0/16 ou fd00::/8",
+    "routeExcludeAddressInvalid": "Insira um bloco CIDR válido",
+    "resetToDefault": "Restaurar padrão"
   },
   "dns": {
     "invalid": "A configuração de DNS é inválida"

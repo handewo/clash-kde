@@ -393,12 +393,32 @@
   },
   "tun": {
     "stack": "Стек",
+    "stackSystem": "System",
+    "stackGvisor": "gVisor",
+    "stackMixed": "Mixed",
+    "stackMips": "Mips",
+    "stackHintSystem": "TCP-соединения обрабатывает сетевой стек самой системы, а UDP — mihomo.",
+    "stackHintGvisor": "Весь трафик обрабатывает gVisor — сетевой стек в пользовательском пространстве из проекта Google gVisor.",
+    "stackHintMixed": "TCP как в System, UDP как в gVisor.",
+    "stackHintMips": "Собственный сетевой стек mihomo в пользовательском пространстве: небольшой и сделанный для него. По умолчанию.",
+    "dnsMode": "Режим DNS",
+    "dnsModeAuto": "Auto",
+    "dnsModeDisabled": "Disabled",
+    "dnsModeNative": "Native",
+    "dnsModeHijack": "Hijack",
+    "dnsModeHint": "Auto сохраняет прежнее поведение; для hijack нужна Строгая маршрутизация в Windows или Автоматическое перенаправление в Linux",
     "device": "Устройство",
     "dnsHijack": "Перехват DNS",
     "routing": "Маршрутизация",
     "autoRoute": "Автомаршрутизация",
+    "autoRedirect": "Автоматическое перенаправление",
+    "autoRedirectHint": "Автоматически настраивает перенаправление TCP через nftables/iptables",
     "autoDetectInterface": "Определять интерфейс автоматически",
-    "strictRoute": "Строгая маршрутизация"
+    "strictRoute": "Строгая маршрутизация",
+    "routeExcludeAddress": "Адреса, исключённые из маршрутизации",
+    "routeExcludeAddressHint": "Поддерживаются только блоки CIDR IPv4/IPv6, например 192.168.0.0/16 или fd00::/8",
+    "routeExcludeAddressInvalid": "Введите корректный блок CIDR",
+    "resetToDefault": "Сбросить настройки"
   },
   "dns": {
     "invalid": "Конфигурация DNS недействительна"

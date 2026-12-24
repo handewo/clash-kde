@@ -393,12 +393,32 @@
   },
   "tun": {
     "stack": "Stack",
+    "stackSystem": "System",
+    "stackGvisor": "gVisor",
+    "stackMixed": "Mixed",
+    "stackMips": "Mips",
+    "stackHintSystem": "Koneksi TCP ditangani oleh stack jaringan milik sistem sendiri, sedangkan UDP oleh mihomo.",
+    "stackHintGvisor": "Semua lalu lintas ditangani oleh gVisor, stack jaringan ruang pengguna dari proyek gVisor buatan Google.",
+    "stackHintMixed": "TCP seperti pada System, UDP seperti pada gVisor.",
+    "stackHintMips": "Stack jaringan ruang pengguna milik mihomo sendiri; kecil dan dibuat untuknya. Bawaan.",
+    "dnsMode": "Mode DNS",
+    "dnsModeAuto": "Auto",
+    "dnsModeDisabled": "Disabled",
+    "dnsModeNative": "Native",
+    "dnsModeHijack": "Hijack",
+    "dnsModeHint": "Auto mempertahankan perilaku lama; hijack memerlukan Rute Ketat di Windows atau Auto Redirect di Linux",
     "device": "Perangkat",
     "dnsHijack": "Pembajakan DNS",
     "routing": "Perutean",
     "autoRoute": "Rute otomatis",
+    "autoRedirect": "Pengalihan otomatis",
+    "autoRedirectHint": "Mengatur pengalihan TCP nftables/iptables secara otomatis",
     "autoDetectInterface": "Deteksi antarmuka otomatis",
-    "strictRoute": "Rute ketat"
+    "strictRoute": "Rute ketat",
+    "routeExcludeAddress": "Alamat Pengecualian Rute",
+    "routeExcludeAddressHint": "Hanya CIDR IPv4/IPv6 yang didukung, seperti 192.168.0.0/16 atau fd00::/8",
+    "routeExcludeAddressInvalid": "Masukkan blok CIDR yang valid",
+    "resetToDefault": "Setel Ulang ke Default"
   },
   "dns": {
     "invalid": "Konfigurasi DNS tidak valid"

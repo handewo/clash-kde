@@ -1232,11 +1232,226 @@ QtObject {
             const opened = Boolean(page && page.smokeIsDialogOpen && page.smokeIsDialogOpen());
             const captured = Backend.captureWindow(path);
             runner.record("dialog:" + pageId, opened && captured, path);
+            if (pageId === "settings" && page && opened) {
+                runner._checkTunDialog(page);
+                // Then the dialog is saved as it comes, as OK does: nothing
+                // the core runs with may change, the stack above all.
+                page.smokeTunDialogAccept();
+                tunDialogSavedTimer.start();
+                return;
+            }
             if (page && page.smokeCloseDialog)
                 page.smokeCloseDialog();
             runner._dialogIndex++;
             runner._captureNextDialog();
         }
+    }
+
+    /**
+     * The TUN section the core reports, setting by setting: the stack in lower
+     * case, lists joined, and what the section leaves out as the dialog shows
+     * it (the core leaves out what is false or empty).
+     */
+    function _tunOfCore() {
+        const tun = (ClashStore.baseConfig && ClashStore.baseConfig.tun) ? ClashStore.baseConfig.tun : {};
+        return {
+            "stack": String(tun.stack ? tun.stack : "mips").toLowerCase(),
+            "device": String(tun.device ? tun.device : "Mihomo"),
+            "autoRoute": Boolean(tun.autoRoute),
+            "autoRedirect": Boolean(tun.autoRedirect),
+            "autoDetectInterface": Boolean(tun.autoDetectInterface !== undefined ? tun.autoDetectInterface : true),
+            "strictRoute": Boolean(tun.strictRoute),
+            "dnsMode": String(tun.dnsMode ? tun.dnsMode : ""),
+            "dnsHijack": (tun.dnsHijack && typeof tun.dnsHijack.length === "number" && tun.dnsHijack.length > 0)
+                ? tun.dnsHijack.join(",") : "any:53",
+            "routeExcludeAddress": (tun.routeExcludeAddress && typeof tun.routeExcludeAddress.length === "number")
+                ? tun.routeExcludeAddress.join(",") : ""
+        };
+    }
+
+    property var _tunBefore: ({})
+
+    readonly property Timer tunDialogSavedTimer: Timer {
+        interval: 1500
+        repeat: false
+        onTriggered: {
+            const page = mainWindow.pageStack.currentItem;
+            const after = runner._tunOfCore();
+            const problems = [];
+            if (page && page.smokeIsDialogOpen && page.smokeIsDialogOpen())
+                problems.push("the dialog is still open");
+            const keys = Object.keys(runner._tunBefore);
+            for (let i = 0; i < keys.length; ++i) {
+                if (String(after[keys[i]]) !== String(runner._tunBefore[keys[i]]))
+                    problems.push(keys[i] + " was " + runner._tunBefore[keys[i]] + " and is " + after[keys[i]]);
+            }
+            // The MTU is not compared: the dialog shows 1500 where the section
+            // has none, and so writes one, as Clash Verge Rev's does.
+            runner.record("tunDialogSavesAsItComes", problems.length === 0,
+                problems.length === 0 ? "the core still runs with " + after.stack : problems.join("; "));
+            // The same dialog in the smallest window, where it is taller than what it shows.
+            runner._sizeBeforeTunDialog = Qt.size(mainWindow.width, mainWindow.height);
+            mainWindow.width = mainWindow.minSafeWidth;
+            mainWindow.height = mainWindow.minSafeHeight;
+            tunDialogSmallTimer.start();
+        }
+    }
+
+    property size _sizeBeforeTunDialog
+
+    readonly property Timer tunDialogSmallTimer: Timer {
+        interval: 300
+        repeat: false
+        onTriggered: {
+            const page = mainWindow.pageStack.currentItem;
+            if (page && page.smokeOpenDialog)
+                page.smokeOpenDialog();
+            tunDialogSmallShotTimer.start();
+        }
+    }
+
+    readonly property Timer tunDialogSmallShotTimer: Timer {
+        interval: 350
+        repeat: false
+        onTriggered: {
+            const page = mainWindow.pageStack.currentItem;
+            const shown = page ? page.smokeTunDialogState() : null;
+            const captured = Backend.captureWindow(Backend.smokeDir + "/dialog-settings-small.png");
+            const problems = runner._dialogInsideProblems(shown);
+            runner.record("dialog:settings@small", problems.length === 0 && captured,
+                (problems.length === 0 ? "inside the window" : problems.join("; "))
+                + ": " + (shown ? Math.round(shown.width) + "x" + Math.round(shown.height) + " showing "
+                    + Math.round(shown.contentHeight) + " of " + Math.round(shown.lastRowBottom) + " px" : "closed"));
+            if (page && page.smokeCloseDialog)
+                page.smokeCloseDialog();
+            mainWindow.width = runner._sizeBeforeTunDialog.width;
+            mainWindow.height = runner._sizeBeforeTunDialog.height;
+            runner._dialogIndex++;
+            runner._captureNextDialog();
+        }
+    }
+
+    /** What is wrong with where a dialog lies, as `shown` describes it; nothing when it lies inside the window. */
+    function _dialogInsideProblems(shown) {
+        const problems = [];
+        if (!shown || !shown.open)
+            return ["closed"];
+        if (shown.left < -0.5 || shown.top < -0.5 || shown.left + shown.width > mainWindow.width + 0.5
+            || shown.top + shown.height > mainWindow.height + 0.5)
+            problems.push("lies outside the " + Math.round(mainWindow.width) + "x" + Math.round(mainWindow.height) + " window: "
+                + Math.round(shown.width) + "x" + Math.round(shown.height) + " at " + Math.round(shown.left) + "," + Math.round(shown.top));
+        return problems;
+    }
+
+    /**
+     * The TUN settings, as Clash Verge Rev's dialog has them. The core knows
+     * four stacks, and the dialog offers all four and shows the one the core
+     * runs with (mips, mihomo's own, where the configuration names none); it
+     * saves every setting it offers, and what it saves is what the core runs
+     * with until something is changed. Addresses to leave out of the routes
+     * are refused, with OK off, until they are CIDR blocks.
+     */
+    function _checkTunDialog(page) {
+        const running = (ClashStore.baseConfig && ClashStore.baseConfig.tun) ? ClashStore.baseConfig.tun : {};
+        const on = function (key) { return running[key] !== undefined ? Boolean(running[key]) : undefined; };
+        const coreStack = String(running.stack ? running.stack : "mips").toLowerCase();
+        runner._tunBefore = runner._tunOfCore();
+        let shown = page.smokeTunDialogState();
+
+        // 1. What is offered, and what is on show.
+        const problems = [];
+        if (shown.stacks !== "system,gvisor,mixed,mips")
+            problems.push("offers the stacks " + shown.stacks);
+        if (shown.stackNames !== "System,gVisor,Mixed,Mips")
+            problems.push("names them " + shown.stackNames);
+        if (shown.dnsModes !== ",disabled,native,hijack")
+            problems.push("offers the DNS modes " + shown.dnsModes);
+        if (shown.stack !== coreStack)
+            problems.push("shows " + shown.stack + " where the core runs with " + coreStack);
+        if (shown.okEnabled !== true)
+            problems.push("OK is not on offer");
+        if (!shown.resetOnShow)
+            problems.push("has no reset button on show");
+        for (let i = 0; i < shown.hints.length; i += 2) {
+            if (!(shown.hints[i] > 0 && shown.hints[i + 1] > 0))
+                problems.push("a hint is not on show");
+        }
+        const outside = runner._dialogInsideProblems(shown);
+        const centred = Math.abs(shown.left + shown.width / 2 - mainWindow.width / 2) <= 1
+            && Math.abs(shown.top + shown.height / 2 - mainWindow.height / 2) <= 1;
+        record("tunDialogOffers", problems.length === 0 && outside.length === 0 && centred,
+            (problems.length === 0 ? "four stacks, " + coreStack + " on show" : problems.join("; "))
+            + (outside.length === 0 ? "" : "; " + outside.join("; "))
+            + (centred ? "" : "; off centre")
+            + "; " + Math.round(shown.width) + "x" + Math.round(shown.height) + " at " + Math.round(shown.left) + "," + Math.round(shown.top));
+
+        // 2. The section as it stands for saving, against what the core runs with.
+        const tun = shown.section;
+        const saved = [];
+        const keys = Object.keys(tun).sort();
+        const wanted = ["auto-detect-interface", "auto-redirect", "auto-route", "device", "dns-hijack", "dns-mode", "mtu",
+            "route-exclude-address", "stack", "strict-route"];
+        if (keys.join(",") !== wanted.join(","))
+            saved.push("saves " + keys.join(","));
+        if (tun.stack !== coreStack)
+            saved.push("would save the stack " + tun.stack);
+        if (tun.device !== String(running.device ? running.device : "Mihomo"))
+            saved.push("device " + tun.device);
+        const autoRoute = on("autoRoute") === undefined ? true : on("autoRoute");
+        if (tun["auto-route"] !== autoRoute)
+            saved.push("auto-route " + tun["auto-route"]);
+        if (tun["auto-redirect"] !== (autoRoute && Boolean(on("autoRedirect"))))
+            saved.push("auto-redirect " + tun["auto-redirect"]);
+        const autoDetect = on("autoDetectInterface") === undefined ? true : on("autoDetectInterface");
+        if (tun["auto-detect-interface"] !== autoDetect)
+            saved.push("auto-detect-interface " + tun["auto-detect-interface"]);
+        if (tun["strict-route"] !== Boolean(on("strictRoute")))
+            saved.push("strict-route " + tun["strict-route"]);
+        const hijack = (running.dnsHijack && typeof running.dnsHijack.length === "number" && running.dnsHijack.length > 0)
+            ? running.dnsHijack.join(",") : "any:53";
+        if (tun["dns-hijack"].join(",") !== hijack)
+            saved.push("dns-hijack " + tun["dns-hijack"].join(","));
+        if (tun["dns-mode"] !== (running.dnsMode ? String(running.dnsMode) : ""))
+            saved.push("dns-mode " + tun["dns-mode"]);
+        if (tun.mtu !== Number(running.mtu ? running.mtu : 1500))
+            saved.push("mtu " + tun.mtu);
+        const excluded = (running.routeExcludeAddress && typeof running.routeExcludeAddress.length === "number")
+            ? running.routeExcludeAddress.join(",") : "";
+        if (tun["route-exclude-address"].join(",") !== excluded)
+            saved.push("route-exclude-address " + tun["route-exclude-address"].join(","));
+        record("tunDialogSavesWhatRuns", saved.length === 0, saved.length === 0 ? "every setting, as the core has it" : saved.join("; "));
+
+        // 3. Addresses to leave out of the routes.
+        page.smokeTunDialogFill({ "autoRoute": true, "routeExcludeAddress": ["192.168.0.0/16, fd00::/8"] });
+        shown = page.smokeTunDialogState();
+        const taken = shown.okEnabled === true && shown.section["route-exclude-address"].join(",") === "192.168.0.0/16,fd00::/8";
+        page.smokeTunDialogFill({ "autoRoute": true, "routeExcludeAddress": ["192.168.0.0/16, 10.0.0.0/33"] });
+        shown = page.smokeTunDialogState();
+        const refused = shown.valid === false && shown.okEnabled === false && shown.invalid === "10.0.0.0/33"
+            && shown.section["route-exclude-address"].join(",") === "192.168.0.0/16";
+        // They only tell with Auto Route, on.
+        page.smokeTunDialogFill({ "autoRoute": false, "routeExcludeAddress": ["10.0.0.0/33"] });
+        shown = page.smokeTunDialogState();
+        const unchecked = shown.okEnabled === true && shown.section["auto-route"] === false && shown.section["auto-redirect"] === false;
+        const after = page.smokeTunDialogState();
+        record("tunDialogAddresses", taken && refused && unchecked,
+            "CIDR blocks " + (taken ? "taken" : "not taken") + "; 10.0.0.0/33 " + (refused ? "refused with OK off" : "not refused")
+            + (refused ? "" : " (valid " + after.valid + ", OK " + after.okEnabled + ", invalid " + after.invalid
+                + "; typed " + JSON.stringify(after.excludeText) + "; parsed " + after.excludeJson
+                + "; saved " + after.section["route-exclude-address"].join(",") + ")")
+            + "; unchecked " + (unchecked ? "without" : "with") + " Auto Route");
+
+        // 4. Back to the defaults.
+        page.smokeTunDialogFill({ "stack": "gVisor", "device": "utun", "autoRoute": false, "autoRedirect": true,
+            "dnsMode": "native", "mtu": 9000, "strictRoute": true, "routeExcludeAddress": ["10.0.0.0/8"] });
+        page.smokeTunDialogReset();
+        shown = page.smokeTunDialogState();
+        const tun2 = shown.section;
+        const reset = shown.stack === "mips" && shown.dnsMode === "" && tun2.stack === "mips" && tun2.device === "Mihomo"
+            && tun2["auto-route"] === true && tun2["auto-redirect"] === false && tun2["strict-route"] === false
+            && tun2["auto-detect-interface"] === true && tun2["dns-hijack"].join(",") === "any:53" && tun2["dns-mode"] === ""
+            && tun2.mtu === 1500 && tun2["route-exclude-address"].join(",") === "";
+        record("tunDialogReset", reset, reset ? "the defaults" : JSON.stringify(tun2));
     }
 
     function _verifyCloseHides() {

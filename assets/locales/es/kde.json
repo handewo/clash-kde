@@ -393,12 +393,32 @@
   },
   "tun": {
     "stack": "Pila",
+    "stackSystem": "System",
+    "stackGvisor": "gVisor",
+    "stackMixed": "Mixed",
+    "stackMips": "Mips",
+    "stackHintSystem": "Las conexiones TCP las gestiona la propia pila de red del sistema, y las UDP las gestiona mihomo.",
+    "stackHintGvisor": "Todo el tráfico lo gestiona gVisor, una pila de red en espacio de usuario del proyecto gVisor de Google.",
+    "stackHintMixed": "TCP como en System, UDP como en gVisor.",
+    "stackHintMips": "La pila de red en espacio de usuario propia de mihomo, pequeña y hecha para él. La predeterminada.",
+    "dnsMode": "Modo DNS",
+    "dnsModeAuto": "Auto",
+    "dnsModeDisabled": "Disabled",
+    "dnsModeNative": "Native",
+    "dnsModeHijack": "Hijack",
+    "dnsModeHint": "Auto mantiene el comportamiento anterior; hijack requiere Enrutamiento estricto en Windows o Auto Redirect en Linux",
     "device": "Dispositivo",
     "dnsHijack": "Interceptación de DNS",
     "routing": "Enrutamiento",
     "autoRoute": "Enrutamiento automático",
+    "autoRedirect": "Redirección automática",
+    "autoRedirectHint": "Configura automáticamente redirecciones TCP mediante nftables/iptables",
     "autoDetectInterface": "Detectar la interfaz automáticamente",
-    "strictRoute": "Enrutamiento estricto"
+    "strictRoute": "Enrutamiento estricto",
+    "routeExcludeAddress": "Direcciones excluidas de ruta",
+    "routeExcludeAddressHint": "Solo se admiten bloques CIDR de IPv4/IPv6, como 192.168.0.0/16 o fd00::/8",
+    "routeExcludeAddressInvalid": "Introduce un bloque CIDR válido",
+    "resetToDefault": "Restablecer a los valores predeterminados"
   },
   "dns": {
     "invalid": "La configuración de DNS no es válida"

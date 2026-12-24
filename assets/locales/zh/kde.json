@@ -393,12 +393,32 @@
   },
   "tun": {
     "stack": "TUN 模式堆栈",
+    "stackSystem": "System",
+    "stackGvisor": "gVisor",
+    "stackMixed": "Mixed",
+    "stackMips": "Mips",
+    "stackHintSystem": "TCP 连接由系统自带的网络协议栈处理，UDP 由 mihomo 处理。",
+    "stackHintGvisor": "所有流量由 gVisor 处理，它是来自 Google gVisor 项目的用户态网络协议栈。",
+    "stackHintMixed": "TCP 与 System 相同，UDP 与 gVisor 相同。",
+    "stackHintMips": "mihomo 自带的用户态网络协议栈，小巧且专为它打造。默认使用。",
+    "dnsMode": "DNS 模式",
+    "dnsModeAuto": "Auto",
+    "dnsModeDisabled": "Disabled",
+    "dnsModeNative": "Native",
+    "dnsModeHijack": "Hijack",
+    "dnsModeHint": "Auto 保持旧行为；hijack 需 Windows 开启严格路由或 Linux 开启自动重定向",
     "device": "虚拟网卡名称",
     "dnsHijack": "DNS 劫持",
     "routing": "路由",
     "autoRoute": "自动设置全局路由",
+    "autoRedirect": "自动重定向",
+    "autoRedirectHint": "自动配置 nftables/iptables 的 TCP 重定向",
     "autoDetectInterface": "自动选择流量出口接口",
-    "strictRoute": "严格路由"
+    "strictRoute": "严格路由",
+    "routeExcludeAddress": "排除自定义网段",
+    "routeExcludeAddressHint": "仅支持 IPv4/IPv6 CIDR，例如 192.168.0.0/16 或 fd00::/8",
+    "routeExcludeAddressInvalid": "请输入有效的 CIDR 网段",
+    "resetToDefault": "重置为默认值"
   },
   "dns": {
     "invalid": "DNS 配置无效"

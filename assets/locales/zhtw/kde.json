@@ -393,12 +393,32 @@
   },
   "tun": {
     "stack": "堆疊",
+    "stackSystem": "System",
+    "stackGvisor": "gVisor",
+    "stackMixed": "Mixed",
+    "stackMips": "Mips",
+    "stackHintSystem": "TCP 連線由系統內建的網路協定堆疊處理，UDP 則由 mihomo 處理。",
+    "stackHintGvisor": "所有流量由 gVisor 處理，它是來自 Google gVisor 專案的使用者空間網路協定堆疊。",
+    "stackHintMixed": "TCP 與 System 相同，UDP 與 gVisor 相同。",
+    "stackHintMips": "mihomo 自帶的使用者空間網路協定堆疊，小巧且專為它打造。預設使用。",
+    "dnsMode": "DNS 模式",
+    "dnsModeAuto": "Auto",
+    "dnsModeDisabled": "Disabled",
+    "dnsModeNative": "Native",
+    "dnsModeHijack": "Hijack",
+    "dnsModeHint": "Auto 保持舊行為；hijack 需 Windows 開啟嚴格路由或 Linux 開啟自動重導",
     "device": "裝置",
     "dnsHijack": "DNS 綁架",
     "routing": "路由",
     "autoRoute": "自動路由",
+    "autoRedirect": "自動重導",
+    "autoRedirectHint": "自動配置 nftables/iptables 的 TCP 重導",
     "autoDetectInterface": "自動偵測介面",
-    "strictRoute": "嚴格路由"
+    "strictRoute": "嚴格路由",
+    "routeExcludeAddress": "排除自訂網段",
+    "routeExcludeAddressHint": "僅支援 IPv4/IPv6 CIDR，例如 192.168.0.0/16 或 fd00::/8",
+    "routeExcludeAddressInvalid": "請輸入有效的 CIDR 網段",
+    "resetToDefault": "重設為預設值"
   },
   "dns": {
     "invalid": "DNS 配置無效"

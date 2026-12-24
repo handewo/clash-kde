@@ -17,7 +17,10 @@
 # its narrowest columns do not fit), the Proxies cards in five columns
 # (proxies-5-columns.png), on "Automatic" in a wide window
 # (proxies-automatic-wide.png) and the traffic popover with the IP details
-# (popover-traffic.png). The exit code is the application's:
+# (popover-traffic.png). The TUN settings are captured as they open and, as
+# dialog-settings-small.png, in the smallest window, where the dialog scrolls;
+# they are checked as well: the four stacks, what is saved, addresses that are
+# refused, the defaults. The exit code is the application's:
 # 0 pass, 1 a failed check, 2 timeout, 3 the UI never loaded.
 #
 # Last, the application is started again in the same data directory, once with

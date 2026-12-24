@@ -393,12 +393,32 @@
   },
   "tun": {
     "stack": "Yığın",
+    "stackSystem": "System",
+    "stackGvisor": "gVisor",
+    "stackMixed": "Mixed",
+    "stackMips": "Mips",
+    "stackHintSystem": "TCP bağlantılarını sistemin kendi ağ yığını, UDP paketlerini mihomo işler.",
+    "stackHintGvisor": "Tüm trafik, Google'ın gVisor projesinden gelen kullanıcı alanı ağ yığını olan gVisor tarafından işlenir.",
+    "stackHintMixed": "System'deki gibi TCP, gVisor'daki gibi UDP.",
+    "stackHintMips": "mihomo'nun kendi kullanıcı alanı ağ yığını; küçük ve mihomo için yapılmıştır. Varsayılan.",
+    "dnsMode": "DNS Modu",
+    "dnsModeAuto": "Auto",
+    "dnsModeDisabled": "Disabled",
+    "dnsModeNative": "Native",
+    "dnsModeHijack": "Hijack",
+    "dnsModeHint": "Auto eski davranışı korur; hijack için Windows'ta Katı Yönlendirme veya Linux'ta Otomatik Yönlendirme gerekir",
     "device": "Aygıt",
     "dnsHijack": "DNS ele geçirme",
     "routing": "Yönlendirme",
     "autoRoute": "Otomatik yönlendirme",
+    "autoRedirect": "Otomatik Yönlendirme",
+    "autoRedirectHint": "nftables/iptables TCP yönlendirmelerini otomatik olarak yapılandırır",
     "autoDetectInterface": "Arayüzü otomatik algıla",
-    "strictRoute": "Katı yönlendirme"
+    "strictRoute": "Katı yönlendirme",
+    "routeExcludeAddress": "Yönlendirme Hariç Adresler",
+    "routeExcludeAddressHint": "Yalnızca IPv4/IPv6 CIDR blokları desteklenir; örneğin 192.168.0.0/16 veya fd00::/8",
+    "routeExcludeAddressInvalid": "Lütfen geçerli bir CIDR bloğu girin",
+    "resetToDefault": "Varsayılana Sıfırla"
   },
   "dns": {
     "invalid": "DNS yapılandırması geçersiz"

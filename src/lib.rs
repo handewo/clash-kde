@@ -16,6 +16,7 @@ pub mod i18n;
 pub mod locale;
 pub mod main_thread;
 pub mod smoke;
+pub mod tun;
 
 /// Reverse-DNS identifier and display name of the application, owned by the
 /// backend so the desktop adapters never carry a second copy.

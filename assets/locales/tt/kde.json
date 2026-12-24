@@ -393,12 +393,32 @@
   },
   "tun": {
     "stack": "Стек",
+    "stackSystem": "System",
+    "stackGvisor": "gVisor",
+    "stackMixed": "Mixed",
+    "stackMips": "Mips",
+    "stackHintSystem": "TCP тоташуларны системаның үз челтәр стекы эшкәртә, ә UDPны mihomo эшкәртә.",
+    "stackHintGvisor": "Барлык трафикны gVisor эшкәртә; ул Googleның gVisor проектыннан кулланучы киңлеге челтәр стекы.",
+    "stackHintMixed": "TCP System кебек, UDP gVisor кебек.",
+    "stackHintMips": "mihomoның үз кулланучы киңлеге челтәр стекы; кечкенә һәм аның өчен ясалган. Башлангыч көйләү.",
+    "dnsMode": "DNS режиме",
+    "dnsModeAuto": "Auto",
+    "dnsModeDisabled": "Disabled",
+    "dnsModeNative": "Native",
+    "dnsModeHijack": "Hijack",
+    "dnsModeHint": "Auto иске тәртипне саклый; hijack өчен Windows'ta Катгый маршрутлау яки Linux'ta Auto Redirect кирәк",
     "device": "Җайланма",
     "dnsHijack": "DNS-ны үзгәртеп тоту",
     "routing": "Маршрутлау",
     "autoRoute": "Автоматик маршрут",
+    "autoRedirect": "Автоматик юнәлтү",
+    "autoRedirectHint": "nftables/iptables TCP юнәлтүләрен автоматик рәвештә көйли",
     "autoDetectInterface": "Интерфейсны үзе ачу",
-    "strictRoute": "Катгый маршрут"
+    "strictRoute": "Катгый маршрут",
+    "routeExcludeAddress": "Маршрутлаудан чыгарылган адреслар",
+    "routeExcludeAddressHint": "IPv4/IPv6 CIDR блоклары гына хуплана, мәсәлән 192.168.0.0/16 яки fd00::/8",
+    "routeExcludeAddressInvalid": "Дөрес CIDR блогын кертегез",
+    "resetToDefault": "Башлангычка кайтару"
   },
   "dns": {
     "invalid": "DNS конфигурациясе яраксыз"

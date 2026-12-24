@@ -87,6 +87,13 @@ pub mod qobject {
         #[cxx_name = "setColorScheme"]
         fn set_color_scheme(self: Pin<&mut Backend>, mode: QString);
 
+        /// Splits what was typed as the addresses to leave out of the TUN
+        /// routes and tells the CIDR blocks from the others, as
+        /// `{"addresses": [...], "invalid": [...]}`.
+        #[qinvokable]
+        #[cxx_name = "routeExcludeAddresses"]
+        fn route_exclude_addresses(self: Pin<&mut Backend>, text: QString) -> QString;
+
         #[qsignal]
         fn reply(self: Pin<&mut Backend>, id: i64, ok: bool, result: QString, error: QString);
 
@@ -227,5 +234,9 @@ impl qobject::Backend {
 
     pub fn set_color_scheme(self: Pin<&mut Self>, mode: QString) {
         crate::bridge::platform::set_color_scheme(&mode.to_string());
+    }
+
+    pub fn route_exclude_addresses(self: Pin<&mut Self>, text: QString) -> QString {
+        crate::tun::route_exclude_addresses(&text.to_string()).to_json().into()
     }
 }

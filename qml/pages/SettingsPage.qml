@@ -46,6 +46,25 @@ FormCard.FormCardPage {
         return tunDialog.visible;
     }
 
+    /** What the TUN settings dialog shows, as its section and with whether OK is on offer. */
+    function smokeTunDialogState() {
+        return tunDialog.smokeState();
+    }
+
+    function smokeTunDialogFill(tun) {
+        tunDialog.smokeFill(tun);
+    }
+
+    function smokeTunDialogReset() {
+        tunDialog.smokeReset();
+    }
+
+    /** Accepts the TUN dialog as it comes from what the core runs with, as pressing OK does. */
+    function smokeTunDialogAccept() {
+        tunDialog.loadAndOpen();
+        tunDialog.accept();
+    }
+
     function smokeOpenLanguageList(): bool {
         const combo = page.languageCombo();
         if (!combo)
