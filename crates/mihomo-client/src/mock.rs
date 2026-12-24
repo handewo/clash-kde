@@ -75,6 +75,9 @@ impl Drop for MockServer {
 /// what shows that a long name is cut short and scrolls.
 pub const LONG_NODE_NAME: &str = "Hong Kong 02 | IEPL Premium Line | Netflix, Disney+ and YouTube Unlock | x1.5 Rate";
 
+/// The stack the TUN section starts with, as the core names it: mihomo's own.
+pub const STARTING_TUN_STACK: &str = "Mips";
+
 struct MockState {
     mode: String,
     allow_lan: bool,
@@ -85,6 +88,8 @@ struct MockState {
     mixed_port: u16,
     socks_port: u16,
     http_port: u16,
+    /// The TUN section as the core reports it, in the core's own keys.
+    tun: Value,
     /// Group name -> currently selected member.
     selections: HashMap<String, String>,
     /// Node name -> latest measured delay (ms).
@@ -212,6 +217,7 @@ impl MockState {
             mixed_port: 7897,
             socks_port: 7898,
             http_port: 7899,
+            tun: Self::starting_tun(),
             selections,
             delays,
             connections,
@@ -313,8 +319,49 @@ impl MockState {
         })
     }
 
-    fn base_config_json(&self) -> Value {
+    /// What the core answers of the TUN section for the configuration the
+    /// application starts with: off, with mihomo's own stack and its routes.
+    /// What is false or empty the core leaves out.
+    fn starting_tun() -> Value {
         json!({
+            "enable": false,
+            "device": "",
+            "stack": STARTING_TUN_STACK,
+            "dns-hijack": ["any:53"],
+            "auto-route": true,
+            "auto-detect-interface": true,
+            "file-descriptor": 0
+        })
+    }
+
+    /// The TUN section of a configuration file as the core reports it once it
+    /// has loaded the file: the section's settings, the stack under the name
+    /// the core gives it. None where the file has no section.
+    fn tun_of_file(text: &str) -> Option<Value> {
+        let config = serde_yaml_ng::from_str::<serde_yaml_ng::Value>(text).ok()?;
+        if !config.get("tun")?.is_mapping() {
+            return None;
+        }
+        let mut tun = serde_json::to_value(config.get("tun")?).ok()?;
+        // The core names its stacks its own way, whatever case the file has.
+        let stack = tun.get("stack").and_then(Value::as_str).map(str::to_ascii_lowercase);
+        if let Some(stack) = stack {
+            let canonical = match stack.as_str() {
+                "system" => "System",
+                "gvisor" => "gVisor",
+                "mixed" => "Mixed",
+                "mips" => "Mips",
+                _ => "",
+            };
+            if !canonical.is_empty() {
+                tun["stack"] = Value::String(canonical.to_owned());
+            }
+        }
+        Some(tun)
+    }
+
+    fn base_config_json(&self) -> Value {
+        let mut config = json!({
             "port": self.http_port,
             "socks-port": self.socks_port,
             "redir-port": 0,
@@ -327,7 +374,11 @@ impl MockState {
             "log-level": self.log_level,
             "ipv6": self.ipv6,
             "find-process-mode": self.find_process_mode
-        })
+        });
+        if let Some(object) = config.as_object_mut() {
+            object.insert("tun".to_owned(), self.tun.clone());
+        }
+        config
     }
 
     fn rules_json() -> Value {
@@ -539,21 +590,33 @@ fn handle_http(method: &str, path: &str, body: &[u8], state: &Arc<Mutex<MockStat
                 if let Some(v) = patch.get("port").and_then(Value::as_u64) {
                     st.http_port = v as u16;
                 }
+                // The core takes the settings it is given over the ones it has.
+                if let Some(tun) = patch.get("tun").and_then(Value::as_object)
+                    && let Some(current) = st.tun.as_object_mut()
+                {
+                    current.extend(tun.iter().map(|(key, value)| (key.clone(), value.clone())));
+                }
             }
             ("204 No Content", None)
         }
         ("PUT", "/configs") => {
             // The core loads the whole configuration from the file at `path`. Of
-            // it, the mock takes the process lookup mode, so that reloading the
-            // configuration changes it as it does in the real core.
+            // it, the mock takes the process lookup mode and the TUN settings,
+            // so that reloading the configuration changes them as it does in
+            // the real core.
             if let Ok(body) = serde_json::from_slice::<Value>(body)
                 && let Some(path) = body.get("path").and_then(Value::as_str)
                 && let Ok(text) = std::fs::read_to_string(path)
-                && let Some(mode) = text
+            {
+                if let Some(mode) = text
                     .lines()
                     .find_map(|line| line.trim().strip_prefix("find-process-mode:"))
-            {
-                st.find_process_mode = mode.trim().trim_matches(['"', '\'']).to_owned();
+                {
+                    st.find_process_mode = mode.trim().trim_matches(['"', '\'']).to_owned();
+                }
+                if let Some(tun) = MockState::tun_of_file(&text) {
+                    st.tun = tun;
+                }
             }
             ("204 No Content", None)
         }
@@ -682,5 +745,63 @@ async fn handle_ws(mut ws: WebSocketStream<HeadThenStream>, target: &str, state:
             }
             () = tokio::time::sleep(Duration::from_millis(500)) => {}
         }
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::expect_used)]
+mod tests {
+    use super::MockState;
+    use serde_json::json;
+
+    #[test]
+    fn the_tun_section_of_a_configuration_file_is_read_as_the_core_reports_it() {
+        // What the application writes once its TUN settings were saved, with the stack as it names it.
+        let text = concat!(
+            "mixed-port: 7897\ntun:\n  enable: true\n  stack: mips\n  device: Mihomo\n  auto-route: true\n  strict-route: false\n",
+            "  auto-detect-interface: true\n  dns-hijack:\n  - any:53\n  mtu: 1500\n  dns-mode: ''\n",
+            "  route-exclude-address:\n  - 192.168.0.0/16\n  - fd00::/8\n  auto-redirect: false\n"
+        );
+        assert_eq!(
+            MockState::tun_of_file(text),
+            Some(json!({
+                "enable": true,
+                "stack": "Mips",
+                "device": "Mihomo",
+                "auto-route": true,
+                "strict-route": false,
+                "auto-detect-interface": true,
+                "dns-hijack": ["any:53"],
+                "mtu": 1500,
+                "dns-mode": "",
+                "route-exclude-address": ["192.168.0.0/16", "fd00::/8"],
+                "auto-redirect": false
+            }))
+        );
+        assert_eq!(
+            MockState::tun_of_file("tun:\n  stack: gvisor\n"),
+            Some(json!({ "stack": "gVisor" }))
+        );
+        assert_eq!(
+            MockState::tun_of_file("tun:\n  stack: system\n"),
+            Some(json!({ "stack": "System" }))
+        );
+        assert_eq!(
+            MockState::tun_of_file("tun:\n  stack: Mixed\n"),
+            Some(json!({ "stack": "Mixed" }))
+        );
+        // One the core does not know is left as written, for the application to say so.
+        assert_eq!(
+            MockState::tun_of_file("tun:\n  stack: lwip\n"),
+            Some(json!({ "stack": "lwip" }))
+        );
+    }
+
+    #[test]
+    fn a_file_without_a_tun_section_leaves_the_mock_s_as_they_are() {
+        assert_eq!(MockState::tun_of_file("mixed-port: 7897\n"), None);
+        assert_eq!(MockState::tun_of_file("tun: null\n"), None);
+        assert_eq!(MockState::tun_of_file("tun: off\n"), None);
+        assert_eq!(MockState::tun_of_file("not: [valid"), None);
     }
 }

@@ -140,6 +140,11 @@ pub struct TunConfig {
     pub auto_route: bool,
     pub auto_detect_interface: bool,
 
+    /// How DNS is brought to mihomo through the device: `""` (auto),
+    /// `disabled`, `native` or `hijack`.
+    #[serde(skip_serializing_if = "Option::is_none", default)]
+    pub dns_mode: Option<String>,
+
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub mtu: Option<u32>,
 
@@ -483,6 +488,9 @@ pub enum TunStack {
     Mixed,
     Gvisor,
     System,
+    /// mihomo's own userspace IP stack, `mips`, since mihomo 1.19.31 and its
+    /// default since 1.19.32.
+    Mips,
 
     /// 容错：未识别的 stack 值（新增值/大小写差异/空串等），保留原值而非整体反序列化失败
     Unknown(String),
@@ -494,6 +502,7 @@ impl TunStack {
             TunStack::Mixed => "Mixed",
             TunStack::Gvisor => "gVisor",
             TunStack::System => "System",
+            TunStack::Mips => "Mips",
             TunStack::Unknown(value) => value,
         }
     }
@@ -512,6 +521,7 @@ impl<'de> Deserialize<'de> for TunStack {
             "Mixed" => Self::Mixed,
             "gVisor" => Self::Gvisor,
             "System" => Self::System,
+            "Mips" => Self::Mips,
             _ => Self::Unknown(value),
         })
     }

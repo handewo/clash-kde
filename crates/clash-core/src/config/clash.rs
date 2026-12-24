@@ -301,6 +301,24 @@ fn the_process_of_a_connection_is_not_looked_up_by_default() {
 }
 
 #[test]
+fn a_new_configuration_starts_with_the_stack_the_mock_core_reports() {
+    // The self-test's mock core answers with this stack for a configuration of
+    // this application, and the TUN settings are checked against that answer.
+    let template = IClashTemp::template();
+    let stack = template
+        .0
+        .get("tun")
+        .and_then(|tun| tun.get("stack"))
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    assert_eq!(stack, tun_const::DEFAULT_STACK);
+    assert_eq!(
+        stack.to_lowercase(),
+        mihomo_client::mock::STARTING_TUN_STACK.to_lowercase()
+    );
+}
+
+#[test]
 fn test_clash_info() {
     fn get_case<T: Into<Value>, D: Into<Value>>(mp: T, ec: D) -> ClashInfo {
         let mut map = Mapping::new();

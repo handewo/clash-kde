@@ -294,6 +294,36 @@ fn deserialize_unknown_tun_stack_should_parse_as_unknown_variant() {
     assert!(matches!(lower, Ok(TunStack::Unknown(v)) if v == "mixed"));
 }
 
+#[allow(clippy::expect_used)]
+fn sent<T: serde::Serialize>(value: &T) -> serde_json::Value {
+    serde_json::to_value(value).expect("serializes")
+}
+
+#[test]
+fn the_tun_settings_the_core_has_for_dns_and_its_own_stack_round_trip() {
+    // mihomo 1.19.31 added the `mips` stack and `dns-mode`; the core names the stack "Mips".
+    let value = serde_json::from_str::<TunStack>("\"Mips\"");
+    assert_eq!(value.ok(), Some(TunStack::Mips));
+    assert_eq!(TunStack::Mips.to_string(), "Mips");
+
+    let cfg: BaseConfig = parse_value(json!({
+        "tun": { "stack": "Mips", "dns-mode": "hijack", "route-exclude-address": ["192.168.0.0/16"] },
+    }));
+    assert_eq!(cfg.tun.stack, TunStack::Mips);
+    assert_eq!(cfg.tun.dns_mode.as_deref(), Some("hijack"));
+
+    // The application reads it back in camel case, like every other field of the section.
+    let json = sent(&cfg);
+    assert_eq!(json["tun"]["stack"], "Mips");
+    assert_eq!(json["tun"]["dnsMode"], "hijack");
+    assert_eq!(json["tun"]["routeExcludeAddress"], json!(["192.168.0.0/16"]));
+
+    // A core without the option leaves it out rather than inventing one.
+    let older: BaseConfig = parse_value(json!({ "tun": { "stack": "gVisor" } }));
+    assert_eq!(older.tun.dns_mode, None);
+    assert!(sent(&older)["tun"].get("dnsMode").is_none());
+}
+
 #[test]
 fn deserialize_base_config_tolerates_missing_fields() {
     // 内核仅返回部分字段时，缺失字段应回退默认值而非整体失败
