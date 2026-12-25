@@ -406,7 +406,7 @@
     "dnsModeDisabled": "Disabled",
     "dnsModeNative": "Native",
     "dnsModeHijack": "Hijack",
-    "dnsModeHint": "Auto رفتار قدیمی را حفظ می‌کند؛ hijack در ویندوز نیاز به مسیر دقیق یا در لینوکس نیاز به Auto Redirect دارد",
+    "dnsModeHint": "Auto با مسیر خودکار روشن، Hijack است و بدون آن خاموش. Native تنظیم DNS رابط را انجام می‌دهد. Hijack همچنین ریدایرکت خودکار را روشن می‌کند تا همه پرس‌وجوهای DNS به mihomo برود.",
     "device": "دستگاه",
     "dnsHijack": "ربایش DNS",
     "routing": "مسیریابی",

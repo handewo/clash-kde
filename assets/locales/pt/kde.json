@@ -406,7 +406,7 @@
     "dnsModeDisabled": "Disabled",
     "dnsModeNative": "Native",
     "dnsModeHijack": "Hijack",
-    "dnsModeHint": "Auto mantém o comportamento antigo; hijack requer Rota Estrita no Windows ou Redirecionamento Automático no Linux",
+    "dnsModeHint": "Auto é Hijack com Rota automática ativada, e fica desativado sem ela. Native define o DNS da interface. Hijack também ativa o Redirecionamento Automático, para que todas as consultas DNS vão para o mihomo.",
     "device": "Dispositivo",
     "dnsHijack": "Sequestro de DNS",
     "routing": "Roteamento",

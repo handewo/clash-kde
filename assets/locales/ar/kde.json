@@ -406,7 +406,7 @@
     "dnsModeDisabled": "Disabled",
     "dnsModeNative": "Native",
     "dnsModeHijack": "Hijack",
-    "dnsModeHint": "يحافظ Auto على السلوك القديم؛ يتطلب hijack تفعيل توجيه صارم على Windows أو Auto Redirect على Linux",
+    "dnsModeHint": "Auto يكون Hijack عند تفعيل التوجيه التلقائي ومعطلًا بدونه. Native يضبط DNS للواجهة. Hijack يفعّل أيضًا إعادة التوجيه التلقائي بحيث تذهب كل استعلامات DNS إلى mihomo.",
     "device": "الجهاز",
     "dnsHijack": "اختطاف DNS",
     "routing": "التوجيه",

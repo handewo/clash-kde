@@ -406,7 +406,7 @@
     "dnsModeDisabled": "Disabled",
     "dnsModeNative": "Native",
     "dnsModeHijack": "Hijack",
-    "dnsModeHint": "Auto иске тәртипне саклый; hijack өчен Windows'ta Катгый маршрутлау яки Linux'ta Auto Redirect кирәк",
+    "dnsModeHint": "Auto — автоматик маршрут кабызганда Hijack, сүндерелгәндә сүндерелгән. Native интерфейсның DNS-ын көйли. Hijack шулай ук автоматик юнәлтүне кабыза, барлык DNS сораулары mihomo-га китә.",
     "device": "Җайланма",
     "dnsHijack": "DNS-ны үзгәртеп тоту",
     "routing": "Маршрутлау",

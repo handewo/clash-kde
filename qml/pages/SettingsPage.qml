@@ -59,6 +59,20 @@ FormCard.FormCardPage {
         tunDialog.smokeReset();
     }
 
+    /** Chooses a DNS mode in the TUN dialog as choosing it from its list does. */
+    function smokeTunDialogChooseDnsMode(mode) {
+        tunDialog.smokeChooseDnsMode(mode);
+    }
+
+    /** Switches Auto Route, or Auto Redirect, in the TUN dialog as clicking it does. */
+    function smokeTunDialogSwitchAutoRoute(on) {
+        tunDialog.smokeSwitchAutoRoute(on);
+    }
+
+    function smokeTunDialogSwitchAutoRedirect(on) {
+        tunDialog.smokeSwitchAutoRedirect(on);
+    }
+
     /** Accepts the TUN dialog as it comes from what the core runs with, as pressing OK does. */
     function smokeTunDialogAccept() {
         tunDialog.loadAndOpen();

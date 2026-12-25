@@ -406,7 +406,7 @@
     "dnsModeDisabled": "Disabled",
     "dnsModeNative": "Native",
     "dnsModeHijack": "Hijack",
-    "dnsModeHint": "Auto keeps the legacy behavior; hijack requires Strict Route on Windows or Auto Redirect on Linux",
+    "dnsModeHint": "Auto is Hijack with Auto Route on, and off without it. Native sets the DNS of the interface. Hijack also turns on Auto Redirect, so that every DNS query goes to mihomo.",
     "device": "Device",
     "dnsHijack": "DNS hijack",
     "routing": "Routing",

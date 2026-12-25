@@ -111,12 +111,14 @@ Kirigami.Dialog {
         const stack = String(section.stack ? section.stack : dialog.defaultStack).toLowerCase();
         const known = dialog.stacks.indexOf(stack);
         stackCombo.currentIndex = known >= 0 ? known : dialog.stacks.length - 1;
-        const mode = section.dnsMode ? String(section.dnsMode) : "";
-        dnsModeCombo.currentIndex = Math.max(0, dialog.dnsModes.indexOf(mode));
         deviceField.text = section.device ? String(section.device) : dialog.defaultDevice;
         autoRouteCheck.checked = section.autoRoute !== undefined ? Boolean(section.autoRoute) : true;
         // Auto Redirect needs Auto Route, so it is off where that is off.
         autoRedirectCheck.checked = autoRouteCheck.checked && Boolean(section.autoRedirect);
+        // Hijack without Auto Redirect does what Native does, so that is how it is shown.
+        const mode = section.dnsMode ? String(section.dnsMode) : "";
+        dnsModeCombo.currentIndex = Math.max(0, dialog.dnsModes.indexOf(
+            (mode === "hijack" && !autoRedirectCheck.checked) ? "native" : mode));
         strictRouteCheck.checked = Boolean(section.strictRoute);
         autoDetectCheck.checked = section.autoDetectInterface !== undefined ? Boolean(section.autoDetectInterface) : true;
         const hijack = dialog.list(section.dnsHijack);
@@ -142,13 +144,49 @@ Kirigami.Dialog {
             "auto-detect-interface": autoDetectCheck.checked,
             "dns-hijack": hijack,
             "dns-mode": dialog.dnsModes[dnsModeCombo.currentIndex],
+            // Auto Redirect needs Auto Route.
+            "auto-redirect": autoRouteCheck.checked && autoRedirectCheck.checked,
             "strict-route": strictRouteCheck.checked,
             "mtu": mtuSpin.value
         };
-        // Auto Redirect is Linux's, as in Clash Verge Rev's dialog.
-        if (Qt.platform.os === "linux")
-            tun["auto-redirect"] = autoRouteCheck.checked && autoRedirectCheck.checked;
         return tun;
+    }
+
+    function dnsMode() {
+        return dialog.dnsModes[dnsModeCombo.currentIndex];
+    }
+
+    /**
+     * The DNS mode chosen from the list. Hijack forces every DNS query to
+     * mihomo with firewall rules, which are part of Auto Redirect, and that
+     * needs Auto Route: choosing it turns both on.
+     */
+    function chooseDnsMode(index) {
+        dnsModeCombo.currentIndex = Math.max(0, index);
+        if (dialog.dnsMode() === "hijack") {
+            autoRouteCheck.checked = true;
+            autoRedirectCheck.checked = true;
+        }
+    }
+
+    // Auto Route switched by hand. Off, Auto Redirect goes off with it.
+    function autoRouteSwitched(on) {
+        if (!on) {
+            autoRedirectCheck.checked = false;
+            leaveHijack();
+        }
+    }
+
+    // Auto Redirect switched by hand. Off, Hijack is Native.
+    function autoRedirectSwitched(on) {
+        if (!on)
+            leaveHijack();
+    }
+
+    // Hijack without Auto Redirect does what Native does: it is shown as that.
+    function leaveHijack() {
+        if (dialog.dnsMode() === "hijack")
+            dnsModeCombo.currentIndex = dialog.dnsModes.indexOf("native");
     }
 
     onAccepted: {
@@ -198,6 +236,20 @@ Kirigami.Dialog {
         dialog.fill(dialog.defaults());
     }
 
+    function smokeChooseDnsMode(mode: string) {
+        dialog.chooseDnsMode(dialog.dnsModes.indexOf(mode));
+    }
+
+    function smokeSwitchAutoRoute(on: bool) {
+        autoRouteCheck.checked = on;
+        dialog.autoRouteSwitched(on);
+    }
+
+    function smokeSwitchAutoRedirect(on: bool) {
+        autoRedirectCheck.checked = on;
+        dialog.autoRedirectSwitched(on);
+    }
+
     Kirigami.FormLayout {
         id: form
 
@@ -241,6 +293,7 @@ Kirigami.Dialog {
                 I18n.t("kde.tun.dnsModeNative"),
                 I18n.t("kde.tun.dnsModeHijack")
             ]
+            onActivated: function (index) { dialog.chooseDnsMode(index); }
         }
 
         QQC2.Label {
@@ -263,6 +316,7 @@ Kirigami.Dialog {
             id: autoRouteCheck
             Kirigami.FormData.label: I18n.t("kde.tun.routing") + I18n.colon
             text: I18n.t("kde.tun.autoRoute")
+            onToggled: dialog.autoRouteSwitched(checked)
         }
 
         // Auto Redirect, with what it does under it.
@@ -271,6 +325,7 @@ Kirigami.Dialog {
             // It needs Auto Route.
             enabled: autoRouteCheck.checked
             text: I18n.t("kde.tun.autoRedirect")
+            onToggled: dialog.autoRedirectSwitched(checked)
         }
 
         QQC2.Label {

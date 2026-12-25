@@ -1349,7 +1349,8 @@ QtObject {
      * runs with (mips, mihomo's own, where the configuration names none); it
      * saves every setting it offers, and what it saves is what the core runs
      * with until something is changed. Addresses to leave out of the routes
-     * are refused, with OK off, until they are CIDR blocks.
+     * are refused, with OK off, until they are CIDR blocks. Choosing Hijack
+     * turns Auto Route and Auto Redirect on, and without them it is Native.
      */
     function _checkTunDialog(page) {
         const running = (ClashStore.baseConfig && ClashStore.baseConfig.tun) ? ClashStore.baseConfig.tun : {};
@@ -1442,7 +1443,41 @@ QtObject {
             + "; unchecked " + (unchecked ? "without" : "with") + " Auto Route");
 
         // 4. Back to the defaults.
-        page.smokeTunDialogFill({ "stack": "gVisor", "device": "utun", "autoRoute": false, "autoRedirect": true,
+        // 4. Hijack forces every DNS query to mihomo with rules that are part of Auto Redirect,
+        //    which needs Auto Route: choosing it turns both on, and without either it is Native.
+        page.smokeTunDialogFill({ "autoRoute": false, "dnsMode": "disabled" });
+        page.smokeTunDialogChooseDnsMode("hijack");
+        shown = page.smokeTunDialogState();
+        const chosen = shown.dnsMode === "hijack" && shown.section["auto-route"] === true && shown.section["auto-redirect"] === true;
+        page.smokeTunDialogSwitchAutoRedirect(false);
+        shown = page.smokeTunDialogState();
+        const withoutRedirect = shown.dnsMode === "native" && shown.section["auto-route"] === true && shown.section["auto-redirect"] === false;
+        page.smokeTunDialogChooseDnsMode("hijack");
+        page.smokeTunDialogSwitchAutoRoute(false);
+        shown = page.smokeTunDialogState();
+        const withoutRoute = shown.dnsMode === "native" && shown.section["auto-route"] === false && shown.section["auto-redirect"] === false;
+        // Other modes leave the switches alone, and a switch leaves them alone.
+        page.smokeTunDialogFill({ "autoRoute": true, "autoRedirect": true, "dnsMode": "native" });
+        page.smokeTunDialogSwitchAutoRedirect(false);
+        shown = page.smokeTunDialogState();
+        const nativeStays = shown.dnsMode === "native" && shown.section["auto-redirect"] === false;
+        // A configuration that says Hijack without Auto Redirect does what Native does, and is shown as it.
+        page.smokeTunDialogFill({ "autoRoute": true, "autoRedirect": false, "dnsMode": "hijack" });
+        shown = page.smokeTunDialogState();
+        const asNative = shown.dnsMode === "native" && shown.section["dns-mode"] === "native" && shown.section["auto-redirect"] === false;
+        page.smokeTunDialogFill({ "autoRoute": true, "autoRedirect": true, "dnsMode": "hijack" });
+        shown = page.smokeTunDialogState();
+        const kept = shown.dnsMode === "hijack" && shown.section["auto-redirect"] === true;
+        record("tunDialogHijack", chosen && withoutRedirect && withoutRoute && nativeStays && asNative && kept,
+            "Hijack " + (chosen ? "turns both on" : "does not turn both on: " + JSON.stringify(shown.section))
+            + "; without Auto Redirect " + (withoutRedirect ? "Native" : shown.dnsMode)
+            + "; without Auto Route " + (withoutRoute ? "Native" : shown.dnsMode)
+            + "; Native " + (nativeStays ? "stays" : "does not stay")
+            + "; saved without Auto Redirect " + (asNative ? "shows as Native" : "shows as " + shown.dnsMode)
+            + "; saved with it " + (kept ? "stays Hijack" : "is " + shown.dnsMode));
+
+        // 5. Back to the defaults.
+        page.smokeTunDialogFill({ "stack": "gVisor", "device": "tun9", "autoRoute": false, "autoRedirect": true,
             "dnsMode": "native", "mtu": 9000, "strictRoute": true, "routeExcludeAddress": ["10.0.0.0/8"] });
         page.smokeTunDialogReset();
         shown = page.smokeTunDialogState();

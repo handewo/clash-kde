@@ -406,7 +406,7 @@
     "dnsModeDisabled": "Disabled",
     "dnsModeNative": "Native",
     "dnsModeHijack": "Hijack",
-    "dnsModeHint": "Auto 保持舊行為；hijack 需 Windows 開啟嚴格路由或 Linux 開啟自動重導",
+    "dnsModeHint": "Auto 在開啟自動路由時為 Hijack，否則為關閉。Native 設定介面的 DNS。Hijack 還會開啟自動重導，讓所有 DNS 查詢都送往 mihomo。",
     "device": "裝置",
     "dnsHijack": "DNS 綁架",
     "routing": "路由",

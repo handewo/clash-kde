@@ -406,7 +406,7 @@
     "dnsModeDisabled": "Disabled",
     "dnsModeNative": "Native",
     "dnsModeHijack": "Hijack",
-    "dnsModeHint": "Auto 保持旧行为；hijack 需 Windows 开启严格路由或 Linux 开启自动重定向",
+    "dnsModeHint": "Auto 在开启自动设置全局路由时为 Hijack，否则为关闭。Native 设置接口的 DNS。Hijack 还会开启自动重定向，使所有 DNS 查询都发往 mihomo。",
     "device": "虚拟网卡名称",
     "dnsHijack": "DNS 劫持",
     "routing": "路由",

@@ -406,7 +406,7 @@
     "dnsModeDisabled": "Disabled",
     "dnsModeNative": "Native",
     "dnsModeHijack": "Hijack",
-    "dnsModeHint": "Auto behält das alte Verhalten bei; hijack erfordert Strenges Routing unter Windows oder Automatische Umleitung unter Linux",
+    "dnsModeHint": "Auto ist Hijack mit eingeschaltetem Automatischen Routing und sonst aus. Native setzt das DNS der Schnittstelle. Hijack schaltet zusätzlich die Automatische Umleitung ein, sodass jede DNS-Abfrage an mihomo geht.",
     "device": "Gerät",
     "dnsHijack": "DNS-Umleitung",
     "routing": "Routing",
