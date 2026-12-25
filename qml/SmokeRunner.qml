@@ -1318,6 +1318,12 @@ QtObject {
             const shown = page ? page.smokeTunDialogState() : null;
             const captured = Backend.captureWindow(Backend.smokeDir + "/dialog-settings-small.png");
             const problems = runner._dialogInsideProblems(shown);
+            // In the smallest window the rows come one under the other.
+            if (shown) {
+                const columns = shown.columnGeometry;
+                if (shown.columns !== 1 || columns[1][1] < columns[0][1] + columns[0][3] - 1)
+                    problems.push("the rows do not lie one under the other: " + JSON.stringify(columns));
+            }
             runner.record("dialog:settings@small", problems.length === 0 && captured,
                 (problems.length === 0 ? "inside the window" : problems.join("; "))
                 + ": " + (shown ? Math.round(shown.width) + "x" + Math.round(shown.height) + " showing "
@@ -1352,7 +1358,9 @@ QtObject {
      * are refused, with OK off, until they are CIDR blocks. Choosing Hijack
      * turns Auto Route and Auto Redirect on, and without them it is Native.
      * Each DNS mode has a line of its own under the list, naming no other
-     * system, and the dialog shows its last row in a window of the usual size.
+     * system, and the dialog shows its last row in a window of the usual size,
+     * where the rows lie in two columns; in the smallest window they come one
+     * under the other.
      */
     function _checkTunDialog(page) {
         const running = (ClashStore.baseConfig && ClashStore.baseConfig.tun) ? ClashStore.baseConfig.tun : {};
@@ -1379,6 +1387,15 @@ QtObject {
             if (!(shown.hints[i] > 0 && shown.hints[i + 1] > 0))
                 problems.push("a hint is not on show");
         }
+        // In a window of the usual size the rows lie in two columns: the
+        // routing at the right of the device, both starting at the same line
+        // and inside what the dialog shows.
+        const columns = shown.columnGeometry;
+        const sideBySide = shown.columns === 2 && columns[1][0] >= columns[0][0] + columns[0][2] - 1
+            && Math.abs(columns[1][1] - columns[0][1]) <= 1 && columns[0][0] >= 0
+            && columns[1][0] + columns[1][2] <= shown.contentWidth + 1;
+        if (!sideBySide)
+            problems.push("the rows do not lie in two columns: " + JSON.stringify(columns) + " in " + Math.round(shown.contentWidth));
         const outside = runner._dialogInsideProblems(shown);
         const centred = Math.abs(shown.left + shown.width / 2 - mainWindow.width / 2) <= 1
             && Math.abs(shown.top + shown.height / 2 - mainWindow.height / 2) <= 1;
@@ -1509,9 +1526,10 @@ QtObject {
         }
         if (toSpare < -1)
             lineProblems.push("the last row is out of sight without scrolling, by " + Math.round(-toSpare) + " px");
-        // For whoever tunes the texts: the lines of the four hints with Hijack
-        // chosen (stack, DNS mode, Auto Redirect, addresses left out), then of
-        // the DNS mode's in each of its modes.
+        // For whoever tunes the texts: the lines each of the nine lines under
+        // the controls takes (stack, DNS mode, device, DNS hijack, Auto route,
+        // Auto redirect, Strict route, Auto-detect interface, addresses left
+        // out), then those of the DNS mode's in each of its modes.
         record("tunDialogModeHints", lineProblems.length === 0,
             (lineProblems.length === 0 ? "a line of its own for each of the four, the last row shown with "
                 + Math.round(toSpare) + " px to spare" : lineProblems.join("; "))

@@ -15,7 +15,13 @@ import io.github.handewo.clash_kde
  * Mihomo's TUN settings, as Clash Verge Rev's dialog has them: the stack and
  * the DNS mode, the device, the routing switches (auto redirect among them on
  * Linux), the DNS hijack addresses, the MTU, and the addresses that are left
- * out of the routes.
+ * out of the routes. All but the MTU have a line under them saying what they
+ * do.
+ *
+ * The rows lie in two columns where the window is wide enough for both, the
+ * device and its DNS at the left and the routing at the right: with a line
+ * under every row, one column is taller than a window of the usual size. In a
+ * narrower window the columns come one under the other, in the same order.
  *
  * The dialog reads the section from what the core runs with, and saving
  * writes the whole section, as Clash Verge Rev's dialog does. In the saved
@@ -36,10 +42,21 @@ Kirigami.Dialog {
     readonly property var dnsModes: ["", "disabled", "native", "hijack"]
 
     /**
-     * The width the wider controls ask for: hints wrap under them there,
-     * without making the dialog wide.
+     * The width the wider controls of the device ask for: hints wrap under
+     * them there, without making the dialog wide.
      */
-    readonly property int fieldWidth: 340
+    readonly property int fieldWidth: 300
+    /** The width the routing's column asks for, in which its lines wrap. */
+    readonly property int routingWidth: 340
+
+    /**
+     * Two columns when the window is wider than both together by a margin at
+     * each side; see the top of the file.
+     */
+    readonly property bool sideBySide: Boolean(parent)
+        && parent.width >= dialog.twoColumnWidth + Kirigami.Units.largeSpacing * 8
+    /** What both columns take together, the dialog's padding aside. */
+    readonly property real twoColumnWidth: deviceForm.implicitWidth + columns.columnSpacing + routingForm.implicitWidth
 
     // What was typed as addresses to leave out of the routes, split and checked.
     readonly property var excludes: JSON.parse(Backend.routeExcludeAddresses(routeExcludeArea.text))
@@ -48,7 +65,7 @@ Kirigami.Dialog {
     readonly property bool valid: !autoRouteCheck.checked || excludes.invalid.length === 0
 
     title: I18n.t("kde.settings.tunConfig")
-    preferredWidth: 580
+    preferredWidth: dialog.sideBySide ? dialog.twoColumnWidth : 580
 
     // Kirigami centres a dialog with its height in this binding. Qt then trims
     // a popup to the window wherever this puts it, and reports a binding loop
@@ -76,6 +93,15 @@ Kirigami.Dialog {
         const ok = dialog.standardButton(Kirigami.Dialog.Ok);
         if (ok)
             ok.enabled = Qt.binding(function () { return dialog.valid; });
+    }
+
+    // A line under a control, saying what it does. It wraps in the width its
+    // row leaves, which each says with `Layout.preferredWidth`.
+    component Hint: QQC2.Label {
+        Layout.fillWidth: true
+        font.pointSize: Kirigami.Theme.smallFont.pointSize
+        color: Kirigami.Theme.disabledTextColor
+        wrapMode: Text.WordWrap
     }
 
     function loadAndOpen() {
@@ -197,11 +223,19 @@ Kirigami.Dialog {
         }, function () {});
     }
 
+    // Where an item of the dialog's content lies: x, y, width and height.
+    function place(item) {
+        const point = item.mapToItem(dialog.contentItem, 0, 0);
+        return [point.x, point.y, item.width, item.height];
+    }
+
     // Hooks of the headless self-test (`--smoke`): what the dialog shows as
     // its section and whether OK is on offer, and ways to fill it.
     function smokeState() {
         const ok = dialog.standardButton(Kirigami.Dialog.Ok);
         const button = dialog.resetButton;
+        const device = dialog.place(deviceForm);
+        const routing = dialog.place(routingForm);
         return {
             "stack": dialog.stacks[stackCombo.currentIndex],
             "stacks": dialog.stacks.join(","),
@@ -215,15 +249,24 @@ Kirigami.Dialog {
             "excludeJson": JSON.stringify(dialog.excludes),
             "okEnabled": ok ? ok.enabled : null,
             "resetOnShow": Boolean(button) && button.visible && button.width > 0 && button.height > 0,
-            // The hints, each with the room it has.
-            "hints": [stackHint.width, stackHint.height, modeHint.width, modeHint.height, redirectHint.width, redirectHint.height,
-                routeHint.width, routeHint.height],
             // The line under the DNS mode, and whether it has the room its text needs.
             "modeHint": modeHint.text,
             "modeHintRoom": [modeHint.width, modeHint.height, modeHint.implicitHeight],
-            // The lines each of the four hints is wrapped into.
-            "hintLines": [stackHint.lineCount, modeHint.lineCount, redirectHint.lineCount, routeHint.lineCount],
-            "lastRowBottom": routeHint.mapToItem(dialog.contentItem, 0, routeHint.height).y,
+            // The lines under the controls, each with the room it has, in the
+            // order of the rows: stack, DNS mode, device, DNS hijack, Auto
+            // route, Auto redirect, Strict route, Auto-detect interface, and
+            // the addresses left out of the routes.
+            "hints": [stackHint.width, stackHint.height, modeHint.width, modeHint.height, deviceHint.width, deviceHint.height,
+                hijackHint.width, hijackHint.height, autoRouteHint.width, autoRouteHint.height, redirectHint.width, redirectHint.height,
+                strictHint.width, strictHint.height, detectHint.width, detectHint.height, routeHint.width, routeHint.height],
+            // The lines each of them is wrapped into.
+            "hintLines": [stackHint.lineCount, modeHint.lineCount, deviceHint.lineCount, hijackHint.lineCount,
+                autoRouteHint.lineCount, redirectHint.lineCount, strictHint.lineCount, detectHint.lineCount, routeHint.lineCount],
+            // Whether the rows lie in two columns, and where each lies in the content.
+            "columns": dialog.sideBySide ? 2 : 1,
+            "columnGeometry": [device, routing],
+            "contentWidth": dialog.contentItem.width,
+            "lastRowBottom": Math.max(device[1] + device[3], routing[1] + routing[3]),
             "contentHeight": dialog.contentItem.height,
             "left": dialog.x,
             "top": dialog.y,
@@ -255,161 +298,210 @@ Kirigami.Dialog {
         dialog.autoRedirectSwitched(on);
     }
 
-    Kirigami.FormLayout {
-        id: form
+    // The device and its DNS at the left, the routing at the right, each
+    // column aligned with the top of the other.
+    GridLayout {
+        id: columns
 
-        QQC2.ComboBox {
-            id: stackCombo
-            Kirigami.FormData.label: I18n.t("kde.tun.stack") + I18n.colon
-            Layout.preferredWidth: dialog.fieldWidth
+        columns: dialog.sideBySide ? 2 : 1
+        columnSpacing: Kirigami.Units.largeSpacing * 4
+        rowSpacing: Kirigami.Units.largeSpacing * 2
+
+        Kirigami.FormLayout {
+            id: deviceForm
+
+            Layout.alignment: Qt.AlignTop
             Layout.fillWidth: true
-            model: [
-                I18n.t("kde.tun.stackSystem"),
-                I18n.t("kde.tun.stackGvisor"),
-                I18n.t("kde.tun.stackMixed"),
-                I18n.t("kde.tun.stackMips")
-            ]
+            // The labels stay beside their fields: in a window narrower than
+            // the two columns the dialog has the width it always had.
+            wideMode: true
+
+            QQC2.ComboBox {
+                id: stackCombo
+                Kirigami.FormData.label: I18n.t("kde.tun.stack") + I18n.colon
+                Layout.preferredWidth: dialog.fieldWidth
+                Layout.fillWidth: true
+                model: [
+                    I18n.t("kde.tun.stackSystem"),
+                    I18n.t("kde.tun.stackGvisor"),
+                    I18n.t("kde.tun.stackMixed"),
+                    I18n.t("kde.tun.stackMips")
+                ]
+            }
+
+            // What the chosen stack is.
+            Hint {
+                id: stackHint
+                Layout.preferredWidth: dialog.fieldWidth
+                text: [
+                    I18n.t("kde.tun.stackHintSystem"),
+                    I18n.t("kde.tun.stackHintGvisor"),
+                    I18n.t("kde.tun.stackHintMixed"),
+                    I18n.t("kde.tun.stackHintMips")
+                ][stackCombo.currentIndex]
+            }
+
+            QQC2.ComboBox {
+                id: dnsModeCombo
+                Kirigami.FormData.label: I18n.t("kde.tun.dnsMode") + I18n.colon
+                Layout.preferredWidth: dialog.fieldWidth
+                Layout.fillWidth: true
+                model: [
+                    I18n.t("kde.tun.dnsModeAuto"),
+                    I18n.t("kde.tun.dnsModeDisabled"),
+                    I18n.t("kde.tun.dnsModeNative"),
+                    I18n.t("kde.tun.dnsModeHijack")
+                ]
+                onActivated: function (index) { dialog.chooseDnsMode(index); }
+            }
+
+            // What the chosen mode does, as the stack's line says what the chosen
+            // stack is.
+            Hint {
+                id: modeHint
+                Layout.preferredWidth: dialog.fieldWidth
+                text: [
+                    I18n.t("kde.tun.dnsModeHintAuto"),
+                    I18n.t("kde.tun.dnsModeHintDisabled"),
+                    I18n.t("kde.tun.dnsModeHintNative"),
+                    I18n.t("kde.tun.dnsModeHintHijack")
+                ][dnsModeCombo.currentIndex]
+            }
+
+            QQC2.TextField {
+                id: deviceField
+                Kirigami.FormData.label: I18n.t("kde.tun.device") + I18n.colon
+                Layout.fillWidth: true
+            }
+
+            Hint {
+                id: deviceHint
+                Layout.preferredWidth: dialog.fieldWidth
+                text: I18n.t("kde.tun.deviceHint")
+            }
+
+            QQC2.TextField {
+                id: dnsHijackField
+                Kirigami.FormData.label: I18n.t("kde.tun.dnsHijack") + I18n.colon
+                Layout.fillWidth: true
+                placeholderText: "any:53"
+            }
+
+            Hint {
+                id: hijackHint
+                Layout.preferredWidth: dialog.fieldWidth
+                text: I18n.t("kde.tun.dnsHijackHint")
+            }
+
+            QQC2.SpinBox {
+                id: mtuSpin
+                Kirigami.FormData.label: "MTU:"
+                Layout.alignment: Qt.AlignLeft
+                from: 576
+                to: 9000
+                stepSize: 100
+                editable: true
+            }
         }
 
-        // What the chosen stack is.
-        QQC2.Label {
-            id: stackHint
-            Layout.preferredWidth: dialog.fieldWidth
+        Kirigami.FormLayout {
+            id: routingForm
+
+            Layout.alignment: Qt.AlignTop
             Layout.fillWidth: true
-            font.pointSize: Kirigami.Theme.smallFont.pointSize
-            color: Kirigami.Theme.disabledTextColor
-            wrapMode: Text.WordWrap
-            text: [
-                I18n.t("kde.tun.stackHintSystem"),
-                I18n.t("kde.tun.stackHintGvisor"),
-                I18n.t("kde.tun.stackHintMixed"),
-                I18n.t("kde.tun.stackHintMips")
-            ][stackCombo.currentIndex]
-        }
+            wideMode: true
 
-        QQC2.ComboBox {
-            id: dnsModeCombo
-            Kirigami.FormData.label: I18n.t("kde.tun.dnsMode") + I18n.colon
-            Layout.preferredWidth: dialog.fieldWidth
-            Layout.fillWidth: true
-            model: [
-                I18n.t("kde.tun.dnsModeAuto"),
-                I18n.t("kde.tun.dnsModeDisabled"),
-                I18n.t("kde.tun.dnsModeNative"),
-                I18n.t("kde.tun.dnsModeHijack")
-            ]
-            onActivated: function (index) { dialog.chooseDnsMode(index); }
-        }
+            // The routing switches, each with what it does under it. The title
+            // starts where the switches start: the form's own section titles
+            // are centred over the form, which beside a column of labels and
+            // fields reads as adrift.
+            Kirigami.Heading {
+                level: 3
+                type: Kirigami.Heading.Type.Primary
+                text: I18n.t("kde.tun.routing")
+            }
 
-        // What the chosen mode does, as the stack's line says what the chosen
-        // stack is. One hint for the four made the dialog taller than a window
-        // of the usual size wherever the words are long.
-        QQC2.Label {
-            id: modeHint
-            Layout.preferredWidth: dialog.fieldWidth
-            Layout.fillWidth: true
-            font.pointSize: Kirigami.Theme.smallFont.pointSize
-            color: Kirigami.Theme.disabledTextColor
-            wrapMode: Text.WordWrap
-            text: [
-                I18n.t("kde.tun.dnsModeHintAuto"),
-                I18n.t("kde.tun.dnsModeHintDisabled"),
-                I18n.t("kde.tun.dnsModeHintNative"),
-                I18n.t("kde.tun.dnsModeHintHijack")
-            ][dnsModeCombo.currentIndex]
-        }
+            QQC2.CheckBox {
+                id: autoRouteCheck
+                text: I18n.t("kde.tun.autoRoute")
+                onToggled: dialog.autoRouteSwitched(checked)
+            }
 
-        QQC2.TextField {
-            id: deviceField
-            Kirigami.FormData.label: I18n.t("kde.tun.device") + I18n.colon
-            Layout.fillWidth: true
-        }
+            Hint {
+                id: autoRouteHint
+                Layout.preferredWidth: dialog.routingWidth
+                text: I18n.t("kde.tun.autoRouteHint")
+            }
 
-        QQC2.CheckBox {
-            id: autoRouteCheck
-            Kirigami.FormData.label: I18n.t("kde.tun.routing") + I18n.colon
-            text: I18n.t("kde.tun.autoRoute")
-            onToggled: dialog.autoRouteSwitched(checked)
-        }
+            // Auto Redirect, with what it does under it.
+            QQC2.CheckBox {
+                id: autoRedirectCheck
+                // It needs Auto Route.
+                enabled: autoRouteCheck.checked
+                text: I18n.t("kde.tun.autoRedirect")
+                onToggled: dialog.autoRedirectSwitched(checked)
+            }
 
-        // Auto Redirect, with what it does under it.
-        QQC2.CheckBox {
-            id: autoRedirectCheck
-            // It needs Auto Route.
-            enabled: autoRouteCheck.checked
-            text: I18n.t("kde.tun.autoRedirect")
-            onToggled: dialog.autoRedirectSwitched(checked)
-        }
+            Hint {
+                id: redirectHint
+                Layout.preferredWidth: dialog.routingWidth
+                text: I18n.t("kde.tun.autoRedirectHint")
+            }
 
-        QQC2.Label {
-            id: redirectHint
-            Layout.preferredWidth: dialog.fieldWidth
-            Layout.fillWidth: true
-            font.pointSize: Kirigami.Theme.smallFont.pointSize
-            color: Kirigami.Theme.disabledTextColor
-            wrapMode: Text.WordWrap
-            text: I18n.t("kde.tun.autoRedirectHint")
-        }
+            QQC2.CheckBox {
+                id: strictRouteCheck
+                text: I18n.t("kde.tun.strictRoute")
+            }
 
-        QQC2.CheckBox {
-            id: strictRouteCheck
-            text: I18n.t("kde.tun.strictRoute")
-        }
+            Hint {
+                id: strictHint
+                Layout.preferredWidth: dialog.routingWidth
+                text: I18n.t("kde.tun.strictRouteHint")
+            }
 
-        QQC2.CheckBox {
-            id: autoDetectCheck
-            text: I18n.t("kde.tun.autoDetectInterface")
-        }
+            QQC2.CheckBox {
+                id: autoDetectCheck
+                text: I18n.t("kde.tun.autoDetectInterface")
+            }
 
-        QQC2.TextField {
-            id: dnsHijackField
-            Kirigami.FormData.label: I18n.t("kde.tun.dnsHijack") + I18n.colon
-            Layout.fillWidth: true
-            placeholderText: "any:53"
-        }
+            Hint {
+                id: detectHint
+                Layout.preferredWidth: dialog.routingWidth
+                text: I18n.t("kde.tun.autoDetectInterfaceHint")
+            }
 
-        QQC2.SpinBox {
-            id: mtuSpin
-            Kirigami.FormData.label: "MTU:"
-            Layout.alignment: Qt.AlignLeft
-            from: 576
-            to: 9000
-            stepSize: 100
-            editable: true
-        }
+            // The addresses left out of the routes, with what is wrong with them
+            // when something is.
+            Kirigami.Heading {
+                level: 3
+                type: Kirigami.Heading.Type.Primary
+                topPadding: Kirigami.Units.largeSpacing * 2
+                text: I18n.t("kde.tun.routeExcludeAddress")
+            }
 
-        // The addresses left out of the routes, with what is wrong with them
-        // when something is.
-        QQC2.TextArea {
-            id: routeExcludeArea
-            Kirigami.FormData.label: I18n.t("kde.tun.routeExcludeAddress") + I18n.colon
-            Layout.preferredWidth: dialog.fieldWidth
-            Layout.fillWidth: true
-            // It only tells with Auto Route, where the core sets the routes.
-            enabled: autoRouteCheck.checked
-            wrapMode: TextEdit.WordWrap
-            placeholderText: "192.168.0.0/16, fd00::/8"
-        }
+            QQC2.TextArea {
+                id: routeExcludeArea
+                Layout.preferredWidth: dialog.routingWidth
+                Layout.fillWidth: true
+                // It only tells with Auto Route, where the core sets the routes.
+                enabled: autoRouteCheck.checked
+                wrapMode: TextEdit.WordWrap
+                placeholderText: "192.168.0.0/16, fd00::/8"
+            }
 
-        QQC2.Label {
-            id: excludeError
-            Layout.preferredWidth: dialog.fieldWidth
-            Layout.fillWidth: true
-            font.pointSize: Kirigami.Theme.smallFont.pointSize
-            color: Kirigami.Theme.negativeTextColor
-            visible: autoRouteCheck.checked && dialog.excludes.invalid.length > 0
-            wrapMode: Text.WordWrap
-            text: I18n.t("kde.tun.routeExcludeAddressInvalid")
-        }
+            Hint {
+                id: excludeError
+                Layout.preferredWidth: dialog.routingWidth
+                color: Kirigami.Theme.negativeTextColor
+                visible: autoRouteCheck.checked && dialog.excludes.invalid.length > 0
+                text: I18n.t("kde.tun.routeExcludeAddressInvalid")
+            }
 
-        QQC2.Label {
-            id: routeHint
-            Layout.preferredWidth: dialog.fieldWidth
-            Layout.fillWidth: true
-            font.pointSize: Kirigami.Theme.smallFont.pointSize
-            color: Kirigami.Theme.disabledTextColor
-            wrapMode: Text.WordWrap
-            text: I18n.t("kde.tun.routeExcludeAddressHint")
+            Hint {
+                id: routeHint
+                Layout.preferredWidth: dialog.routingWidth
+                text: I18n.t("kde.tun.routeExcludeAddressHint")
+            }
         }
     }
 }
