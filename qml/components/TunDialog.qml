@@ -218,6 +218,11 @@ Kirigami.Dialog {
             // The hints, each with the room it has.
             "hints": [stackHint.width, stackHint.height, modeHint.width, modeHint.height, redirectHint.width, redirectHint.height,
                 routeHint.width, routeHint.height],
+            // The line under the DNS mode, and whether it has the room its text needs.
+            "modeHint": modeHint.text,
+            "modeHintRoom": [modeHint.width, modeHint.height, modeHint.implicitHeight],
+            // The lines each of the four hints is wrapped into.
+            "hintLines": [stackHint.lineCount, modeHint.lineCount, redirectHint.lineCount, routeHint.lineCount],
             "lastRowBottom": routeHint.mapToItem(dialog.contentItem, 0, routeHint.height).y,
             "contentHeight": dialog.contentItem.height,
             "left": dialog.x,
@@ -296,6 +301,9 @@ Kirigami.Dialog {
             onActivated: function (index) { dialog.chooseDnsMode(index); }
         }
 
+        // What the chosen mode does, as the stack's line says what the chosen
+        // stack is. One hint for the four made the dialog taller than a window
+        // of the usual size wherever the words are long.
         QQC2.Label {
             id: modeHint
             Layout.preferredWidth: dialog.fieldWidth
@@ -303,7 +311,12 @@ Kirigami.Dialog {
             font.pointSize: Kirigami.Theme.smallFont.pointSize
             color: Kirigami.Theme.disabledTextColor
             wrapMode: Text.WordWrap
-            text: I18n.t("kde.tun.dnsModeHint")
+            text: [
+                I18n.t("kde.tun.dnsModeHintAuto"),
+                I18n.t("kde.tun.dnsModeHintDisabled"),
+                I18n.t("kde.tun.dnsModeHintNative"),
+                I18n.t("kde.tun.dnsModeHintHijack")
+            ][dnsModeCombo.currentIndex]
         }
 
         QQC2.TextField {

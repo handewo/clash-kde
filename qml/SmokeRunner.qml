@@ -1351,6 +1351,8 @@ QtObject {
      * with until something is changed. Addresses to leave out of the routes
      * are refused, with OK off, until they are CIDR blocks. Choosing Hijack
      * turns Auto Route and Auto Redirect on, and without them it is Native.
+     * Each DNS mode has a line of its own under the list, naming no other
+     * system, and the dialog shows its last row in a window of the usual size.
      */
     function _checkTunDialog(page) {
         const running = (ClashStore.baseConfig && ClashStore.baseConfig.tun) ? ClashStore.baseConfig.tun : {};
@@ -1442,7 +1444,6 @@ QtObject {
                 + "; saved " + after.section["route-exclude-address"].join(",") + ")")
             + "; unchecked " + (unchecked ? "without" : "with") + " Auto Route");
 
-        // 4. Back to the defaults.
         // 4. Hijack forces every DNS query to mihomo with rules that are part of Auto Redirect,
         //    which needs Auto Route: choosing it turns both on, and without either it is Native.
         page.smokeTunDialogFill({ "autoRoute": false, "dnsMode": "disabled" });
@@ -1476,7 +1477,47 @@ QtObject {
             + "; saved without Auto Redirect " + (asNative ? "shows as Native" : "shows as " + shown.dnsMode)
             + "; saved with it " + (kept ? "stays Hijack" : "is " + shown.dnsMode));
 
-        // 5. Back to the defaults.
+        // 5. Each mode has a line of its own under the list, as each stack has:
+        //    another one than the rest, with room for its text, naming no other
+        //    system. And with the longest of them chosen, in a window of the
+        //    usual size, the dialog shows its last row without being scrolled:
+        //    one line for the four modes made it taller than that window.
+        const modes = ["", "disabled", "native", "hijack"];
+        const lines = [];
+        const lineProblems = [];
+        // The lines the mode's hint takes in each of the four modes.
+        const modeLines = [];
+        let toSpare = Infinity;
+        for (let i = 0; i < modes.length; i++) {
+            page.smokeTunDialogChooseDnsMode(modes[i]);
+            shown = page.smokeTunDialogState();
+            const name = modes[i] ? modes[i] : "auto";
+            if (typeof shown.modeHint !== "string" || shown.modeHint.length === 0)
+                lineProblems.push(name + " has no line");
+            else if (lines.indexOf(shown.modeHint) >= 0)
+                lineProblems.push(name + " has the line of another mode");
+            else if (/windows|macos|mac os|darwin/i.test(shown.modeHint))
+                lineProblems.push(name + " names another system");
+            if (!(shown.modeHintRoom[0] > 0 && shown.modeHintRoom[1] >= shown.modeHintRoom[2] - 1))
+                lineProblems.push(name + " has its line cut: " + shown.modeHintRoom.join("x"));
+            lines.push(shown.modeHint);
+            modeLines.push(shown.hintLines[1]);
+            toSpare = Math.min(toSpare, shown.contentHeight - shown.lastRowBottom);
+            const outside = runner._dialogInsideProblems(shown);
+            for (let j = 0; j < outside.length; j++)
+                lineProblems.push(name + ": " + outside[j]);
+        }
+        if (toSpare < -1)
+            lineProblems.push("the last row is out of sight without scrolling, by " + Math.round(-toSpare) + " px");
+        // For whoever tunes the texts: the lines of the four hints with Hijack
+        // chosen (stack, DNS mode, Auto Redirect, addresses left out), then of
+        // the DNS mode's in each of its modes.
+        record("tunDialogModeHints", lineProblems.length === 0,
+            (lineProblems.length === 0 ? "a line of its own for each of the four, the last row shown with "
+                + Math.round(toSpare) + " px to spare" : lineProblems.join("; "))
+            + "; lines " + shown.hintLines.join("/") + ", the modes " + modeLines.join("/"));
+
+        // 6. Back to the defaults.
         page.smokeTunDialogFill({ "stack": "gVisor", "device": "tun9", "autoRoute": false, "autoRedirect": true,
             "dnsMode": "native", "mtu": 9000, "strictRoute": true, "routeExcludeAddress": ["10.0.0.0/8"] });
         page.smokeTunDialogReset();
