@@ -95,11 +95,12 @@ Kirigami.Dialog {
             ok.enabled = Qt.binding(function () { return dialog.valid; });
     }
 
-    // A line under a control, saying what it does. It wraps in the width its
+    // A line under a control, saying what it does. It is set as KDE's own
+    // description under an option is, in the usual size and the disabled
+    // colour: the small size was too small to read. It wraps in the width its
     // row leaves, which each says with `Layout.preferredWidth`.
     component Hint: QQC2.Label {
         Layout.fillWidth: true
-        font.pointSize: Kirigami.Theme.smallFont.pointSize
         color: Kirigami.Theme.disabledTextColor
         wrapMode: Text.WordWrap
     }
@@ -262,6 +263,8 @@ Kirigami.Dialog {
             // The lines each of them is wrapped into.
             "hintLines": [stackHint.lineCount, modeHint.lineCount, deviceHint.lineCount, hijackHint.lineCount,
                 autoRouteHint.lineCount, redirectHint.lineCount, strictHint.lineCount, detectHint.lineCount, routeHint.lineCount],
+            // The pixel size of the help lines' font, of a field's, and of the theme's small one.
+            "fontSizes": [modeHint.font.pixelSize, deviceField.font.pixelSize, Kirigami.Theme.smallFont.pixelSize],
             // Whether the rows lie in two columns, and where each lies in the content.
             "columns": dialog.sideBySide ? 2 : 1,
             "columnGeometry": [device, routing],

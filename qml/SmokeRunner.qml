@@ -1530,10 +1530,15 @@ QtObject {
         // the controls takes (stack, DNS mode, device, DNS hijack, Auto route,
         // Auto redirect, Strict route, Auto-detect interface, addresses left
         // out), then those of the DNS mode's in each of its modes.
+        // The lines are set in the usual size, as a field's text is: the user
+        // found the small size too small to read.
+        if (Math.abs(shown.fontSizes[0] - shown.fontSizes[1]) > 0.5)
+            lineProblems.push("the lines are " + shown.fontSizes[0] + " px where a field's text is " + shown.fontSizes[1] + " px");
         record("tunDialogModeHints", lineProblems.length === 0,
             (lineProblems.length === 0 ? "a line of its own for each of the four, the last row shown with "
                 + Math.round(toSpare) + " px to spare" : lineProblems.join("; "))
-            + "; lines " + shown.hintLines.join("/") + ", the modes " + modeLines.join("/"));
+            + "; lines " + shown.hintLines.join("/") + ", the modes " + modeLines.join("/")
+            + "; font " + shown.fontSizes.join("/") + " px (line, field, small)");
 
         // 6. Back to the defaults.
         page.smokeTunDialogFill({ "stack": "gVisor", "device": "tun9", "autoRoute": false, "autoRedirect": true,
