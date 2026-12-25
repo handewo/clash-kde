@@ -406,7 +406,7 @@
     "dnsModeDisabled": "Disabled",
     "dnsModeNative": "Native",
     "dnsModeHijack": "Hijack",
-    "dnsModeHintAuto": "開啟自動路由時為 Hijack，否則為關閉。",
+    "dnsModeHintAuto": "無自動路由時關閉，有則為 Native，同時開啟自動重導則為 Hijack。",
     "dnsModeHintDisabled": "不改動系統的 DNS 設定。",
     "dnsModeHintNative": "系統向 mihomo 查詢所有網域名稱。",
     "dnsModeHintHijack": "在 Native 的基礎上，再用防火牆規則讓所有 DNS 查詢都送往 mihomo。會開啟自動重導。",

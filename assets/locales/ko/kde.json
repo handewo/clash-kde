@@ -406,7 +406,7 @@
     "dnsModeDisabled": "Disabled",
     "dnsModeNative": "Native",
     "dnsModeHijack": "Hijack",
-    "dnsModeHintAuto": "자동 라우팅이 켜져 있으면 Hijack이고, 꺼져 있으면 꺼집니다.",
+    "dnsModeHintAuto": "자동 라우팅이 꺼져 있으면 꺼지고, 켜져 있으면 Native, 자동 리다이렉트까지 켜면 Hijack입니다.",
     "dnsModeHintDisabled": "시스템의 DNS 설정은 건드리지 않습니다.",
     "dnsModeHintNative": "시스템이 모든 이름을 mihomo에 묻습니다.",
     "dnsModeHintHijack": "Native에 더해 방화벽 규칙이 모든 DNS 쿼리를 mihomo로 보냅니다. 자동 리다이렉트를 켭니다.",

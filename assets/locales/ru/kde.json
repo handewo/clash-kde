@@ -406,7 +406,7 @@
     "dnsModeDisabled": "Disabled",
     "dnsModeNative": "Native",
     "dnsModeHijack": "Hijack",
-    "dnsModeHintAuto": "Hijack при включённой автомаршрутизации и выключен без неё.",
+    "dnsModeHintAuto": "Без автомаршрутизации выключен, с ней Native, с перенаправлением Hijack.",
     "dnsModeHintDisabled": "Настройки DNS системы остаются без изменений.",
     "dnsModeHintNative": "Система спрашивает mihomo обо всех именах.",
     "dnsModeHintHijack": "Native и правила файрвола: все DNS-запросы идут в mihomo. Включает автоматическое перенаправление.",

@@ -406,7 +406,7 @@
     "dnsModeDisabled": "Disabled",
     "dnsModeNative": "Native",
     "dnsModeHijack": "Hijack",
-    "dnsModeHintAuto": "Otomatik yönlendirme açıkken Hijack, kapalıyken kapalıdır.",
+    "dnsModeHintAuto": "Yönlendirme kapalıyken kapalı, açıkken Native, yeniden yönlendirmeyle Hijack.",
     "dnsModeHintDisabled": "Sistemin DNS ayarlarına dokunulmaz.",
     "dnsModeHintNative": "Sistem her adı mihomo'ya sorar.",
     "dnsModeHintHijack": "Native ve güvenlik duvarı kuralları: her DNS sorgusu mihomo'ya gider. Otomatik yeniden yönlendirmeyi açar.",

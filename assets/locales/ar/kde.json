@@ -406,7 +406,7 @@
     "dnsModeDisabled": "Disabled",
     "dnsModeNative": "Native",
     "dnsModeHijack": "Hijack",
-    "dnsModeHintAuto": "Hijack عند تفعيل التوجيه التلقائي، ومعطلًا بدونه.",
+    "dnsModeHintAuto": "معطلًا دون التوجيه التلقائي، وNative معه، وHijack مع إعادة التوجيه التلقائي أيضًا.",
     "dnsModeHintDisabled": "تُترك إعدادات DNS للنظام كما هي.",
     "dnsModeHintNative": "يسأل النظام mihomo عن كل اسم.",
     "dnsModeHintHijack": "Native، مع قواعد جدار حماية ترسل كل استعلامات DNS إلى mihomo. يفعّل إعادة التوجيه التلقائي.",

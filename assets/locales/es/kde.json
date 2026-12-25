@@ -406,7 +406,7 @@
     "dnsModeDisabled": "Disabled",
     "dnsModeNative": "Native",
     "dnsModeHijack": "Hijack",
-    "dnsModeHintAuto": "Hijack con Enrutamiento automático activado, y desactivado sin él.",
+    "dnsModeHintAuto": "Apagado sin Enrutamiento automático, Native con él, Hijack con Redirección automática.",
     "dnsModeHintDisabled": "La configuración DNS del sistema se deja como está.",
     "dnsModeHintNative": "El sistema pregunta a mihomo por todos los nombres.",
     "dnsModeHintHijack": "Native, y reglas de firewall envían todas las consultas DNS a mihomo. Activa la Redirección automática.",

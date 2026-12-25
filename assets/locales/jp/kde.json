@@ -406,7 +406,7 @@
     "dnsModeDisabled": "Disabled",
     "dnsModeNative": "Native",
     "dnsModeHijack": "Hijack",
-    "dnsModeHintAuto": "自動ルートが有効なら Hijack、無効なら無効です。",
+    "dnsModeHintAuto": "自動ルートがなければ無効、あれば Native、自動リダイレクトも有効なら Hijack です。",
     "dnsModeHintDisabled": "システムの DNS 設定は変更しません。",
     "dnsModeHintNative": "システムはすべての名前を mihomo に問い合わせます。",
     "dnsModeHintHijack": "Native に加え、ファイアウォールルールで全 DNS クエリを mihomo に送ります。自動リダイレクトを有効にします。",

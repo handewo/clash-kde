@@ -406,7 +406,7 @@
     "dnsModeDisabled": "Disabled",
     "dnsModeNative": "Native",
     "dnsModeHijack": "Hijack",
-    "dnsModeHintAuto": "Hijack mit eingeschaltetem Automatischen Routing, und sonst aus.",
+    "dnsModeHintAuto": "Ohne Automatisches Routing aus, damit Native, mit Automatischer Umleitung Hijack.",
     "dnsModeHintDisabled": "Die DNS-Einstellungen des Systems bleiben, wie sie sind.",
     "dnsModeHintNative": "Das System fragt mihomo nach jedem Namen.",
     "dnsModeHintHijack": "Native, und Firewall-Regeln schicken jede DNS-Abfrage an mihomo. Schaltet die Automatische Umleitung ein.",

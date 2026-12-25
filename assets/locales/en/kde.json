@@ -406,7 +406,7 @@
     "dnsModeDisabled": "Disabled",
     "dnsModeNative": "Native",
     "dnsModeHijack": "Hijack",
-    "dnsModeHintAuto": "Hijack when Auto Route is on, and off without it.",
+    "dnsModeHintAuto": "Off without Auto Route, Native with it, Hijack with Auto Redirect too.",
     "dnsModeHintDisabled": "The DNS settings of the system are left alone.",
     "dnsModeHintNative": "The system asks mihomo for every name.",
     "dnsModeHintHijack": "Native, and firewall rules send every DNS query to mihomo. Turns on Auto Redirect.",

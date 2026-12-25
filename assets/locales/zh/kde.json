@@ -406,7 +406,7 @@
     "dnsModeDisabled": "Disabled",
     "dnsModeNative": "Native",
     "dnsModeHijack": "Hijack",
-    "dnsModeHintAuto": "开启自动设置全局路由时为 Hijack，否则为关闭。",
+    "dnsModeHintAuto": "无自动设置全局路由时关闭，有则为 Native，同时开启自动重定向则为 Hijack。",
     "dnsModeHintDisabled": "不改动系统的 DNS 设置。",
     "dnsModeHintNative": "系统向 mihomo 查询所有域名。",
     "dnsModeHintHijack": "在 Native 的基础上，再用防火墙规则让所有 DNS 查询都发往 mihomo。会开启自动重定向。",
