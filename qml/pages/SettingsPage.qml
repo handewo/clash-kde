@@ -5,15 +5,18 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls as QQC2
+import QtQuick.Layouts
 
+import org.kde.kirigami as Kirigami
 import org.kde.kirigamiaddons.formcard as FormCard
 
 import io.github.handewo.clash_kde
 
 /**
- * Settings page built on Kirigami Addons `FormCard`:
+ * Settings page built on Kirigami Addons `FormCard`, in two columns where the
+ * page is wide enough for both and in one otherwise:
  * - System (system proxy, TUN, privileged service, autostart, silent start)
- * - Clash Core (allow LAN, IPv6, unified delay, process names, log level, ports, DNS, core, controller/CORS/WebUI, interfaces, tunnels)
+ * - Clash Core (allow LAN, IPv6, unified delay, process names, log level, ports, DNS overwrite, core, GeoData, controller/CORS/WebUI, interfaces, tunnels)
  * - Application (language, theme mode, start page, hotkeys, backup/WebDAV, CVR import, copy env)
  * - Status & About (core version, running mode, listen address, uptime, rule count, restart core, folders, diagnostics, quit)
  */
@@ -31,6 +34,15 @@ FormCard.FormCardPage {
     readonly property var themeModes: ["system", "light", "dark"]
     readonly property var startPages: ["proxies", "profiles", "connections", "rules", "logs", "unlock", "settings"]
 
+    /**
+     * Two columns from this width of a column on; below it the columns come
+     * one under the other, in the order they are read in.
+     */
+    readonly property int columnMinimum: 390
+    readonly property bool twoColumns: width >= columnMinimum * 2 + Kirigami.Units.largeSpacing * 2
+    /** What a column is wide: half the page beside another, or the whole of it. */
+    readonly property int columnWidth: twoColumns ? Math.floor((width - Kirigami.Units.largeSpacing * 2) / 2) : Math.floor(width)
+
     // Hooks of the headless self-test (`--smoke`): it captures the TUN settings,
     // opens the list of languages in the smallest window, where the last of
     // them has to be on show as much as the first, and exercises the DNS
@@ -46,6 +58,83 @@ FormCard.FormCardPage {
     /** The DNS overwrite editor, for the self-test. */
     function smokeDnsEditor() {
         return dnsEditor;
+    }
+
+    /** The Core dialog, for the self-test. */
+    function smokeCoreDialog() {
+        return coreDialog;
+    }
+
+    /** The GeoData dialog, for the self-test. */
+    function smokeGeoDataDialog() {
+        return geoDataDialog;
+    }
+
+    /**
+     * The page's layout for the self-test: how many columns there are, the
+     * page's width, and in each column the cards from top to bottom, each with
+     * the title of the header above it and the titles of its rows.
+     */
+    function smokeLayout(): var {
+        const cut = [];
+        const cutTextIn = function (item) {
+            if (item.truncated === true)
+                return true;
+            for (let i = 0; i < item.children.length; ++i) {
+                if (cutTextIn(item.children[i]))
+                    return true;
+            }
+            return false;
+        };
+        const describe = function (column) {
+            const out = [];
+            let header = "";
+            for (let i = 0; i < column.children.length; ++i) {
+                const child = column.children[i];
+                if (typeof child.title === "string") {
+                    header = child.title;
+                } else if (child.delegates !== undefined) {
+                    const rows = [];
+                    for (let j = 0; j < child.delegates.length; ++j) {
+                        const row = child.delegates[j];
+                        if (typeof row.text !== "string")
+                            continue;
+                        rows.push(row.text);
+                        // A row whose text does not fit shows the end of it cut off.
+                        if (cutTextIn(row))
+                            cut.push(row.text);
+                    }
+                    out.push({ "header": header, "rows": rows, "top": Math.round(child.mapToItem(page.flickable.contentItem, 0, 0).y) });
+                }
+            }
+            return out;
+        };
+        const place = function (column) {
+            const at = column.mapToItem(page.flickable.contentItem, 0, 0);
+            return [Math.round(at.x), Math.round(at.y), Math.round(column.width)];
+        };
+        return {
+            "columns": columns.columns,
+            "width": width,
+            "left": describe(leftColumn),
+            "right": describe(rightColumn),
+            // Where each column lies, in the content's coordinates: x, y and width.
+            "leftPlace": place(leftColumn),
+            "rightPlace": place(rightColumn),
+            // The rows with text in them whose end is cut off.
+            "cut": cut,
+            // The icon of each row that has one, in the order of the rows of both columns.
+            "icons": leftColumn.children.concat(rightColumn.children).filter(function (child) { return child.delegates !== undefined; })
+                .map(function (card) {
+                    const names = [];
+                    for (let j = 0; j < card.delegates.length; ++j) {
+                        const row = card.delegates[j];
+                        if (typeof row.text === "string" && row.icon && typeof row.icon.name === "string" && row.icon.name.length > 0)
+                            names.push(row.text + "=" + row.icon.name);
+                    }
+                    return names;
+                }).reduce(function (all, names) { return all.concat(names); }, [])
+        };
     }
 
     function smokeIsDialogOpen(): bool {
@@ -197,404 +286,443 @@ FormCard.FormCardPage {
         onTriggered: page.refreshUptime()
     }
 
-    // ---- System ----
-    FormCard.FormHeader {
-        title: I18n.t("kde.settings.systemSection")
-    }
+    // The cards in two columns where the page is wide enough for both: System
+    // and Clash Core at the left, Application and Status & About at the right.
+    // In a narrower window they come one under the other, in that order.
+    GridLayout {
+        id: columns
 
-    FormCard.FormCard {
-        FormCard.FormSwitchDelegate {
-            text: I18n.t("kde.settings.systemProxy")
-            description: I18n.t("kde.settings.systemProxyDesc")
-            checked: VergeStore.systemProxyEnabled
-            enabled: Backend.ready && !VergeStore.busy
-            onToggled: VergeStore.setSystemProxy(checked)
+        Layout.fillWidth: true
+        columns: page.twoColumns ? 2 : 1
+        columnSpacing: Kirigami.Units.largeSpacing * 2
+
+        ColumnLayout {
+            id: leftColumn
+
+            // Both columns are given the same width: left to the grid, each
+            // would get a share of the page in proportion to its own width.
+            Layout.preferredWidth: page.columnWidth
+            Layout.minimumWidth: page.columnWidth
+            Layout.maximumWidth: page.columnWidth
+            Layout.alignment: Qt.AlignTop
+            spacing: 0
+
+        // ---- System ----
+        FormCard.FormHeader {
+            title: I18n.t("kde.settings.systemSection")
         }
 
-        FormCard.FormDelegateSeparator {}
+        FormCard.FormCard {
+            FormCard.FormSwitchDelegate {
+                text: I18n.t("kde.settings.systemProxy")
+                description: I18n.t("kde.settings.systemProxyDesc")
+                checked: VergeStore.systemProxyEnabled
+                enabled: Backend.ready && !VergeStore.busy
+                onToggled: VergeStore.setSystemProxy(checked)
+            }
 
-        FormCard.FormButtonDelegate {
-            text: I18n.t("kde.settings.sysProxyConfig")
-            description: I18n.t("kde.settings.sysProxyConfigDesc")
-            icon.name: "globe-symbolic"
-            onClicked: sysProxyDialog.loadAndOpen()
-        }
+            FormCard.FormDelegateSeparator {}
 
-        FormCard.FormDelegateSeparator {}
+            FormCard.FormButtonDelegate {
+                text: I18n.t("kde.settings.sysProxyConfig")
+                description: I18n.t("kde.settings.sysProxyConfigDesc")
+                icon.name: "globe-symbolic"
+                onClicked: sysProxyDialog.loadAndOpen()
+            }
 
-        FormCard.FormSwitchDelegate {
-            text: I18n.t("kde.settings.tunMode")
-            description: RunState.tunCapable
-                ? I18n.t("kde.settings.tunConfigDesc")
-                : I18n.t("kde.toolbar.tunUnavailable")
-            checked: VergeStore.tunEnabled
-            enabled: Backend.ready && !VergeStore.busy
-            onToggled: VergeStore.setTunMode(checked)
-        }
+            FormCard.FormDelegateSeparator {}
 
-        FormCard.FormDelegateSeparator {}
+            FormCard.FormSwitchDelegate {
+                text: I18n.t("kde.settings.tunMode")
+                description: RunState.tunCapable
+                    ? I18n.t("kde.settings.tunConfigDesc")
+                    : I18n.t("kde.toolbar.tunUnavailable")
+                checked: VergeStore.tunEnabled
+                enabled: Backend.ready && !VergeStore.busy
+                onToggled: VergeStore.setTunMode(checked)
+            }
 
-        FormCard.FormButtonDelegate {
-            text: I18n.t("kde.settings.tunConfig")
-            description: I18n.t("kde.settings.tunConfigDesc")
-            icon.name: "network-rj11-female"
-            onClicked: tunDialog.loadAndOpen()
-        }
+            FormCard.FormDelegateSeparator {}
 
-        FormCard.FormDelegateSeparator {}
+            FormCard.FormButtonDelegate {
+                text: I18n.t("kde.settings.tunConfig")
+                description: I18n.t("kde.settings.tunConfigDesc")
+                icon.name: "network-rj11-female"
+                onClicked: tunDialog.loadAndOpen()
+            }
 
-        FormCard.FormButtonDelegate {
-            text: I18n.t("kde.settings.serviceMode")
-            description: I18n.t("kde.settings.serviceModeDesc") + " " + I18n.t("kde.settings.stateTag", { "state": I18n.serviceState(RunState.service) })
-            icon.name: "system-run"
-            onClicked: Notice.requestService("settings")
-        }
+            FormCard.FormDelegateSeparator {}
 
-        FormCard.FormDelegateSeparator {}
+            FormCard.FormButtonDelegate {
+                text: I18n.t("kde.settings.serviceMode")
+                description: I18n.t("kde.settings.serviceModeDesc") + " " + I18n.t("kde.settings.stateTag", { "state": I18n.serviceState(RunState.service) })
+                icon.name: "system-run"
+                onClicked: Notice.requestService("settings")
+            }
 
-        FormCard.FormSwitchDelegate {
-            text: I18n.t("kde.settings.autoLaunch")
-            description: I18n.t("kde.settings.autoLaunchDesc")
-            checked: Boolean(VergeStore.config && VergeStore.config.enable_auto_launch)
-            enabled: Backend.ready && !VergeStore.busy
-            onToggled: VergeStore.patch({ "enable_auto_launch": checked })
-        }
+            FormCard.FormDelegateSeparator {}
 
-        FormCard.FormDelegateSeparator {}
+            FormCard.FormSwitchDelegate {
+                text: I18n.t("kde.settings.autoLaunch")
+                description: I18n.t("kde.settings.autoLaunchDesc")
+                checked: Boolean(VergeStore.config && VergeStore.config.enable_auto_launch)
+                enabled: Backend.ready && !VergeStore.busy
+                onToggled: VergeStore.patch({ "enable_auto_launch": checked })
+            }
 
-        FormCard.FormSwitchDelegate {
-            text: I18n.t("kde.settings.silentStart")
-            description: I18n.t("kde.settings.silentStartDesc")
-            checked: Boolean(VergeStore.config && VergeStore.config.enable_silent_start)
-            enabled: Backend.ready && !VergeStore.busy
-            onToggled: VergeStore.patch({ "enable_silent_start": checked })
-        }
-    }
+            FormCard.FormDelegateSeparator {}
 
-    // ---- Clash Core ----
-    FormCard.FormHeader {
-        title: I18n.t("kde.settings.clashSection")
-    }
-
-    FormCard.FormCard {
-        FormCard.FormSwitchDelegate {
-            text: I18n.t("kde.settings.allowLan")
-            description: I18n.t("kde.settings.allowLanDesc")
-            checked: ClashStore.allowLan
-            enabled: Backend.ready && !ClashStore.busy
-            onToggled: ClashStore.patchConfig({ "allow-lan": checked }).catch(function () {})
-        }
-
-        FormCard.FormDelegateSeparator {}
-
-        FormCard.FormSwitchDelegate {
-            text: I18n.t("kde.settings.ipv6")
-            description: I18n.t("kde.settings.ipv6Desc")
-            checked: ClashStore.ipv6
-            enabled: Backend.ready && !ClashStore.busy
-            onToggled: ClashStore.patchConfig({ "ipv6": checked }).catch(function () {})
-        }
-
-        FormCard.FormDelegateSeparator {}
-
-        FormCard.FormSwitchDelegate {
-            text: I18n.t("kde.settings.unifiedDelay")
-            description: I18n.t("kde.settings.unifiedDelayDesc")
-            checked: ClashStore.unifiedDelay
-            enabled: Backend.ready && !ClashStore.busy
-            onToggled: ClashStore.patchConfig({ "unified-delay": checked }).catch(function () {})
-        }
-
-        FormCard.FormDelegateSeparator {}
-
-        FormCard.FormSwitchDelegate {
-            text: I18n.t("kde.settings.processNames")
-            description: I18n.t("kde.settings.processNamesDesc")
-            checked: ClashStore.findProcessMode === "always"
-            enabled: Backend.ready && !ClashStore.busy && ClashStore.findProcessMode.length > 0
-            onToggled: ClashStore.patchConfig({ "find-process-mode": checked ? "always" : "strict" }).catch(function () {})
-        }
-
-        FormCard.FormDelegateSeparator {}
-
-        FormCard.FormComboBoxDelegate {
-            text: I18n.t("kde.settings.logLevel")
-            model: page.logLevels
-            currentIndex: Math.max(0, page.logLevels.indexOf(ClashStore.logLevel))
-            enabled: Backend.ready && !ClashStore.busy
-            onActivated: function (idx) {
-                if (idx >= 0 && idx < page.logLevels.length)
-                    ClashStore.patchConfig({ "log-level": page.logLevels[idx] }).catch(function () {});
+            FormCard.FormSwitchDelegate {
+                text: I18n.t("kde.settings.silentStart")
+                description: I18n.t("kde.settings.silentStartDesc")
+                checked: Boolean(VergeStore.config && VergeStore.config.enable_silent_start)
+                enabled: Backend.ready && !VergeStore.busy
+                onToggled: VergeStore.patch({ "enable_silent_start": checked })
             }
         }
 
-        FormCard.FormDelegateSeparator {}
-
-        FormCard.FormButtonDelegate {
-            text: I18n.t("kde.settings.portsConfig")
-            description: I18n.t("kde.settings.portsConfigDesc") + " " + I18n.t("kde.settings.mixedPortTag", { "port": (ClashStore.mixedPort > 0 ? ClashStore.mixedPort : 7897) })
-            icon.name: "network-server"
-            onClicked: portsDialog.loadAndOpen()
+        // ---- Clash Core ----
+        FormCard.FormHeader {
+            title: I18n.t("kde.settings.clashSection")
         }
 
-        FormCard.FormDelegateSeparator {}
+        FormCard.FormCard {
+            FormCard.FormSwitchDelegate {
+                text: I18n.t("kde.settings.allowLan")
+                description: I18n.t("kde.settings.allowLanDesc")
+                checked: ClashStore.allowLan
+                enabled: Backend.ready && !ClashStore.busy
+                onToggled: ClashStore.patchConfig({ "allow-lan": checked }).catch(function () {})
+            }
 
-        FormCard.FormButtonDelegate {
-            text: I18n.t("kde.settings.dnsConfig")
-            description: I18n.t("kde.settings.dnsConfigDesc")
-            icon.name: "network-workgroup"
-            onClicked: dnsEditor.openDnsConfig()
-        }
+            FormCard.FormDelegateSeparator {}
 
-        FormCard.FormDelegateSeparator {}
+            FormCard.FormSwitchDelegate {
+                text: I18n.t("kde.settings.ipv6")
+                description: I18n.t("kde.settings.ipv6Desc")
+                checked: ClashStore.ipv6
+                enabled: Backend.ready && !ClashStore.busy
+                onToggled: ClashStore.patchConfig({ "ipv6": checked }).catch(function () {})
+            }
 
-        FormCard.FormButtonDelegate {
-            text: I18n.t("kde.settings.coreConfig")
-            description: I18n.t("kde.settings.coreConfigDesc")
-            icon.name: "applications-system"
-            onClicked: coreDialog.loadAndOpen()
-        }
+            FormCard.FormDelegateSeparator {}
 
-        FormCard.FormDelegateSeparator {}
+            FormCard.FormSwitchDelegate {
+                text: I18n.t("kde.settings.unifiedDelay")
+                description: I18n.t("kde.settings.unifiedDelayDesc")
+                checked: ClashStore.unifiedDelay
+                enabled: Backend.ready && !ClashStore.busy
+                onToggled: ClashStore.patchConfig({ "unified-delay": checked }).catch(function () {})
+            }
 
-        FormCard.FormButtonDelegate {
-            text: I18n.t("kde.settings.externalCtrlConfig")
-            description: I18n.t("kde.settings.externalCtrlConfigDesc")
-            icon.name: "internet-web-browser"
-            onClicked: externalCtrlDialog.loadAndOpen()
-        }
+            FormCard.FormDelegateSeparator {}
 
-        FormCard.FormDelegateSeparator {}
+            FormCard.FormSwitchDelegate {
+                text: I18n.t("kde.settings.processNames")
+                description: I18n.t("kde.settings.processNamesDesc")
+                checked: ClashStore.findProcessMode === "always"
+                enabled: Backend.ready && !ClashStore.busy && ClashStore.findProcessMode.length > 0
+                onToggled: ClashStore.patchConfig({ "find-process-mode": checked ? "always" : "strict" }).catch(function () {})
+            }
 
-        FormCard.FormButtonDelegate {
-            text: I18n.t("kde.settings.interfacesView")
-            description: I18n.t("kde.settings.interfacesViewDesc")
-            icon.name: "network-wired"
-            onClicked: interfacesDialog.loadAndOpen()
-        }
+            FormCard.FormDelegateSeparator {}
 
-        FormCard.FormDelegateSeparator {}
+            FormCard.FormComboBoxDelegate {
+                text: I18n.t("kde.settings.logLevel")
+                model: page.logLevels
+                currentIndex: Math.max(0, page.logLevels.indexOf(ClashStore.logLevel))
+                enabled: Backend.ready && !ClashStore.busy
+                onActivated: function (idx) {
+                    if (idx >= 0 && idx < page.logLevels.length)
+                        ClashStore.patchConfig({ "log-level": page.logLevels[idx] }).catch(function () {});
+                }
+            }
 
-        FormCard.FormButtonDelegate {
-            text: I18n.t("kde.settings.tunnelsConfig")
-            description: I18n.t("kde.settings.tunnelsConfigDesc")
-            icon.name: "network-connect"
-            onClicked: tunnelsDialog.loadAndOpen()
-        }
-    }
+            FormCard.FormDelegateSeparator {}
 
-    // ---- Application ----
-    FormCard.FormHeader {
-        title: I18n.t("kde.settings.appSection")
-    }
+            FormCard.FormButtonDelegate {
+                text: I18n.t("kde.settings.portsConfig")
+                description: I18n.t("kde.settings.portsConfigDesc") + " " + I18n.t("kde.settings.mixedPortTag", { "port": (ClashStore.mixedPort > 0 ? ClashStore.mixedPort : 7897) })
+                icon.name: "network-modem"
+                onClicked: portsDialog.loadAndOpen()
+            }
 
-    FormCard.FormCard {
-        FormCard.FormComboBoxDelegate {
-            id: languageRow
-            text: I18n.t("kde.settings.language")
-            model: page.languages.map(function (language) {
-                return language.code === "auto" ? I18n.t("kde.settings.languageSystem") : language.name;
-            })
-            currentIndex: page.selectedLanguageIndex()
-            enabled: Backend.ready && !VergeStore.busy
-            onActivated: function (idx) {
-                const language = page.languages[idx];
-                if (!language || idx === page.selectedLanguageIndex())
-                    return;
-                I18n.setLanguage(language.code);
-                VergeStore.patch({ "language": language.code });
-                // Fonts and the toolkit's own strings follow the process locale.
-                Notice.info(I18n.t("kde.settings.languageRestart"), "", 10000);
+            FormCard.FormDelegateSeparator {}
+
+            FormCard.FormButtonDelegate {
+                text: I18n.t("kde.settings.dnsConfig")
+                description: I18n.t("kde.settings.dnsConfigDesc")
+                icon.name: "editor"
+                onClicked: dnsEditor.openDnsConfig()
+            }
+
+            FormCard.FormDelegateSeparator {}
+
+            FormCard.FormButtonDelegate {
+                text: I18n.t("kde.settings.coreConfig")
+                description: I18n.t("kde.settings.coreConfigDesc")
+                icon.name: "application-x-executable"
+                onClicked: coreDialog.loadAndOpen()
+            }
+
+            FormCard.FormDelegateSeparator {}
+
+            FormCard.FormButtonDelegate {
+                text: I18n.t("kde.settings.geoData")
+                description: I18n.t("kde.settings.geoDataDesc")
+                icon.name: "globe"
+                onClicked: geoDataDialog.loadAndOpen()
+            }
+
+            FormCard.FormDelegateSeparator {}
+
+            FormCard.FormButtonDelegate {
+                text: I18n.t("kde.settings.externalCtrlConfig")
+                description: I18n.t("kde.settings.externalCtrlConfigDesc")
+                icon.name: "external-link-symbolic"
+                onClicked: externalCtrlDialog.loadAndOpen()
+            }
+
+            FormCard.FormDelegateSeparator {}
+
+            FormCard.FormButtonDelegate {
+                text: I18n.t("kde.settings.interfacesView")
+                description: I18n.t("kde.settings.interfacesViewDesc")
+                icon.name: "network-wired"
+                onClicked: interfacesDialog.loadAndOpen()
+            }
+
+            FormCard.FormDelegateSeparator {}
+
+            FormCard.FormButtonDelegate {
+                text: I18n.t("kde.settings.tunnelsConfig")
+                description: I18n.t("kde.settings.tunnelsConfigDesc")
+                icon.name: "network-connect"
+                onClicked: tunnelsDialog.loadAndOpen()
             }
         }
 
-        FormCard.FormDelegateSeparator {}
+        }
 
-        FormCard.FormComboBoxDelegate {
-            text: I18n.t("kde.settings.themeMode")
-            model: [
-                I18n.t("kde.settings.themeSystem"),
-                I18n.t("kde.settings.themeLight"),
-                I18n.t("kde.settings.themeDark")
-            ]
-            currentIndex: Math.max(0, page.themeModes.indexOf(VergeStore.themeMode))
-            enabled: Backend.ready && !VergeStore.busy
-            onActivated: function (idx) {
-                const mode = page.themeModes[idx] || "system";
-                Backend.setColorScheme(mode);
-                VergeStore.patch({ "theme_mode": mode });
+        ColumnLayout {
+            id: rightColumn
+
+            // Both columns are given the same width: left to the grid, each
+            // would get a share of the page in proportion to its own width.
+            Layout.preferredWidth: page.columnWidth
+            Layout.minimumWidth: page.columnWidth
+            Layout.maximumWidth: page.columnWidth
+            Layout.alignment: Qt.AlignTop
+            spacing: 0
+
+        // ---- Application ----
+        FormCard.FormHeader {
+            title: I18n.t("kde.settings.appSection")
+        }
+
+        FormCard.FormCard {
+            FormCard.FormComboBoxDelegate {
+                id: languageRow
+                text: I18n.t("kde.settings.language")
+                model: page.languages.map(function (language) {
+                    return language.code === "auto" ? I18n.t("kde.settings.languageSystem") : language.name;
+                })
+                currentIndex: page.selectedLanguageIndex()
+                enabled: Backend.ready && !VergeStore.busy
+                onActivated: function (idx) {
+                    const language = page.languages[idx];
+                    if (!language || idx === page.selectedLanguageIndex())
+                        return;
+                    I18n.setLanguage(language.code);
+                    VergeStore.patch({ "language": language.code });
+                    // Fonts and the toolkit's own strings follow the process locale.
+                    Notice.info(I18n.t("kde.settings.languageRestart"), "", 10000);
+                }
+            }
+
+            FormCard.FormDelegateSeparator {}
+
+            FormCard.FormComboBoxDelegate {
+                text: I18n.t("kde.settings.themeMode")
+                model: [
+                    I18n.t("kde.settings.themeSystem"),
+                    I18n.t("kde.settings.themeLight"),
+                    I18n.t("kde.settings.themeDark")
+                ]
+                currentIndex: Math.max(0, page.themeModes.indexOf(VergeStore.themeMode))
+                enabled: Backend.ready && !VergeStore.busy
+                onActivated: function (idx) {
+                    const mode = page.themeModes[idx] || "system";
+                    Backend.setColorScheme(mode);
+                    VergeStore.patch({ "theme_mode": mode });
+                }
+            }
+
+            FormCard.FormDelegateSeparator {}
+
+            FormCard.FormComboBoxDelegate {
+                text: I18n.t("kde.settings.startPage")
+                model: [
+                    I18n.t("kde.nav.proxies"),
+                    I18n.t("kde.nav.profiles"),
+                    I18n.t("kde.nav.connections"),
+                    I18n.t("kde.nav.rules"),
+                    I18n.t("kde.nav.logs"),
+                    I18n.t("kde.nav.unlock"),
+                    I18n.t("kde.nav.settings")
+                ]
+                currentIndex: {
+                    const raw = (VergeStore.config && VergeStore.config.start_page) ? String(VergeStore.config.start_page).replace("/", "") : "proxies";
+                    const idx = page.startPages.indexOf(raw);
+                    return idx >= 0 ? idx : 0;
+                }
+                enabled: Backend.ready && !VergeStore.busy
+                onActivated: function (idx) {
+                    const p = page.startPages[idx] || "proxies";
+                    VergeStore.patch({ "start_page": "/" + p });
+                }
+            }
+
+            FormCard.FormDelegateSeparator {}
+
+            FormCard.FormButtonDelegate {
+                text: I18n.t("kde.settings.hotkeysConfig")
+                description: I18n.t("kde.settings.hotkeysConfigDesc")
+                icon.name: "configure-shortcuts"
+                onClicked: hotkeysDialog.loadAndOpen()
+            }
+
+            FormCard.FormDelegateSeparator {}
+
+            FormCard.FormButtonDelegate {
+                text: I18n.t("kde.settings.backupConfig")
+                description: I18n.t("kde.settings.backupConfigDesc")
+                icon.name: "document-save-all"
+                onClicked: backupDialog.loadAndOpen()
+            }
+
+            FormCard.FormDelegateSeparator {}
+
+            FormCard.FormButtonDelegate {
+                text: I18n.t("kde.settings.importCvr")
+                description: I18n.t("kde.settings.importCvrDesc")
+                icon.name: "document-import"
+                onClicked: cvrImportDialog.loadAndOpen()
+            }
+
+            FormCard.FormDelegateSeparator {}
+
+            FormCard.FormButtonDelegate {
+                text: I18n.t("kde.settings.copyEnv")
+                description: I18n.t("kde.settings.copyEnvDesc")
+                icon.name: "edit-copy"
+                onClicked: Api.copyClashEnv().then(function () {
+                    Notice.success(I18n.t("kde.settings.copyEnv"), "");
+                }, function (err) {
+                    Notice.error(I18n.t("kde.settings.copyEnv"), (err && err.detail) ? String(err.detail) : "");
+                })
             }
         }
 
-        FormCard.FormDelegateSeparator {}
+        // ---- Status & About ----
+        FormCard.FormHeader {
+            title: I18n.t("kde.settings.statusSection")
+        }
 
-        FormCard.FormComboBoxDelegate {
-            text: I18n.t("kde.settings.startPage")
-            model: [
-                I18n.t("kde.nav.proxies"),
-                I18n.t("kde.nav.profiles"),
-                I18n.t("kde.nav.connections"),
-                I18n.t("kde.nav.rules"),
-                I18n.t("kde.nav.logs"),
-                I18n.t("kde.nav.unlock"),
-                I18n.t("kde.nav.settings")
-            ]
-            currentIndex: {
-                const raw = (VergeStore.config && VergeStore.config.start_page) ? String(VergeStore.config.start_page).replace("/", "") : "proxies";
-                const idx = page.startPages.indexOf(raw);
-                return idx >= 0 ? idx : 0;
+        FormCard.FormCard {
+            FormCard.FormTextDelegate {
+                text: I18n.t("kde.settings.coreVersion")
+                description: ClashStore.version.length > 0
+                    ? VergeStore.clashCore + " (" + ClashStore.version + ")"
+                    : VergeStore.clashCore
             }
-            enabled: Backend.ready && !VergeStore.busy
-            onActivated: function (idx) {
-                const p = page.startPages[idx] || "proxies";
-                VergeStore.patch({ "start_page": "/" + p });
+
+            FormCard.FormDelegateSeparator {}
+
+            FormCard.FormTextDelegate {
+                text: I18n.t("kde.settings.runningMode")
+                description: I18n.runMode(RunState.mode) + " · " + I18n.t("kde.settings.privilegedService") + I18n.colon + " " + I18n.serviceState(RunState.service)
+            }
+
+            FormCard.FormDelegateSeparator {}
+
+            FormCard.FormTextDelegate {
+                text: I18n.t("kde.settings.listenAddress")
+                description: (VergeStore.config && VergeStore.config.proxy_host ? VergeStore.config.proxy_host : "127.0.0.1")
+                    + ":" + (ClashStore.mixedPort > 0 ? ClashStore.mixedPort : 7897)
+            }
+
+            FormCard.FormDelegateSeparator {}
+
+            FormCard.FormTextDelegate {
+                text: I18n.t("kde.settings.uptime")
+                description: page.uptimeText
+            }
+
+            FormCard.FormDelegateSeparator {}
+
+            FormCard.FormTextDelegate {
+                text: I18n.t("kde.settings.rulesLoaded")
+                description: String(ClashStore.ruleCount)
+            }
+
+            FormCard.FormDelegateSeparator {}
+
+            FormCard.FormTextDelegate {
+                text: I18n.t("kde.settings.appVersion")
+                description: "v" + Backend.appVersion
+            }
+
+            FormCard.FormDelegateSeparator {}
+
+            FormCard.FormButtonDelegate {
+                text: I18n.t("kde.settings.restartCore")
+                icon.name: "system-reboot"
+                onClicked: Api.restartCore().then(function () {
+                    Notice.success(I18n.t("kde.settings.restartCore"), "");
+                }, function (err) {
+                    Notice.error(I18n.t("kde.settings.restartCore"), (err && err.detail) ? String(err.detail) : "");
+                })
+            }
+
+            FormCard.FormDelegateSeparator {}
+
+            FormCard.FormButtonDelegate {
+                text: I18n.t("kde.settings.openAppDir")
+                icon.name: "folder-open"
+                onClicked: Api.openAppDir().catch(function () {})
+            }
+
+
+            FormCard.FormDelegateSeparator {}
+
+            FormCard.FormButtonDelegate {
+                text: I18n.t("kde.settings.openLogsDir")
+                icon.name: "folder-open"
+                onClicked: Api.openLogsDir().catch(function () {})
+            }
+
+            FormCard.FormDelegateSeparator {}
+
+            FormCard.FormButtonDelegate {
+                text: I18n.t("kde.settings.exportDiag")
+                icon.name: "edit-copy"
+                onClicked: Api.exportDiagnosticInfo().then(function () {
+                    Notice.success(I18n.t("kde.settings.exportDiag"), "");
+                }, function (err) {
+                    Notice.error(I18n.t("kde.settings.exportDiag"), (err && err.detail) ? String(err.detail) : "");
+                })
+            }
+
+            FormCard.FormDelegateSeparator {}
+
+            FormCard.FormButtonDelegate {
+                text: I18n.t("kde.settings.quitApp")
+                icon.name: "application-exit"
+                onClicked: Backend.requestQuit()
             }
         }
 
-        FormCard.FormDelegateSeparator {}
-
-        FormCard.FormButtonDelegate {
-            text: I18n.t("kde.settings.hotkeysConfig")
-            description: I18n.t("kde.settings.hotkeysConfigDesc")
-            icon.name: "configure-shortcuts"
-            onClicked: hotkeysDialog.loadAndOpen()
-        }
-
-        FormCard.FormDelegateSeparator {}
-
-        FormCard.FormButtonDelegate {
-            text: I18n.t("kde.settings.backupConfig")
-            description: I18n.t("kde.settings.backupConfigDesc")
-            icon.name: "document-save-all"
-            onClicked: backupDialog.loadAndOpen()
-        }
-
-        FormCard.FormDelegateSeparator {}
-
-        FormCard.FormButtonDelegate {
-            text: I18n.t("kde.settings.importCvr")
-            description: I18n.t("kde.settings.importCvrDesc")
-            icon.name: "document-import"
-            onClicked: cvrImportDialog.loadAndOpen()
-        }
-
-        FormCard.FormDelegateSeparator {}
-
-        FormCard.FormButtonDelegate {
-            text: I18n.t("kde.settings.copyEnv")
-            description: I18n.t("kde.settings.copyEnvDesc")
-            icon.name: "edit-copy"
-            onClicked: Api.copyClashEnv().then(function () {
-                Notice.success(I18n.t("kde.settings.copyEnv"), "");
-            }, function (err) {
-                Notice.error(I18n.t("kde.settings.copyEnv"), (err && err.detail) ? String(err.detail) : "");
-            })
-        }
-    }
-
-    // ---- Status & About ----
-    FormCard.FormHeader {
-        title: I18n.t("kde.settings.statusSection")
-    }
-
-    FormCard.FormCard {
-        FormCard.FormTextDelegate {
-            text: I18n.t("kde.settings.coreVersion")
-            description: ClashStore.version.length > 0
-                ? VergeStore.clashCore + " (" + ClashStore.version + ")"
-                : VergeStore.clashCore
-        }
-
-        FormCard.FormDelegateSeparator {}
-
-        FormCard.FormTextDelegate {
-            text: I18n.t("kde.settings.runningMode")
-            description: I18n.runMode(RunState.mode) + " · " + I18n.t("kde.settings.privilegedService") + I18n.colon + " " + I18n.serviceState(RunState.service)
-        }
-
-        FormCard.FormDelegateSeparator {}
-
-        FormCard.FormTextDelegate {
-            text: I18n.t("kde.settings.listenAddress")
-            description: (VergeStore.config && VergeStore.config.proxy_host ? VergeStore.config.proxy_host : "127.0.0.1")
-                + ":" + (ClashStore.mixedPort > 0 ? ClashStore.mixedPort : 7897)
-        }
-
-        FormCard.FormDelegateSeparator {}
-
-        FormCard.FormTextDelegate {
-            text: I18n.t("kde.settings.uptime")
-            description: page.uptimeText
-        }
-
-        FormCard.FormDelegateSeparator {}
-
-        FormCard.FormTextDelegate {
-            text: I18n.t("kde.settings.rulesLoaded")
-            description: String(ClashStore.ruleCount)
-        }
-
-        FormCard.FormDelegateSeparator {}
-
-        FormCard.FormTextDelegate {
-            text: I18n.t("kde.settings.appVersion")
-            description: "v" + Backend.appVersion
-        }
-
-        FormCard.FormDelegateSeparator {}
-
-        FormCard.FormButtonDelegate {
-            text: I18n.t("kde.settings.restartCore")
-            icon.name: "system-reboot"
-            onClicked: Api.restartCore().then(function () {
-                Notice.success(I18n.t("kde.settings.restartCore"), "");
-            }, function (err) {
-                Notice.error(I18n.t("kde.settings.restartCore"), (err && err.detail) ? String(err.detail) : "");
-            })
-        }
-
-        FormCard.FormDelegateSeparator {}
-
-        FormCard.FormButtonDelegate {
-            text: I18n.t("kde.settings.openAppDir")
-            icon.name: "folder-open"
-            onClicked: Api.openAppDir().catch(function () {})
-        }
-
-        FormCard.FormDelegateSeparator {}
-
-        FormCard.FormButtonDelegate {
-            text: I18n.t("kde.settings.openCoreDir")
-            icon.name: "folder-open"
-            onClicked: Api.openCoreDir().catch(function () {})
-        }
-
-        FormCard.FormDelegateSeparator {}
-
-        FormCard.FormButtonDelegate {
-            text: I18n.t("kde.settings.openLogsDir")
-            icon.name: "folder-open"
-            onClicked: Api.openLogsDir().catch(function () {})
-        }
-
-        FormCard.FormDelegateSeparator {}
-
-        FormCard.FormButtonDelegate {
-            text: I18n.t("kde.settings.exportDiag")
-            icon.name: "edit-copy"
-            onClicked: Api.exportDiagnosticInfo().then(function () {
-                Notice.success(I18n.t("kde.settings.exportDiag"), "");
-            }, function (err) {
-                Notice.error(I18n.t("kde.settings.exportDiag"), (err && err.detail) ? String(err.detail) : "");
-            })
-        }
-
-        FormCard.FormDelegateSeparator {}
-
-        FormCard.FormButtonDelegate {
-            text: I18n.t("kde.settings.quitApp")
-            icon.name: "application-exit"
-            onClicked: Backend.requestQuit()
         }
     }
 
@@ -610,5 +738,6 @@ FormCard.FormCardPage {
     HotkeysDialog { id: hotkeysDialog }
     // The DNS overwrite is edited in the editor the Profiles page edits files with.
     CodeEditorDialog { id: dnsEditor }
+    GeoDataDialog { id: geoDataDialog }
     CvrImportDialog { id: cvrImportDialog }
 }

@@ -162,7 +162,7 @@ Kirigami.Dialog {
                 }
 
                 QQC2.ToolButton {
-                    icon.name: "internet-web-browser"
+                    icon.name: "external-link-symbolic"
                     QQC2.ToolTip.visible: hovered
                     QQC2.ToolTip.text: I18n.t("kde.m4.open")
                     onClicked: dialog.openWebUi(webRow.modelData)

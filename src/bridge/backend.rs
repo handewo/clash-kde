@@ -82,6 +82,16 @@ pub mod qobject {
         #[cxx_name = "serviceReleaseUrl"]
         fn service_release_url(self: Pin<&mut Backend>) -> QString;
 
+        /// Returns the releases page of the core on GitHub, from where an upgrade takes a new core.
+        #[qinvokable]
+        #[cxx_name = "coreReleaseUrl"]
+        fn core_release_url(self: Pin<&mut Backend>) -> QString;
+
+        /// Returns the release on GitHub from where the core downloads its GeoData.
+        #[qinvokable]
+        #[cxx_name = "geodataUrl"]
+        fn geodata_url(self: Pin<&mut Backend>) -> QString;
+
         /// Applies `"light"`, `"dark"`, or `"system"` color scheme override via Qt 6 StyleHints.
         #[qinvokable]
         #[cxx_name = "setColorScheme"]
@@ -230,6 +240,14 @@ impl qobject::Backend {
 
     pub fn service_release_url(self: Pin<&mut Self>) -> QString {
         clash_core::platform_info::service_release_url().into()
+    }
+
+    pub fn core_release_url(self: Pin<&mut Self>) -> QString {
+        clash_core::platform_info::core_release_url().into()
+    }
+
+    pub fn geodata_url(self: Pin<&mut Self>) -> QString {
+        clash_core::platform_info::geodata_url().into()
     }
 
     pub fn set_color_scheme(self: Pin<&mut Self>, mode: QString) {

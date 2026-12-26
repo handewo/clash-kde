@@ -467,7 +467,15 @@ fn read_core_version(path: &Path) -> Result<std::string::String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{is_usable_version, package_url};
+    use super::{ALPHA_BASE_URL, RELEASE_DOWNLOAD_URL, RELEASE_VERSION_URL, is_usable_version, package_url};
+
+    #[test]
+    fn the_core_is_downloaded_from_the_releases_the_settings_name() {
+        let releases = crate::platform_info::core_release_url();
+        for address in [RELEASE_VERSION_URL, ALPHA_BASE_URL, RELEASE_DOWNLOAD_URL] {
+            assert!(address.starts_with(releases), "{address} is not under {releases}");
+        }
+    }
 
     #[test]
     fn only_plain_version_tokens_reach_the_package_url() {

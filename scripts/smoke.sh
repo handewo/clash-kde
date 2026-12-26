@@ -28,6 +28,10 @@
 # what the core refuses left out of the file and what it takes written, the
 # file in force with the overwrite on, and the question asked before a
 # subscription's own DNS settings are overridden (dialog-dns-protection.png).
+# The Settings page lies in two columns in a window of the usual size and in
+# one in the smallest, with its rows and their icons as wanted and no text cut
+# off; the Core and the GeoData dialogs are captured (dialog-core.png,
+# dialog-geodata.png) and checked on what they say about their sources.
 # The exit code is the application's:
 # 0 pass, 1 a failed check, 2 timeout, 3 the UI never loaded.
 #

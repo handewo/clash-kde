@@ -176,6 +176,24 @@ pub fn service_release_url() -> String {
     )
 }
 
+/// The releases of the core on GitHub. An upgrade takes a Release core from
+/// its latest release there and an Alpha core from its pre-release
+/// (`feat::core_upgrade`, which downloads under this address). The Settings
+/// say so where a new core comes from.
+#[must_use]
+pub const fn core_release_url() -> &'static str {
+    "https://github.com/MetaCubeX/mihomo/releases"
+}
+
+/// The release on GitHub from where the core downloads its GeoData: GeoIP,
+/// GeoSite, the MMDB and the ASN database. These are mihomo's own addresses
+/// (`config.go` of v1.19.34); the configuration this application gives the
+/// core does not replace them.
+#[must_use]
+pub const fn geodata_url() -> &'static str {
+    "https://github.com/MetaCubeX/meta-rules-dat/releases/latest"
+}
+
 /// The language of the system, as Clash Verge Rev's i18n finds it: the code
 /// of a locale (`en_US`, `zh-CN`), or `zh` where the environment names none.
 /// The application's language setting offers it as "follow system".
@@ -186,7 +204,17 @@ pub fn system_language() -> std::string::String {
 
 #[cfg(test)]
 mod tests {
-    use super::{service_release_url, system_language};
+    use super::{core_release_url, geodata_url, service_release_url, system_language};
+
+    #[test]
+    fn the_sources_the_settings_name_are_addresses_on_github() {
+        for url in [core_release_url(), geodata_url()] {
+            assert!(url.starts_with("https://github.com/MetaCubeX/"), "{url}");
+            assert!(url.contains("/releases"), "{url}");
+            assert!(!url.ends_with('/'), "{url}");
+            assert!(!url.contains(char::is_whitespace), "{url}");
+        }
+    }
 
     #[test]
     fn the_service_release_page_is_named_after_the_client_library() {

@@ -12,7 +12,9 @@ import org.kde.kirigami as Kirigami
 import io.github.handewo.clash_kde
 
 /**
- * Core selection (Release vs Alpha), managed core upgrade, and GeoData update.
+ * The core that runs the proxy, mihomo: which channel is in use (Release or
+ * Alpha) and an upgrade to the newest of it. The dialog says where an
+ * upgrade takes the core from. The GeoData has a dialog of its own.
  */
 Kirigami.Dialog {
     id: dialog
@@ -21,10 +23,18 @@ Kirigami.Dialog {
     property string statusMsg: ""
     property bool statusError: false
 
+    /** The core's releases on GitHub, from where an upgrade takes a new core. */
+    readonly property string releaseUrl: Backend.coreReleaseUrl()
+
     title: I18n.t("kde.settings.coreConfig")
     preferredWidth: 480
     padding: Kirigami.Units.largeSpacing
     standardButtons: Kirigami.Dialog.Close
+
+    /** The address as a link that shows itself. */
+    function linkedUrl(url: string): string {
+        return "<a href=\"" + url + "\">" + url + "</a>";
+    }
 
     function loadAndOpen() {
         statusMsg = "";
@@ -55,8 +65,63 @@ Kirigami.Dialog {
         });
     }
 
+    function upgrade() {
+        if (busy)
+            return;
+        busy = true;
+        statusMsg = "";
+        Api.upgradeClashCore(false).then(function (report) {
+            busy = false;
+            statusError = false;
+            statusMsg = report && report.upgraded ? I18n.t("kde.core.upgraded") : I18n.t("kde.core.upToDate");
+            ClashStore.refresh();
+        }, function (err) {
+            busy = false;
+            statusError = true;
+            statusMsg = (err && err.detail) ? String(err.detail) : "";
+        });
+    }
+
+    // ---- Hooks of the headless self-test (`--smoke`) ----
+
+    /**
+     * What the dialog says: where it lies in the window, where it says a new
+     * core comes from (link included) and whether that note is on show, and
+     * the buttons of its own it offers, with their icons.
+     */
+    function smokeState(): var {
+        const buttons = [releaseButton, alphaButton, upgradeButton];
+        return {
+            "open": visible,
+            "title": title,
+            "url": releaseUrl,
+            "source": sourceMessage.text,
+            "noteShown": sourceMessage.visible && sourceMessage.opacity > 0.99
+                && sourceMessage.width > 0 && sourceMessage.height > 0,
+            "noteBottom": sourceMessage.mapToItem(dialog.contentItem, 0, sourceMessage.height).y,
+            "contentHeight": dialog.contentItem.height,
+            "buttons": buttons.map(function (button) { return button.text + "|" + button.icon.name; }),
+            "left": dialog.x,
+            "top": dialog.y,
+            "width": dialog.width,
+            "height": dialog.height
+        };
+    }
+
     ColumnLayout {
         spacing: Kirigami.Units.mediumSpacing
+
+        Kirigami.InlineMessage {
+            id: sourceMessage
+
+            Layout.fillWidth: true
+            visible: true
+            type: Kirigami.MessageType.Information
+            text: I18n.t("kde.core.about", { "release": dialog.linkedUrl(dialog.releaseUrl) })
+            onLinkActivated: function (link) {
+                Qt.openUrlExternally(link);
+            }
+        }
 
         Kirigami.InlineMessage {
             Layout.fillWidth: true
@@ -79,6 +144,7 @@ Kirigami.Dialog {
                 spacing: Kirigami.Units.smallSpacing
 
                 QQC2.Button {
+                    id: releaseButton
                     text: I18n.t("kde.core.release")
                     checked: VergeStore.clashCore === "verge-mihomo"
                     enabled: !dialog.busy
@@ -86,6 +152,7 @@ Kirigami.Dialog {
                 }
 
                 QQC2.Button {
+                    id: alphaButton
                     text: I18n.t("kde.core.alpha")
                     checked: VergeStore.clashCore === "verge-mihomo-alpha"
                     enabled: !dialog.busy
@@ -98,40 +165,11 @@ Kirigami.Dialog {
                 spacing: Kirigami.Units.smallSpacing
 
                 QQC2.Button {
+                    id: upgradeButton
                     text: I18n.t("kde.core.upgrade")
                     icon.name: "system-software-update"
                     enabled: !dialog.busy
-                    onClicked: {
-                        dialog.busy = true;
-                        Api.upgradeClashCore(false).then(function (report) {
-                            dialog.busy = false;
-                            dialog.statusError = false;
-                            dialog.statusMsg = report && report.upgraded ? I18n.t("kde.core.upgraded") : I18n.t("kde.core.upToDate");
-                            ClashStore.refresh();
-                        }, function (err) {
-                            dialog.busy = false;
-                            dialog.statusError = true;
-                            dialog.statusMsg = (err && err.detail) ? String(err.detail) : "";
-                        });
-                    }
-                }
-
-                QQC2.Button {
-                    text: I18n.t("kde.core.updateGeo")
-                    icon.name: "globe"
-                    enabled: !dialog.busy && RunState.coreRunning
-                    onClicked: {
-                        dialog.busy = true;
-                        Api.mihomoUpdateGeo().then(function () {
-                            dialog.busy = false;
-                            dialog.statusError = false;
-                            dialog.statusMsg = I18n.t("kde.core.geoUpdated");
-                        }, function (err) {
-                            dialog.busy = false;
-                            dialog.statusError = true;
-                            dialog.statusMsg = (err && err.detail) ? String(err.detail) : "";
-                        });
-                    }
+                    onClicked: dialog.upgrade()
                 }
             }
         }

@@ -105,6 +105,8 @@ QtObject {
     property var _resumeEditor: null
     /** Which file a stand-in was asked to hand over to another program, for the DNS editor's check. */
     property var _handedOver: null
+    /** The icons of the Settings rows the last check saw, for its report. */
+    property string _settingsIcons: ""
 
     /** Resolves once the editor has laid its text out after a change. */
     readonly property Timer editorTimer: Timer {
@@ -1235,6 +1237,9 @@ QtObject {
             const captured = Backend.captureWindow(path);
             runner.record("dialog:" + pageId, opened && captured, path);
             if (pageId === "settings" && page && opened) {
+                // The page as it lies in a window of the usual size (the run
+                // with a restored geometry has a narrower one).
+                runner._checkSettingsLayout(page, mainWindow.width >= mainWindow.defaultWidth ? 2 : undefined);
                 runner._checkTunDialog(page);
                 // Then the dialog is saved as it comes, as OK does: nothing
                 // the core runs with may change, the stack above all.
@@ -1326,6 +1331,9 @@ QtObject {
                 if (shown.columns !== 1 || columns[1][1] < columns[0][1] + columns[0][3] - 1)
                     problems.push("the rows do not lie one under the other: " + JSON.stringify(columns));
             }
+            // The page itself in the smallest window.
+            if (page && page.smokeLayout)
+                runner._checkSettingsLayout(page, 1);
             runner.record("dialog:settings@small", problems.length === 0 && captured,
                 (problems.length === 0 ? "inside the window" : problems.join("; "))
                 + ": " + (shown ? Math.round(shown.width) + "x" + Math.round(shown.height) + " showing "
@@ -1335,10 +1343,144 @@ QtObject {
             mainWindow.width = runner._sizeBeforeTunDialog.width;
             mainWindow.height = runner._sizeBeforeTunDialog.height;
             runner._checkDnsEditor(page).then(function () {
+                return runner._checkSourceDialogs(page);
+            }).then(function () {
                 runner._dialogIndex++;
                 runner._captureNextDialog();
             });
         }
+    }
+
+    /**
+     * How the Settings page lies: in a window of the usual size its cards are
+     * in two columns, System and Clash Core at the left and Application and
+     * Status & About at the right, both starting at the same height; in the
+     * smallest window they come one under the other, in that order. The rows
+     * are what they should be, with their icons: the Core and the GeoData are
+     * rows of their own, and the core's folder has none. `columns` is what a
+     * run expects, 2 or 1; a run in a window of another size leaves it out and
+     * gets what the page's own rule says for that width.
+     */
+    function _checkSettingsLayout(page, expected) {
+        const layout = page.smokeLayout();
+        const columns = (expected === 2 || expected === 1) ? expected : (page.twoColumns ? 2 : 1);
+        const problems = [];
+        const left = layout.left;
+        const right = layout.right;
+        const headers = function (cards) {
+            return cards.map(function (card) { return card.header; }).join("|");
+        };
+        const names = [I18n.t("kde.settings.systemSection"), I18n.t("kde.settings.clashSection"),
+            I18n.t("kde.settings.appSection"), I18n.t("kde.settings.statusSection")];
+        if (layout.columns !== columns)
+            problems.push(columns + " columns expected, the page has " + layout.columns + " at " + Math.round(layout.width) + " px");
+        if (headers(left) !== names[0] + "|" + names[1])
+            problems.push("the left column holds " + headers(left));
+        if (headers(right) !== names[2] + "|" + names[3])
+            problems.push("the right column holds " + headers(right));
+        const rows = function (cards) {
+            return cards.reduce(function (all, card) { return all.concat(card.rows); }, []);
+        };
+        const all = rows(left).concat(rows(right));
+        const has = function (name) { return all.indexOf(I18n.t(name)) >= 0; };
+        // In two columns the columns lie beside each other and start at one height; in one, the right one lies under the left.
+        const lp = layout.leftPlace;
+        const rp = layout.rightPlace;
+        if (columns === 2) {
+            if (!(lp[0] >= 0 && rp[0] >= lp[0] + lp[2] && rp[0] + rp[2] <= layout.width + 1 && Math.abs(lp[1] - rp[1]) <= 1 && Math.abs(lp[2] - rp[2]) <= 1))
+                problems.push("the columns lie at " + lp.join(",") + " and " + rp.join(",") + " in " + Math.round(layout.width) + " px");
+        } else if (!(rp[1] >= left[left.length - 1].top && rp[0] === lp[0])) {
+            problems.push("the columns do not lie one under the other: " + lp.join(",") + " and " + rp.join(","));
+        }
+        // The rows the page must and must not have.
+        for (const name of ["kde.settings.coreConfig", "kde.settings.geoData", "kde.settings.openAppDir", "kde.settings.openLogsDir"]) {
+            if (!has(name))
+                problems.push("no row " + name);
+        }
+        const clash = left[1] ? left[1].rows : [];
+        if (clash.indexOf(I18n.t("kde.settings.coreConfig")) > clash.indexOf(I18n.t("kde.settings.geoData")))
+            problems.push("GeoData comes before Core");
+        const status = right[1] ? right[1].rows : [];
+        const statusWanted = [I18n.t("kde.settings.coreVersion"), I18n.t("kde.settings.runningMode"), I18n.t("kde.settings.listenAddress"),
+            I18n.t("kde.settings.uptime"), I18n.t("kde.settings.rulesLoaded"), I18n.t("kde.settings.appVersion"),
+            I18n.t("kde.settings.restartCore"), I18n.t("kde.settings.openAppDir"), I18n.t("kde.settings.openLogsDir"),
+            I18n.t("kde.settings.exportDiag"), I18n.t("kde.settings.quitApp")];
+        if (status.join("\n") !== statusWanted.join("\n"))
+            problems.push("Status & About has " + status.length + " rows: " + status.join(", "));
+        // The icons of the rows the user asked about.
+        const icon = function (name) {
+            const wanted = I18n.t(name) + "=";
+            const found = layout.icons.filter(function (entry) { return entry.indexOf(wanted) === 0; });
+            return found.length > 0 ? found[0].slice(wanted.length) : "none";
+        };
+        const wantedIcons = {
+            "kde.settings.dnsConfig": "editor",
+            "kde.settings.externalCtrlConfig": "external-link-symbolic",
+            "kde.settings.portsConfig": "network-modem",
+            "kde.settings.coreConfig": "application-x-executable",
+            "kde.settings.geoData": "globe"
+        };
+        const icons = [];
+        for (const name in wantedIcons) {
+            if (icon(name) !== wantedIcons[name])
+                problems.push(name + " has the icon " + icon(name));
+            icons.push(icon(name));
+        }
+        if (layout.cut.length > 0)
+            problems.push("text cut off in " + layout.cut.join(", "));
+        const columnsWord = columns === 2 ? "two columns" : "one column";
+        const name = expected === 2 ? "settingsTwoColumns" : (expected === 1 ? "settingsOneColumn" : "settingsColumns");
+        runner.record(name, problems.length === 0,
+            (problems.length === 0 ? columnsWord + ", the cards and rows as wanted, " + Math.round(layout.width) + " px of page"
+                : columnsWord + ": " + problems.join("; ")));
+        if (columns === 2 && problems.length === 0)
+            runner._settingsIcons = icons.join(" ");
+    }
+
+    /**
+     * The Core dialog and the GeoData dialog, opened the way the Settings page
+     * opens them: each lies inside the window, says where what it handles is
+     * downloaded from, with the address in it, and offers its own button and
+     * not the other's.
+     */
+    function _checkSourceDialogs(page) {
+        const core = page.smokeCoreDialog();
+        const geo = page.smokeGeoDataDialog();
+        const corePath = Backend.smokeDir + "/dialog-core.png";
+        const geoPath = Backend.smokeDir + "/dialog-geodata.png";
+        const check = function (state, title, url, offered, notOffered) {
+            const problems = runner._dialogInsideProblems(state);
+            if (state.title !== I18n.t(title))
+                problems.push("the title is " + state.title);
+            if (state.url !== url)
+                problems.push("names " + state.url);
+            if (state.source.indexOf(url) < 0)
+                problems.push("does not name " + url);
+            if (!state.noteShown || state.noteBottom > state.contentHeight + 0.5)
+                problems.push("the note is not on show");
+            const buttons = state.buttons.join(" ; ");
+            if (buttons.indexOf(I18n.t(offered)) < 0)
+                problems.push("offers no \"" + I18n.t(offered) + "\": " + buttons);
+            if (buttons.indexOf(I18n.t(notOffered)) >= 0)
+                problems.push("still offers \"" + I18n.t(notOffered) + "\"");
+            return { "problems": problems, "buttons": buttons };
+        };
+        core.loadAndOpen();
+        return runner._editorWait().then(function () {
+            const result = check(core.smokeState(), "kde.settings.coreConfig", "https://github.com/MetaCubeX/mihomo/releases", "kde.core.upgrade", "kde.core.updateGeo");
+            runner.record("dialog:core", result.problems.length === 0 && Backend.captureWindow(corePath),
+                (result.problems.length === 0 ? "open, its note and " + result.buttons : result.problems.join("; ")) + " | " + corePath);
+            core.close();
+            geo.loadAndOpen();
+            return runner._editorWait();
+        }).then(function () {
+            const result = check(geo.smokeState(), "kde.settings.geoData", "https://github.com/MetaCubeX/meta-rules-dat/releases/latest", "kde.core.updateGeo", "kde.core.upgrade");
+            runner.record("dialog:geodata", result.problems.length === 0 && Backend.captureWindow(geoPath),
+                (result.problems.length === 0 ? "open, its note and " + result.buttons : result.problems.join("; ")) + " | " + geoPath);
+            geo.close();
+        }).catch(function (err) {
+            runner.record("dialog:core", false, "the check stopped: " + (err && err.message ? String(err.message) : JSON.stringify(err)).slice(0, 300));
+        });
     }
 
     /**

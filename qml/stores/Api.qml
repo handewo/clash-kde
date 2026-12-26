@@ -259,7 +259,6 @@ QtObject {
     function getAppUptime(): var { return invoke("get_app_uptime", {}); }
     function getAppDir(): var { return invoke("get_app_dir", {}); }
     function openAppDir(): var { return invoke("open_app_dir", {}); }
-    function openCoreDir(): var { return invoke("open_core_dir", {}); }
     function openLogsDir(): var { return invoke("open_logs_dir", {}); }
     function exportDiagnosticInfo(): var { return invoke("export_diagnostic_info", {}); }
     function exitApp(): var { return invoke("exit_app", {}); }
