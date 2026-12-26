@@ -1383,12 +1383,15 @@ QtObject {
         };
         const all = rows(left).concat(rows(right));
         const has = function (name) { return all.indexOf(I18n.t(name)) >= 0; };
-        // In two columns the columns lie beside each other and start at one height; in one, the right one lies under the left.
+        // In two columns the columns lie beside each other, from one edge of the
+        // cards to the other (as wide as the content is: the page without the
+        // vertical scroll bar, where one shows), and start at one height; in
+        // one, the right one lies under the left.
         const lp = layout.leftPlace;
         const rp = layout.rightPlace;
         if (columns === 2) {
-            if (!(lp[0] >= 0 && rp[0] >= lp[0] + lp[2] && rp[0] + rp[2] <= layout.width + 1 && Math.abs(lp[1] - rp[1]) <= 1 && Math.abs(lp[2] - rp[2]) <= 1))
-                problems.push("the columns lie at " + lp.join(",") + " and " + rp.join(",") + " in " + Math.round(layout.width) + " px");
+            if (!(lp[0] >= 0 && rp[0] >= lp[0] + lp[2] && rp[0] + rp[2] <= layout.cardsWidth + 1 && Math.abs(lp[1] - rp[1]) <= 1 && Math.abs(lp[2] - rp[2]) <= 1))
+                problems.push("the columns lie at " + lp.join(",") + " and " + rp.join(",") + " in " + Math.round(layout.cardsWidth) + " px of cards (" + Math.round(layout.width) + " of page)");
         } else if (!(rp[1] >= left[left.length - 1].top && rp[0] === lp[0])) {
             problems.push("the columns do not lie one under the other: " + lp.join(",") + " and " + rp.join(","));
         }

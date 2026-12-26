@@ -40,8 +40,19 @@ FormCard.FormCardPage {
      */
     readonly property int columnMinimum: 390
     readonly property bool twoColumns: width >= columnMinimum * 2 + Kirigami.Units.largeSpacing * 2
-    /** What a column is wide: half the page beside another, or the whole of it. */
-    readonly property int columnWidth: twoColumns ? Math.floor((width - Kirigami.Units.largeSpacing * 2) / 2) : Math.floor(width)
+    /**
+     * The width the cards lie in: the page's own, less what the scroll view
+     * keeps for the vertical scroll bar where one shows.
+     */
+    readonly property real cardsWidth: (flickable && flickable.width > 0 ? flickable.width : width) - leftPadding - rightPadding
+    /**
+     * What a column is wide: half the cards beside another, or the whole of
+     * them. Taken from the cards, not from the page: a column as wide as half
+     * the page would reach under the vertical scroll bar where one shows.
+     */
+    readonly property int columnWidth: twoColumns
+        ? Math.floor((cardsWidth - Kirigami.Units.largeSpacing * 2) / 2)
+        : Math.floor(cardsWidth)
 
     // Hooks of the headless self-test (`--smoke`): it captures the TUN settings,
     // opens the list of languages in the smallest window, where the last of
@@ -116,6 +127,8 @@ FormCard.FormCardPage {
         return {
             "columns": columns.columns,
             "width": width,
+            // The width the columns lie in, that of the content: the page's without the vertical scroll bar.
+            "cardsWidth": Math.round(cardsWidth),
             "left": describe(leftColumn),
             "right": describe(rightColumn),
             // Where each column lies, in the content's coordinates: x, y and width.
