@@ -57,13 +57,13 @@ setClipboardText(::rust::Str text);
 void
 setColorScheme(::rust::Str mode, ::rust::Str lightScheme, ::rust::Str darkScheme);
 
-// Keeps the layout left-to-right for every language, as Clash Verge Rev does.
-// Qt mirrors an application whose process locale reads right to left (Arabic,
-// Persian), and the tables and the sidebar of this application place things
-// by coordinates, so they would end up half mirrored. Call once on the Qt
-// thread, after the application exists and before the UI is loaded.
+// Sets the direction the interface is laid out in: right to left for Arabic
+// and Persian, left to right for every other language. It is taken from the
+// language the interface shows, not left to the process locale: a system
+// without that locale generated would start the other way round. Call once on
+// the Qt thread, after the application exists and before the UI is loaded.
 void
-keepLeftToRight();
+setLayoutDirection(bool rightToLeft);
 
 // Loads Qt's and Kirigami's own translation catalogs for the process locale:
 // the texts the application does not translate itself (standard buttons,

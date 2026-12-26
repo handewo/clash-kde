@@ -34,6 +34,18 @@ QtObject {
     property int _pageIndex: 0
     property bool _started: false
 
+    /** Whether a language of the interface is laid out from the right: Arabic and Persian are. */
+    function rightToLeftOfLanguage(code: string): bool {
+        return ["ar", "fa"].indexOf(code) >= 0;
+    }
+
+    /**
+     * Whether the application reads from the right, as one does that came up
+     * in Arabic or Persian. Decided once at start-up, from the language shown:
+     * what lies after something then lies at its left.
+     */
+    readonly property bool fromTheRight: Qt.application.layoutDirection === Qt.RightToLeft
+
     function record(name: string, ok: bool, detail: string) {
         checks.push({
             "name": name,
@@ -226,11 +238,6 @@ QtObject {
         record("backendReady", Backend.ready === true, "Backend.ready=" + Backend.ready);
         record("trayAvailable", Backend.trayAvailable === true, "Backend.trayAvailable=" + Backend.trayAvailable);
         record("coreRunning", RunState.coreRunning === true, "mode=" + RunState.mode);
-        // The layout stays left-to-right for every language, as Clash Verge Rev's
-        // does, whatever direction the process locale reads in (an Arabic or
-        // Persian one makes Qt mirror an application at start-up).
-        record("leftToRight", Qt.application.layoutDirection === Qt.LeftToRight,
-            "application " + Qt.application.layoutDirection + " (1 is right-to-left)");
         mainWindow.globalDrawer.footer.smokeShowIpInfo(sampleIpInfo);
 
         // 1. i18n en <-> zh live check. Both sides are set explicitly: a fresh
@@ -289,6 +296,33 @@ QtObject {
         const wanted = Backend.normalizeLocale(asked);
         I18n.setLanguage(asked);
         record("runLanguage", I18n.language === wanted, asked + " loads as " + I18n.language + (I18n.language === wanted ? "" : ", not " + wanted));
+        // The layout follows the language the application came up in: from the
+        // right for Arabic and Persian, from the left for every other language.
+        const fromTheRight = runner.rightToLeftOfLanguage(wanted);
+        record("layoutDirection", fromTheRight === runner.fromTheRight,
+            wanted + " is laid out " + (fromTheRight ? "from the right" : "from the left")
+            + "; the application says " + (runner.fromTheRight ? "from the right" : "from the left"));
+        // The sidebar is resized by a handle on its border with the pages: it
+        // lies there, follows a drag away from the edge of the window the
+        // sidebar lies at, and stops at the sidebar's least width.
+        {
+            const middle = function (place) { return (place.handleLeft + place.handleRight) / 2; };
+            const before = mainWindow.smokeSidebarBorder();
+            const lies = Math.abs(middle(before) - before.border) <= 1;
+            mainWindow.smokeDragSidebar(before.border, before.border + (runner.fromTheRight ? -40 : 40));
+            const after = mainWindow.smokeSidebarBorder();
+            const follows = after.sidebarWidth === before.sidebarWidth + 40 && Math.abs(middle(after) - after.border) <= 1;
+            mainWindow.smokeDragSidebar(after.border, after.border + (runner.fromTheRight ? 400 : -400));
+            const least = mainWindow.smokeSidebarBorder();
+            const stops = least.sidebarWidth === mainWindow.minSidebarWidth && Math.abs(middle(least) - least.border) <= 1;
+            mainWindow.sidebarWidth = before.sidebarWidth;
+            record("sidebarResizeHandle", lies && follows && stops,
+                "the border at x " + Math.round(before.border) + ", the handle " + Math.round(before.handleLeft) + ".." + Math.round(before.handleRight)
+                + "; dragged 40 px away from the window's edge: " + before.sidebarWidth + " -> " + after.sidebarWidth + " px"
+                + (Math.abs(middle(after) - after.border) <= 1 ? "" : ", the handle " + Math.round(middle(after) - after.border) + " px off the border")
+                + "; dragged 400 px towards it: " + least.sidebarWidth + " px (at least " + mainWindow.minSidebarWidth + ")"
+                + (Math.abs(middle(least) - least.border) <= 1 ? "" : ", the handle " + Math.round(middle(least) - least.border) + " px off the border"));
+        }
 
         // 2. Config round-trip & structured unknown-command failure
         Api.getVergeConfig().then(function (cfg) {
@@ -597,6 +631,54 @@ QtObject {
                 + (off === "" ? "" : ", " + off) + (narrowest ? "" : ", a column below its minimum"));
     }
 
+    /**
+     * Records whether every column of the Logs table sits under its heading
+     * and the columns come in the order they are read in, from the side the
+     * page starts at, and whether the lines between them follow a drag: the
+     * column a line is dragged away from that side grows by as much, and the
+     * column before a line dragged towards it gives as much. The columns are
+     * as they were afterwards.
+     */
+    function _checkLogsTable(name: string) {
+        const page = runner.mainWindow.pageStack.currentItem;
+        const off = page.smokeColumnsAligned();
+        // Towards where the table goes on from where it starts.
+        const on = runner.fromTheRight ? -1 : 1;
+        const timeLine = page.smokeColumnLineX("time");
+        const levelLine = page.smokeColumnLineX("level");
+        const ordered = (levelLine - timeLine) * on > 0;
+        const timeBefore = page.dateColWidth;
+        const levelBefore = page.levelColWidth;
+        // The line right of Time, 40 px on: Time grows by as much and Level keeps its width.
+        page.smokeDragColumnLine("time", 40 * on);
+        const timeGrew = page.dateColWidth - timeBefore;
+        const timeLineMoved = (page.smokeColumnLineX("time") - timeLine) * on;
+        const levelKept = page.levelColWidth === levelBefore;
+        const offAfterTime = page.smokeColumnsAligned();
+        // The line right of Level, 10 px back: Level gives as much to Message.
+        const levelLineNow = page.smokeColumnLineX("level");
+        page.smokeDragColumnLine("level", -10 * on);
+        const levelGave = levelBefore - page.levelColWidth;
+        const levelLineMoved = (page.smokeColumnLineX("level") - levelLineNow) * on;
+        const offAfterLevel = page.smokeColumnsAligned();
+        page.dateColWidth = timeBefore;
+        page.levelColWidth = levelBefore;
+        const problems = [];
+        if (off !== "")
+            problems.push(off);
+        if (!ordered)
+            problems.push("the columns do not come in the order they are read in: time line at " + timeLine + ", level line at " + levelLine);
+        if (!(timeGrew === 40 && levelKept && Math.abs(timeLineMoved - 40) <= 0.5 && offAfterTime === ""))
+            problems.push("Time's line dragged 40 px on: time " + timeBefore + " -> " + (timeBefore + timeGrew) + ", level " + levelBefore + " -> "
+                + page.levelColWidth + ", the line moved " + timeLineMoved.toFixed(1) + "px" + (offAfterTime === "" ? "" : ", " + offAfterTime));
+        if (!(levelGave === 10 && Math.abs(levelLineMoved + 10) <= 0.5 && offAfterLevel === ""))
+            problems.push("Level's line dragged 10 px back: level " + levelBefore + " -> " + (levelBefore - levelGave) + ", the line moved "
+                + levelLineMoved.toFixed(1) + "px" + (offAfterLevel === "" ? "" : ", " + offAfterLevel));
+        runner.record(name, problems.length === 0, (problems.length === 0
+            ? "every column under its heading, time " + timeBefore + " px, level " + levelBefore + " px, in the order they are read in; the lines follow a drag"
+            : problems.join("; ")));
+    }
+
     function _captureNextPage() {
         if (_pageIndex >= pages.length) {
             _startNarrowPass();
@@ -617,6 +699,8 @@ QtObject {
             runner.record("page:" + pageId, captured && runner.mainWindow.currentPageId === pageId, path);
             if (pageId === "connections")
                 runner._checkConnectionsTable("connectionsColumnsAlign");
+            if (pageId === "logs")
+                runner._checkLogsTable("logsColumnsAlign");
             if (pageId === "settings") {
                 // A number in front of every unit, whatever the language writes for
                 // them and whether it puts a space between (Korean writes none).
@@ -729,13 +813,22 @@ QtObject {
             runner.record("narrowBar:" + pageId + "@" + sidebar, outside === "" && captured, detail);
             if (pageId === "logs") {
                 // How the Logs bar is laid out besides. On two rows the field has the
-                // bar to itself and the levels start at the bar's edge; on one row the
-                // levels end at the far edge and the field kept its least width.
+                // bar to itself and the levels start at the bar's edge, the one the
+                // layout starts at; on one row the levels end at the far edge and the
+                // field kept its least width.
                 const shape = page.smokeBarShape();
+                // Where the levels start and end, counted from the layout's own side.
+                const start = runner.fromTheRight ? shape.bar - shape.x - shape.width : shape.x;
+                const end = runner.fromTheRight ? shape.bar - shape.x : shape.x + shape.width;
                 const laidOut = shape.rows === 2
-                    ? shape.field >= Math.min(360, shape.bar) - 1 && shape.x <= 1 && shape.width <= shape.bar + 0.5
-                    : shape.field >= 119.5 && shape.x + shape.width <= shape.bar + 0.5 && shape.lines === 1;
+                    ? shape.field >= Math.min(360, shape.bar) - 1 && start <= 1 && end <= shape.bar + 0.5
+                    : shape.field >= 119.5 && end <= shape.bar + 0.5 && shape.lines === 1;
                 runner.record("logsBarLaysOut@" + sidebar, laidOut, (laidOut ? "" : "not laid out: ") + shape.text + (laidOut ? "" : "; " + shape.sizes));
+            }
+            if (pageId === "logs") {
+                const columnsOff = page.smokeColumnsAligned();
+                runner.record("narrowLogsColumns@" + sidebar, columnsOff === "" && captured,
+                    columnsOff === "" ? "every column under its heading" : columnsOff);
             }
             if (pageId === "connections") {
                 runner._checkConnectionsTable("narrowConnectionsColumns@" + sidebar);
@@ -746,7 +839,8 @@ QtObject {
                     runner._ruleShown = page.columnWidth("rule");
                     runner._chainShown = page.columnWidth("chain");
                     page.beginColumnDrag("rule");
-                    page.smokeDragColumnLine("rule", -30);
+                    // 30 px towards where Rule's text starts: its left, or its right when the page reads from there.
+                    page.smokeDragColumnLine("rule", page.smokeFromTheRight() ? 30 : -30);
                     page.endColumnDrag();
                 } else {
                     // Even the minimums do not fit: the table is wider than the window.
@@ -805,22 +899,29 @@ QtObject {
                     ConnectionsView.setWidth(name, defaults[name]);
             } else {
                 const scrolled = Math.round(page.smokeTableScrollX());
-                const lineMoved = runner._lineBeforeScroll - page.smokeColumnLineX("rule");
+                // On from where the table starts: to the left, or to the right when the page reads from there.
+                const lineMoved = (runner._lineBeforeScroll - page.smokeColumnLineX("rule")) * (page.smokeFromTheRight() ? -1 : 1);
                 runner.record("connectionsHeaderScrolls@" + sidebar,
                     off === "" && scrolled === 120 && Math.abs(lineMoved - 120) <= 0.5 && captured,
-                    "table scrolled " + scrolled + "px, headings moved " + lineMoved.toFixed(1) + "px"
+                    "table scrolled " + scrolled + "px from its start, headings moved " + lineMoved.toFixed(1) + "px"
                         + (off === "" ? "" : ", " + off));
                 // The scroll bar says where the table is and moves it: the handle is as far
-                // along its way as the table is scrolled on from its start, and putting it
-                // halfway scrolls the table halfway, the headings still over their columns.
+                // along its way from where the table starts as the table is scrolled on from
+                // there, and putting it halfway scrolls the table halfway, the headings still
+                // over their columns.
                 const overflow = page.smokeTableOverflow();
                 const shown = page.smokeScrollBarFromStart();
+                // The handle lies as far along the bar from the side the table starts from.
+                const handle = page.smokeScrollBarHandle();
+                const way = handle.barWidth - handle.width;
+                const handleAt = page.smokeFromTheRight() ? (1 - shown) * way : shown * way;
                 page.smokePutScrollBar(0.5);
                 const scrolledTo = page.smokeTableScrollX();
                 runner.record("tableScrollBarFollows@" + sidebar,
                     Math.abs(shown - scrolled / overflow) < 0.01 && Math.abs(scrolledTo - overflow / 2) <= 1
-                        && page.smokeColumnsAligned() === "",
-                    "handle at " + shown.toFixed(3) + " of the table's way with " + scrolled + " of " + overflow
+                        && page.smokeColumnsAligned() === "" && Math.abs(handle.x - handleAt) <= 1.5,
+                    "handle at " + shown.toFixed(3) + " of the table's way, " + Math.round(handle.x) + " px along its way of "
+                        + Math.round(way) + " px (" + Math.round(handleAt) + " expected) with " + scrolled + " of " + overflow
                         + "px scrolled; halfway scrolls it to " + Math.round(scrolledTo) + "px");
                 page.smokeScrollTable(0);
             }
@@ -868,9 +969,11 @@ QtObject {
             const page = runner.mainWindow.pageStack.currentItem;
             const limits = page.minColumnWidths;
             const defaults = page.defaultColumnWidths;
-            // Where the line between Rule and Chain is now, and how far it has moved.
+            // Where the line between Rule and Chain is now, and how far it has moved
+            // towards where Rule's text starts: its left, or its right when the page reads from there.
             const line = page.smokeColumnLineX("rule");
-            const moved = runner._lineBefore - line;
+            const towardsRule = page.smokeFromTheRight() ? 1 : -1;
+            const moved = (runner._lineBefore - line) * (page.smokeFromTheRight() ? -1 : 1);
             // Rule has given `left` pixels to Chain, the line has moved exactly that far, and nothing else has moved.
             const traded = function (left) {
                 return ConnectionsView.rule === runner._ruleShown - left
@@ -885,19 +988,19 @@ QtObject {
                 runner._ruleShown = page.columnWidth("rule");
                 runner._chainShown = page.columnWidth("chain");
                 runner._hostBefore = page.columnWidth("host");
-                // 30 px to the left.
+                // 30 px towards Rule's text.
                 page.beginColumnDrag("rule");
-                page.smokeDragColumnLine("rule", -30);
+                page.smokeDragColumnLine("rule", 30 * towardsRule);
             } else if (runner._resizeStep === 1) {
                 runner._resizeStep = 2;
                 runner._follows = traded(30);
                 // Now 10 px from where the drag began, not 10 more.
-                page.smokeDragColumnLine("rule", -10);
+                page.smokeDragColumnLine("rule", 10 * towardsRule);
             } else if (runner._resizeStep === 2) {
                 runner._resizeStep = 3;
                 runner._fromStart = traded(10);
-                // 500 px to the left: as far as Rule can shrink, and no further.
-                page.smokeDragColumnLine("rule", -500);
+                // 500 px towards Rule's text: as far as Rule can shrink, and no further.
+                page.smokeDragColumnLine("rule", 500 * towardsRule);
             } else if (runner._resizeStep === 3) {
                 runner._resizeStep = 4;
                 runner._asFar = runner._ruleShown - limits.rule;
@@ -930,7 +1033,7 @@ QtObject {
                 const taken = Math.max(0, defaults.rule - runner._ruleAfterDrag);
                 const back = ConnectionsView.rule === defaults.rule
                     && ConnectionsView.chain === runner._chainAfterDrag - taken
-                    && Math.abs(line - (runner._lineBefore + defaults.rule - runner._ruleShown)) <= 0.5;
+                    && Math.abs(line - (runner._lineBefore - towardsRule * (defaults.rule - runner._ruleShown))) <= 0.5;
                 runner.record("columnResizeReset", back && off === "",
                     "rule " + ConnectionsView.rule + " (default " + defaults.rule + "), chain " + ConnectionsView.chain
                         + " (was " + runner._chainAfterDrag + "), line " + (line - runner._lineBefore).toFixed(1) + "px from where it was"
@@ -1094,6 +1197,15 @@ QtObject {
             const path = Backend.smokeDir + "/popover-traffic.png";
             const opened = footer.smokeIsPopoverOpen();
             runner.record("popover:traffic", opened && Backend.captureWindow(path), path);
+            // It opens beside the sidebar, a small gap from it, at the side the
+            // sidebar leaves free, and inside the window.
+            const place = footer.smokePopoverPlace();
+            const gap = runner.fromTheRight ? place.footerLeft - (place.x + place.width) : place.x - place.footerRight;
+            const inside = place.x >= place.margin - 0.5 && place.x + place.width <= place.windowWidth - place.margin + 0.5;
+            runner.record("popoverBesideSidebar", opened && Math.abs(gap - place.gap) <= 1 && inside,
+                (runner.fromTheRight ? "at the left of the sidebar" : "at the right of the sidebar") + ", x " + Math.round(place.x) + ".."
+                + Math.round(place.x + place.width) + " of " + place.windowWidth + ", " + (gap - place.gap).toFixed(1) + " px from the gap of "
+                + place.gap + " px" + (inside ? "" : ", outside the window's margins"));
             footer.smokeClosePopover();
             runner._dialogIndex = 0;
             runner._captureNextDialog();
@@ -1383,14 +1495,18 @@ QtObject {
         };
         const all = rows(left).concat(rows(right));
         const has = function (name) { return all.indexOf(I18n.t(name)) >= 0; };
-        // In two columns the columns lie beside each other, from one edge of the
-        // cards to the other (as wide as the content is: the page without the
-        // vertical scroll bar, where one shows), and start at one height; in
-        // one, the right one lies under the left.
+        // In two columns the columns lie beside each other, the second after the
+        // first: at its right, or at its left where the application reads from
+        // there. From one edge of the cards to the other (as wide as the content
+        // is: the page without the vertical scroll bar, where one shows), and
+        // starting at one height; in one column, the second lies under the first.
         const lp = layout.leftPlace;
         const rp = layout.rightPlace;
         if (columns === 2) {
-            if (!(lp[0] >= 0 && rp[0] >= lp[0] + lp[2] && rp[0] + rp[2] <= layout.cardsWidth + 1 && Math.abs(lp[1] - rp[1]) <= 1 && Math.abs(lp[2] - rp[2]) <= 1))
+            const beside = runner.fromTheRight
+                ? rp[0] + rp[2] <= lp[0] + 1 && rp[0] >= 0 && lp[0] + lp[2] <= layout.cardsWidth + 1
+                : rp[0] >= lp[0] + lp[2] && lp[0] >= 0 && rp[0] + rp[2] <= layout.cardsWidth + 1;
+            if (!(beside && Math.abs(lp[1] - rp[1]) <= 1 && Math.abs(lp[2] - rp[2]) <= 1))
                 problems.push("the columns lie at " + lp.join(",") + " and " + rp.join(",") + " in " + Math.round(layout.cardsWidth) + " px of cards (" + Math.round(layout.width) + " of page)");
         } else if (!(rp[1] >= left[left.length - 1].top && rp[0] === lp[0])) {
             problems.push("the columns do not lie one under the other: " + lp.join(",") + " and " + rp.join(","));
@@ -1747,12 +1863,16 @@ QtObject {
                 problems.push("a hint is not on show");
         }
         // In a window of the usual size the rows lie in two columns: the
-        // routing at the right of the device, both starting at the same line
-        // and inside what the dialog shows.
+        // routing after the device, at its right or at its left where the
+        // application reads from there, both starting at the same line and
+        // inside what the dialog shows.
         const columns = shown.columnGeometry;
-        const sideBySide = shown.columns === 2 && columns[1][0] >= columns[0][0] + columns[0][2] - 1
-            && Math.abs(columns[1][1] - columns[0][1]) <= 1 && columns[0][0] >= 0
-            && columns[1][0] + columns[1][2] <= shown.contentWidth + 1;
+        const sideBySide = shown.columns === 2 && Math.abs(columns[1][1] - columns[0][1]) <= 1
+            && (runner.fromTheRight
+                ? columns[1][0] + columns[1][2] <= columns[0][0] + 1 && columns[1][0] >= 0
+                    && columns[0][0] + columns[0][2] <= shown.contentWidth + 1
+                : columns[1][0] >= columns[0][0] + columns[0][2] - 1 && columns[0][0] >= 0
+                    && columns[1][0] + columns[1][2] <= shown.contentWidth + 1);
         if (!sideBySide)
             problems.push("the rows do not lie in two columns: " + JSON.stringify(columns) + " in " + Math.round(shown.contentWidth));
         const outside = runner._dialogInsideProblems(shown);

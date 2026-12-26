@@ -162,7 +162,9 @@ fn run_application(is_smoke: bool, start_core: bool, mock_mihomo: bool, deep_lin
     bridge::platform::ffi::setApplicationIdentity("clash-kde", "clash-kde", APP_ID);
     bridge::platform::ffi::ensureIconTheme();
     bridge::platform::ffi::setApplicationIcon(kde_platform::icons::icons().application_png);
-    bridge::platform::ffi::keepLeftToRight();
+    // Arabic and Persian read from the right: their interface is laid out from
+    // there, decided by the language shown, before the window exists.
+    bridge::platform::ffi::setLayoutDirection(locale::interface_language_reads_right_to_left());
     bridge::platform::ffi::installQtTranslations();
     // A theme of the application's own is in force before the window exists.
     bridge::platform::set_color_scheme(

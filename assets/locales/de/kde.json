@@ -289,7 +289,7 @@
     "stateTag": "({{state}})",
     "redirPort": "Redir-Port",
     "tproxyPort": "TProxy-Port",
-    "languageRestart": "Die Sprache wurde geändert. Schriften und Systemdialoge werden nach einem Neustart wirksam."
+    "languageRestart": "Die Sprache wurde geändert. Schriften, Systemdialoge und die Layoutrichtung werden nach einem Neustart wirksam."
   },
   "unlock": {
     "checkAll": "Alle prüfen",

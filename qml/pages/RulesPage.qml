@@ -195,7 +195,9 @@ Kirigami.Page {
 
                     QQC2.Label {
                         Layout.preferredWidth: 44
-                        horizontalAlignment: Text.AlignRight
+                        // The number ends next to the column after it: at its
+                        // right, or at its left where the page reads from there.
+                        horizontalAlignment: ruleRow.mirrored ? Text.AlignLeft : Text.AlignRight
                         font.family: "monospace"
                         font.pointSize: Kirigami.Theme.smallFont.pointSize
                         color: Kirigami.Theme.disabledTextColor

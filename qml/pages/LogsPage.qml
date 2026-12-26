@@ -35,6 +35,46 @@ Kirigami.Page {
     readonly property int minLevelColWidth: 74
     readonly property int maxLevelColWidth: 160
 
+    /**
+     * Whether the page reads from the right, as it does in Arabic and Persian.
+     * The table then starts at its right edge, with the time column there, and
+     * its parts are placed from that side.
+     */
+    readonly property bool fromTheRight: page.mirrored
+
+    /**
+     * Where the line after the column `name` ("time" or "level") lies, counted
+     * across the table: at the end of that column, from the side the table
+     * starts from.
+     */
+    function columnLineX(name: string): real {
+        const fromStart = name === "time" ? dateColWidth : dateColWidth + levelColWidth;
+        return fromTheRight ? tableHeader.width - fromStart : fromStart;
+    }
+
+    /**
+     * Where a part of the table `width` wide lies that has the columns before
+     * it, `fromStart` pixels in all, to its side where the table starts: at
+     * its left, or at its right where the page reads from there.
+     */
+    function tableX(fromStart: real, width: real): real {
+        return fromTheRight ? tableHeader.width - fromStart - width : fromStart;
+    }
+
+    /**
+     * How wide the column `name` ("time" or "level") is after the line between
+     * it and the column after it was dragged `way` pixels to the right, from a
+     * drag that began with the column `startWidth` wide. A column lies against
+     * the side the table starts from, so it grows when the line is dragged
+     * away from that side; it keeps to its limits.
+     */
+    function columnDragged(name: string, startWidth: int, way: real): int {
+        const grown = Math.round(startWidth + (fromTheRight ? -way : way));
+        if (name === "time")
+            return Math.max(minDateColWidth, Math.min(maxDateColWidth, grown));
+        return Math.max(minLevelColWidth, Math.min(maxLevelColWidth, grown));
+    }
+
     Settings {
         id: logColSettings
         category: "logsColumns"
@@ -179,6 +219,65 @@ Kirigami.Page {
         return buttons;
     }
 
+    /** Hook of the headless self-test (`--smoke`): whether the page reads from the right. */
+    function smokeFromTheRight(): bool {
+        return fromTheRight;
+    }
+
+    /**
+     * Hook of the headless self-test: "" when every column of the table sits
+     * under its heading in the first row, and what is off otherwise.
+     */
+    function smokeColumnsAligned(): string {
+        const first = logList.itemAtIndex(0);
+        if (!first)
+            return "there is no row";
+        const heads = [dateHeaderCell, levelHeaderCell, messageHeaderCell];
+        let report = "";
+        for (let i = 0; i < heads.length; ++i) {
+            const head = heads[i];
+            const wanted = "cell-" + String(head.objectName).slice(7);
+            let cell = null;
+            for (let j = 0; j < first.children.length; ++j) {
+                if (String(first.children[j].objectName) === wanted)
+                    cell = first.children[j];
+            }
+            if (!cell) {
+                report += " no column under " + wanted;
+                continue;
+            }
+            const name = wanted.slice(5);
+            const offset = Math.abs(head.mapToItem(page, 0, 0).x - cell.mapToItem(page, 0, 0).x);
+            if (offset > 0.5)
+                report += " " + name + " off by " + offset.toFixed(1) + "px";
+            if (Math.abs(head.width - cell.width) > 0.5)
+                report += " " + name + " widths " + head.width + " and " + cell.width;
+        }
+        return report;
+    }
+
+    /**
+     * Hook of the headless self-test: where the line right of the column `name`
+     * ("time" or "level") lies, in the middle of the part that is dragged,
+     * counted across the page; -1 without such a column.
+     */
+    function smokeColumnLineX(name: string): real {
+        const handle = name === "time" ? dateResize : (name === "level" ? levelResize : null);
+        return handle ? handle.mapToItem(page, handle.width / 2, 0).x : -1;
+    }
+
+    /**
+     * Hook of the headless self-test: drags the line right of the column `name`
+     * `way` pixels, to the right when positive, as dragging the handle does,
+     * and leaves the columns as that puts them.
+     */
+    function smokeDragColumnLine(name: string, way: real) {
+        if (name === "time")
+            dateColWidth = columnDragged("time", dateColWidth, way);
+        else if (name === "level")
+            levelColWidth = columnDragged("level", levelColWidth, way);
+    }
+
     // Hook of the headless self-test (`--smoke`): how the filter bar is laid out.
     function smokeBarShape() {
         const buttons = levelGroupButtons();
@@ -278,11 +377,13 @@ Kirigami.Page {
     }
 
     // ---- KSystemLog-style column header bar ----
+    // Over the list, as wide as it is and where it lies: a vertical scroll bar takes from the list what it keeps at a side of the page.
+    // The list's own place is read, so that this follows when the bar shows.
     Rectangle {
         id: tableHeader
         anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.right: parent.right
+        x: logList.x
+        width: logList.width
         height: 30
         z: 5
         color: Kirigami.Theme.alternateBackgroundColor
@@ -290,16 +391,18 @@ Kirigami.Page {
         // Date column header (click to flip newest/oldest)
         Item {
             id: dateHeaderCell
+            objectName: "header-time"
             anchors.top: parent.top
             anchors.bottom: parent.bottom
-            x: 0
+            x: page.tableX(0, width)
             width: page.dateColWidth
             clip: true
 
             RowLayout {
                 anchors.fill: parent
-                anchors.leftMargin: Kirigami.Units.largeSpacing
-                anchors.rightMargin: Kirigami.Units.smallSpacing
+                // The wider gap where the text starts, the narrower at the line after the column.
+                anchors.leftMargin: page.fromTheRight ? Kirigami.Units.smallSpacing : Kirigami.Units.largeSpacing
+                anchors.rightMargin: page.fromTheRight ? Kirigami.Units.largeSpacing : Kirigami.Units.smallSpacing
                 spacing: 4
 
                 QQC2.Label {
@@ -327,16 +430,17 @@ Kirigami.Page {
         // Level column header
         Item {
             id: levelHeaderCell
+            objectName: "header-level"
             anchors.top: parent.top
             anchors.bottom: parent.bottom
-            x: page.dateColWidth
+            x: page.tableX(page.dateColWidth, width)
             width: page.levelColWidth
             clip: true
 
             QQC2.Label {
                 anchors.fill: parent
-                anchors.leftMargin: Kirigami.Units.mediumSpacing
-                anchors.rightMargin: Kirigami.Units.smallSpacing
+                anchors.leftMargin: page.fromTheRight ? Kirigami.Units.smallSpacing : Kirigami.Units.mediumSpacing
+                anchors.rightMargin: page.fromTheRight ? Kirigami.Units.mediumSpacing : Kirigami.Units.smallSpacing
                 verticalAlignment: Text.AlignVCenter
                 font.bold: true
                 font.pointSize: Kirigami.Theme.smallFont.pointSize
@@ -347,17 +451,21 @@ Kirigami.Page {
 
         // Message column header
         Item {
+            id: messageHeaderCell
+            objectName: "header-message"
             anchors.top: parent.top
             anchors.bottom: parent.bottom
             anchors.left: parent.left
-            anchors.leftMargin: page.dateColWidth + page.levelColWidth
+            // After the other two columns, from the side the table starts from.
+            anchors.leftMargin: page.fromTheRight ? 0 : page.dateColWidth + page.levelColWidth
             anchors.right: parent.right
+            anchors.rightMargin: page.fromTheRight ? page.dateColWidth + page.levelColWidth : 0
             clip: true
 
             QQC2.Label {
                 anchors.fill: parent
-                anchors.leftMargin: Kirigami.Units.mediumSpacing
-                anchors.rightMargin: Kirigami.Units.largeSpacing
+                anchors.leftMargin: page.fromTheRight ? Kirigami.Units.largeSpacing : Kirigami.Units.mediumSpacing
+                anchors.rightMargin: page.fromTheRight ? Kirigami.Units.mediumSpacing : Kirigami.Units.largeSpacing
                 verticalAlignment: Text.AlignVCenter
                 font.bold: true
                 font.pointSize: Kirigami.Theme.smallFont.pointSize
@@ -369,7 +477,7 @@ Kirigami.Page {
         // Resize handle 1: between Date and Level
         MouseArea {
             id: dateResize
-            x: page.dateColWidth - 3
+            x: page.columnLineX("time") - width / 2
             width: 6
             anchors.top: parent.top
             anchors.bottom: parent.bottom
@@ -388,7 +496,7 @@ Kirigami.Page {
                 if (!pressed)
                     return;
                 const curX = mapToItem(tableHeader, mouse.x, 0).x;
-                page.dateColWidth = Math.max(page.minDateColWidth, Math.min(page.maxDateColWidth, Math.round(startWidth + curX - startX)));
+                page.dateColWidth = page.columnDragged("time", startWidth, curX - startX);
             }
             onReleased: page._saveColumnWidths()
 
@@ -406,7 +514,7 @@ Kirigami.Page {
         // Resize handle 2: between Level and Message
         MouseArea {
             id: levelResize
-            x: page.dateColWidth + page.levelColWidth - 3
+            x: page.columnLineX("level") - width / 2
             width: 6
             anchors.top: parent.top
             anchors.bottom: parent.bottom
@@ -425,7 +533,7 @@ Kirigami.Page {
                 if (!pressed)
                     return;
                 const curX = mapToItem(tableHeader, mouse.x, 0).x;
-                page.levelColWidth = Math.max(page.minLevelColWidth, Math.min(page.maxLevelColWidth, Math.round(startWidth + curX - startX)));
+                page.levelColWidth = page.columnDragged("level", startWidth, curX - startX);
             }
             onReleased: page._saveColumnWidths()
 
@@ -508,11 +616,13 @@ Kirigami.Page {
                     }
                 }
 
+                // The cells as the header's: from the side the table starts from.
                 // Column 1: Date / Time (strictly clipped to dateColWidth)
                 Item {
+                    objectName: "cell-time"
                     anchors.top: parent.top
                     anchors.bottom: parent.bottom
-                    x: 0
+                    x: page.tableX(0, width)
                     width: page.dateColWidth
                     clip: true
 
@@ -520,8 +630,8 @@ Kirigami.Page {
                         anchors.left: parent.left
                         anchors.right: parent.right
                         anchors.top: parent.top
-                        anchors.leftMargin: Kirigami.Units.largeSpacing
-                        anchors.rightMargin: Kirigami.Units.smallSpacing
+                        anchors.leftMargin: page.fromTheRight ? Kirigami.Units.smallSpacing : Kirigami.Units.largeSpacing
+                        anchors.rightMargin: page.fromTheRight ? Kirigami.Units.largeSpacing : Kirigami.Units.smallSpacing
                         anchors.topMargin: 5
                         font.family: "monospace"
                         font.pointSize: Kirigami.Theme.smallFont.pointSize
@@ -530,10 +640,11 @@ Kirigami.Page {
                         text: logRow.modelData.time
                     }
 
+                    // The line after the column, towards the one that follows it.
                     Rectangle {
                         anchors.top: parent.top
                         anchors.bottom: parent.bottom
-                        anchors.right: parent.right
+                        x: page.fromTheRight ? 0 : parent.width - width
                         width: 1
                         color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.08)
                     }
@@ -541,9 +652,10 @@ Kirigami.Page {
 
                 // Column 2: Level (strictly clipped to levelColWidth)
                 Item {
+                    objectName: "cell-level"
                     anchors.top: parent.top
                     anchors.bottom: parent.bottom
-                    x: page.dateColWidth
+                    x: page.tableX(page.dateColWidth, width)
                     width: page.levelColWidth
                     clip: true
 
@@ -551,8 +663,8 @@ Kirigami.Page {
                         anchors.left: parent.left
                         anchors.right: parent.right
                         anchors.top: parent.top
-                        anchors.leftMargin: Kirigami.Units.mediumSpacing
-                        anchors.rightMargin: Kirigami.Units.smallSpacing
+                        anchors.leftMargin: page.fromTheRight ? Kirigami.Units.smallSpacing : Kirigami.Units.mediumSpacing
+                        anchors.rightMargin: page.fromTheRight ? Kirigami.Units.mediumSpacing : Kirigami.Units.smallSpacing
                         anchors.topMargin: 5
                         font.pointSize: Kirigami.Theme.smallFont.pointSize
                         font.bold: logRow.modelData.level === "error" || logRow.modelData.level === "warning"
@@ -561,10 +673,11 @@ Kirigami.Page {
                         text: page.levelLabel(logRow.modelData.level)
                     }
 
+                    // The line after the column, towards the one that follows it.
                     Rectangle {
                         anchors.top: parent.top
                         anchors.bottom: parent.bottom
-                        anchors.right: parent.right
+                        x: page.fromTheRight ? 0 : parent.width - width
                         width: 1
                         color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.08)
                     }
@@ -572,11 +685,13 @@ Kirigami.Page {
 
                 // Column 3: Message (fills remaining width, wraps cleanly inside its cell)
                 Item {
+                    objectName: "cell-message"
                     anchors.top: parent.top
                     anchors.bottom: parent.bottom
                     anchors.left: parent.left
-                    anchors.leftMargin: page.dateColWidth + page.levelColWidth
+                    anchors.leftMargin: page.fromTheRight ? 0 : page.dateColWidth + page.levelColWidth
                     anchors.right: parent.right
+                    anchors.rightMargin: page.fromTheRight ? page.dateColWidth + page.levelColWidth : 0
                     clip: true
 
                     QQC2.Label {
@@ -584,8 +699,8 @@ Kirigami.Page {
                         anchors.left: parent.left
                         anchors.right: parent.right
                         anchors.top: parent.top
-                        anchors.leftMargin: Kirigami.Units.mediumSpacing
-                        anchors.rightMargin: Kirigami.Units.largeSpacing
+                        anchors.leftMargin: page.fromTheRight ? Kirigami.Units.largeSpacing : Kirigami.Units.mediumSpacing
+                        anchors.rightMargin: page.fromTheRight ? Kirigami.Units.mediumSpacing : Kirigami.Units.largeSpacing
                         anchors.topMargin: 5
                         font.family: "monospace"
                         font.pointSize: Kirigami.Theme.smallFont.pointSize

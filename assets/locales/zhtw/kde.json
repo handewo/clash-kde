@@ -289,7 +289,7 @@
     "stateTag": "（{{state}}）",
     "redirPort": "Redir 連接埠",
     "tproxyPort": "TProxy 連接埠",
-    "languageRestart": "語言已變更。字型與系統對話方塊將在重新啟動後生效。"
+    "languageRestart": "語言已變更。字型、系統對話方塊與版面方向將在重新啟動後生效。"
   },
   "unlock": {
     "checkAll": "全部檢測",

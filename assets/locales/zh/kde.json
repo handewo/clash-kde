@@ -289,7 +289,7 @@
     "stateTag": "（{{state}}）",
     "redirPort": "Redir 透明代理端口",
     "tproxyPort": "Tproxy 透明代理端口",
-    "languageRestart": "语言已更改。字体与系统对话框将在重启后完全生效。"
+    "languageRestart": "语言已更改。字体、系统对话框与布局方向将在重启后生效。"
   },
   "unlock": {
     "checkAll": "全部检测",

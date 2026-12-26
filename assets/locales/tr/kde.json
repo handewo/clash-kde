@@ -289,7 +289,7 @@
     "stateTag": "({{state}})",
     "redirPort": "Redir portu",
     "tproxyPort": "TProxy portu",
-    "languageRestart": "Dil değişti. Yazı tipleri ve sistem iletişim kutuları yeniden başlatmadan sonra etkili olur."
+    "languageRestart": "Dil değişti. Yazı tipleri, sistem ileti kutuları ve yerleşim yönü yeniden başlatmadan sonra etkili olur."
   },
   "unlock": {
     "checkAll": "Tümünü Denetle",

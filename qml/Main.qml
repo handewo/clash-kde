@@ -43,6 +43,13 @@ Kirigami.ApplicationWindow {
     readonly property int minSidebarWidth: 220
     readonly property int maxSidebarWidth: 360
 
+    /**
+     * Whether the application reads from the right, as one does that came up
+     * in Arabic or Persian. The window is then mirrored: the sidebar lies at
+     * the right of the window, and what comes after a thing lies at its left.
+     */
+    readonly property bool fromTheRight: Qt.application.layoutDirection === Qt.RightToLeft
+
     // Persist window geometry and sidebar width with minimum-size sanity bounds.
     Settings {
         id: windowSettings
@@ -235,11 +242,16 @@ Kirigami.ApplicationWindow {
         footer: TrafficFooter {}
     }
 
-    // Drag handle along the sidebar's right border to resize the sidebar width.
+    /**
+     * Drag handle along the sidebar's border with the pages to resize the
+     * sidebar width. The content item lies against the sidebar, at its right;
+     * where the application reads from the right it lies at the sidebar's left
+     * and takes the window's width in, so the border is its right edge there.
+     */
     MouseArea {
         id: sidebarResizeHandle
         parent: root.contentItem
-        x: -3
+        x: root.fromTheRight ? parent.width - width / 2 : -width / 2
         width: 6
         anchors.top: parent.top
         anchors.bottom: parent.bottom
@@ -250,17 +262,30 @@ Kirigami.ApplicationWindow {
         property real pressOriginX: 0
         property int pressWidth: 220
 
-        onPressed: function (mouse) {
-            pressOriginX = mapToItem(root.overlay, mouse.x, 0).x;
+        /** A drag of the handle begins with the pointer at `windowX`, counted across the window. */
+        function pressedAt(windowX: real) {
+            pressOriginX = windowX;
             pressWidth = root.sidebarWidth;
+        }
+
+        /**
+         * The drag goes on to `windowX`: the sidebar is as wide as it was, and
+         * as much wider as the pointer went away from the edge of the window
+         * the sidebar lies at, within its limits.
+         */
+        function movedTo(windowX: real) {
+            const way = root.fromTheRight ? pressOriginX - windowX : windowX - pressOriginX;
+            root.sidebarWidth = Math.max(root.minSidebarWidth, Math.min(root.maxSidebarWidth, Math.round(pressWidth + way)));
+        }
+
+        onPressed: function (mouse) {
+            pressedAt(mapToItem(root.overlay, mouse.x, 0).x);
         }
 
         onPositionChanged: function (mouse) {
             if (!pressed)
                 return;
-            const currentX = mapToItem(root.overlay, mouse.x, 0).x;
-            const next = Math.round(pressWidth + (currentX - pressOriginX));
-            root.sidebarWidth = Math.max(root.minSidebarWidth, Math.min(root.maxSidebarWidth, next));
+            movedTo(mapToItem(root.overlay, mouse.x, 0).x);
         }
 
         onReleased: root._saveGeometry()
@@ -327,6 +352,31 @@ Kirigami.ApplicationWindow {
 
     function smokeCloseServiceDialog() {
         globalServiceDialog.close();
+    }
+
+    /**
+     * Hook of the headless self-test: where the sidebar's border with the pages
+     * lies across the window, and the handle dragged to resize the sidebar:
+     * its left and right edge.
+     */
+    function smokeSidebarBorder(): var {
+        const handle = sidebarResizeHandle.mapToItem(root.overlay, 0, 0);
+        return {
+            "border": fromTheRight ? width - sidebarWidth : sidebarWidth,
+            "sidebarWidth": sidebarWidth,
+            "handleLeft": handle.x,
+            "handleRight": handle.x + sidebarResizeHandle.width
+        };
+    }
+
+    /**
+     * Hook of the headless self-test: drags the sidebar's handle from `fromX`
+     * to `toX`, counted across the window, as the pointer would, without
+     * saving the width.
+     */
+    function smokeDragSidebar(fromX: real, toX: real) {
+        sidebarResizeHandle.pressedAt(fromX);
+        sidebarResizeHandle.movedTo(toX);
     }
 
     // The headless self-test (`--smoke`) checks the window from the inside.

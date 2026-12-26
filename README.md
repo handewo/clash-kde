@@ -26,7 +26,8 @@ Licensed under **GPL-3.0-only** (see `LICENSE` and `NOTICE`).
   language. A language also sets the process locale, so Chinese is drawn with
   the glyphs of its script and the toolkit's own strings (dialog buttons)
   follow; a language change takes full effect after a restart. The layout
-  stays left-to-right for every language, as Clash Verge Rev's does.
+  follows the language: Arabic and Persian are laid out from the right, every
+  other language from the left.
 - **Full feature parity with Clash Verge Rev** — Proxies (providers, delay test,
   chain mode), Profiles (URL import, share-link import, QR share, syntax-highlighted
   YAML/JS editor with inline validation, per-profile rules/proxies/groups and

@@ -15,11 +15,37 @@
 //! toolkit starts. A later language change therefore takes full effect after
 //! a restart; the settings page says so.
 //!
-//! A right-to-left locale has a second effect, which is not wanted: Qt then
-//! mirrors the whole application at start-up, and the layout is left-to-right
-//! for every language, as Clash Verge Rev's is. `keepLeftToRight` in
-//! `cpp/platform.cpp` keeps it so; it is called right after the application
-//! exists.
+//! The direction of the layout does not come from the locale: it is taken
+//! from the language the interface shows (`interface_language_reads_right_to_left`),
+//! so that Arabic and Persian are laid out from the right on every system,
+//! and set once the application exists (`setLayoutDirection` in
+//! `cpp/platform.cpp`).
+
+/// The languages the interface reads from the right.
+pub const RIGHT_TO_LEFT: [&str; 2] = ["ar", "fa"];
+
+/// Whether the interface reads from the right in `language`: anything
+/// [`crate::i18n::normalize_locale`] accepts, with "follow system" and none
+/// standing for the system's language. Arabic and Persian do.
+#[must_use]
+pub fn reads_right_to_left(language: Option<&str>) -> bool {
+    RIGHT_TO_LEFT.contains(&crate::i18n::normalize_locale(
+        language.unwrap_or(crate::i18n::FOLLOW_SYSTEM),
+    ))
+}
+
+/// Whether the interface will read from the right in the language the
+/// application is about to show: the language of a smoke run (`--smoke-lang`),
+/// else the saved setting, with "follow system" resolved to the system's
+/// language. The layout direction is taken from it before the window exists.
+#[must_use]
+pub fn interface_language_reads_right_to_left() -> bool {
+    let language = match crate::smoke::language() {
+        Some(language) => Some(language.to_owned()),
+        None => clash_core::boot::configured_language(),
+    };
+    reads_right_to_left(language.as_deref())
+}
 
 /// Locale environment variables that decide the language, formats and font
 /// choice. The `LC_*` variables for paper size, units, names and addresses are
@@ -136,7 +162,27 @@ fn same_locale(current: &str, target: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{names_a_language, needs_change, posix_locale, same_locale, sync};
+    use super::{names_a_language, needs_change, posix_locale, reads_right_to_left, same_locale, sync};
+
+    #[test]
+    fn arabic_and_persian_are_laid_out_from_the_right_and_no_other_language() {
+        for language in ["ar", "ar-SA", "ar_SA.UTF-8", "fa", "fa-IR", "fa_IR.UTF-8"] {
+            assert!(reads_right_to_left(Some(language)), "{language}");
+        }
+        // Every other language the interface has. Hebrew reads from the right,
+        // but the interface has no Hebrew and shows English in its place.
+        for language in ["en", "zh", "zhtw", "jp", "tt", "ru", "tr", "he", "iw", "klingon"] {
+            assert!(!reads_right_to_left(Some(language)), "{language}");
+        }
+        // Following the system, and naming no language, come to the language of
+        // the system, whatever that reads.
+        let system = clash_core::platform_info::system_language();
+        assert_eq!(
+            reads_right_to_left(None),
+            reads_right_to_left(Some(crate::i18n::FOLLOW_SYSTEM))
+        );
+        assert_eq!(reads_right_to_left(None), reads_right_to_left(Some(&system)));
+    }
 
     #[test]
     fn bundled_languages_map_to_their_locales() {

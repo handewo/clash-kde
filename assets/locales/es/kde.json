@@ -289,7 +289,7 @@
     "stateTag": "({{state}})",
     "redirPort": "Puerto Redir",
     "tproxyPort": "Puerto TProxy",
-    "languageRestart": "El idioma ha cambiado. Las tipografías y los diálogos del sistema se aplican tras reiniciar."
+    "languageRestart": "El idioma ha cambiado. Las tipografías, los diálogos del sistema y la dirección del diseño se aplican tras reiniciar."
   },
   "unlock": {
     "checkAll": "Comprobar todo",

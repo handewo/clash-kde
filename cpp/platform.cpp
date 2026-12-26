@@ -164,9 +164,9 @@ setColorScheme(const ::rust::Str mode)
 }
 
 void
-keepLeftToRight()
+setLayoutDirection(bool rightToLeft)
 {
-  QGuiApplication::setLayoutDirection(Qt::LeftToRight);
+  QGuiApplication::setLayoutDirection(rightToLeft ? Qt::RightToLeft : Qt::LeftToRight);
 }
 
 void

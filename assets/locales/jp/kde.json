@@ -289,7 +289,7 @@
     "stateTag": "（{{state}}）",
     "redirPort": "Redir ポート",
     "tproxyPort": "TProxy ポート",
-    "languageRestart": "言語を変更しました。フォントとシステムのダイアログは再起動後に反映されます。"
+    "languageRestart": "言語を変更しました。フォント、システムのダイアログ、レイアウトの方向は再起動後に反映されます。"
   },
   "unlock": {
     "checkAll": "すべて検査",

@@ -289,7 +289,7 @@
     "stateTag": "({{state}})",
     "redirPort": "Redir port",
     "tproxyPort": "TProxy port",
-    "languageRestart": "Language changed. Fonts and system dialogs take effect after a restart."
+    "languageRestart": "Language changed. Fonts, system dialogs and the direction of the layout take effect after a restart."
   },
   "unlock": {
     "checkAll": "Check All",

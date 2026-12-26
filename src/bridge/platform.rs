@@ -23,7 +23,9 @@ pub mod ffi {
         fn setApplicationIdentity(app_name: &str, org_name: &str, org_domain: &str);
         fn setClipboardText(text: &str);
         fn setColorScheme(mode: &str, light: &str, dark: &str);
-        fn keepLeftToRight();
+        /// Sets the direction of the layout: right to left for the languages
+        /// that read that way (`rightToLeft`), left to right for the others.
+        fn setLayoutDirection(rightToLeft: bool);
         fn installQtTranslations();
     }
 }

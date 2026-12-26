@@ -139,16 +139,33 @@ Kirigami.Page {
             ? scrollView.background.leftPadding + scrollView.background.rightPadding : 0)
 
     /**
+     * Whether the page reads from the right, as it does in Arabic and Persian:
+     * the table then starts at its right edge, with the Network column there.
+     */
+    readonly property bool fromTheRight: page.mirrored
+
+    /**
+     * How far the table is scrolled from where it starts, towards its end.
      * The horizontal scroll bar of the table is the table's own (the scroll
      * view's is switched off, below). The bar and the list set each other's
      * position; `_settingScroll` keeps the one from setting the other back
      * while it is being set.
+     *
+     * A list is laid out from the left whatever direction the page reads in,
+     * and starts at the left end of its rows. Where the page reads from the
+     * right the rows start at their right end, so the list is held where that
+     * end is on show, and the way is counted from there: `contentX` is then
+     * the whole overflow, and reaches 0 at the end of the table.
      */
     property bool _settingScroll: false
+    property real _scrolled: 0
 
     readonly property Connections _scrollFollow: Connections {
         target: listView
         function onContentXChanged() {
+            // The user moved the list.
+            if (fromTheRight && !_settingScroll)
+                _scrolled = Math.max(0, Math.min(fitted.overflow, fitted.overflow - listView.contentX));
             page.followTableScroll();
         }
     }
@@ -156,8 +173,34 @@ Kirigami.Page {
     readonly property Connections _overflowFollow: Connections {
         target: page
         function onFittedChanged() {
+            // However the window changed, the table stays as far on from where it starts as it was.
+            if (fromTheRight)
+                page.scrollTo(_scrolled);
             page.followTableScroll();
         }
+    }
+
+    function tableScrolled(): real {
+        return fromTheRight ? _scrolled : listView.contentX;
+    }
+
+    /** Scrolls the table `x` pixels on from where it starts, no further than its end. */
+    function scrollTo(x: real) {
+        _settingScroll = true;
+        const wanted = Math.max(0, Math.min(fitted.overflow, x));
+        _scrolled = wanted;
+        listView.contentX = fromTheRight ? fitted.overflow - wanted : wanted;
+        putScrollBar(wanted / Math.max(1, fitted.overflow));
+        _settingScroll = false;
+    }
+
+    /**
+     * Puts the scroll bar's handle `along` of its way from where the table
+     * starts. The bar draws its handle from its left edge, whatever the page
+     * does: where the table starts at the right, the handle starts there too.
+     */
+    function putScrollBar(along: real) {
+        tableScrollBar.position = (fromTheRight ? 1 - along : along) * (1 - tableScrollBar.size);
     }
 
     /** Puts the scroll bar where the list is scrolled to. */
@@ -165,8 +208,7 @@ Kirigami.Page {
         if (_settingScroll)
             return;
         _settingScroll = true;
-        tableScrollBar.position = Math.max(0, Math.min(1, listView.contentX / Math.max(1, fitted.overflow)))
-            * (1 - tableScrollBar.size);
+        putScrollBar(Math.max(0, Math.min(1, tableScrolled() / Math.max(1, fitted.overflow))));
         _settingScroll = false;
     }
 
@@ -174,9 +216,8 @@ Kirigami.Page {
     function followScrollBar() {
         if (_settingScroll)
             return;
-        _settingScroll = true;
-        listView.contentX = tableScrollBar.position / (1 - tableScrollBar.size) * fitted.overflow;
-        _settingScroll = false;
+        const along = tableScrollBar.position / (1 - tableScrollBar.size);
+        page.scrollTo((fromTheRight ? 1 - along : along) * fitted.overflow);
     }
 
     /** The column to the right of the given one: "" after the last one. */
@@ -325,15 +366,38 @@ Kirigami.Page {
 
     /**
      * Hook of the headless self-test: how far the scroll bar's handle is along
-     * its way from the left.
+     * its way from where the table starts, its left edge or, when the page
+     * reads from the right, its right edge.
      */
     function smokeScrollBarFromStart(): real {
-        return tableScrollBar.position / (1 - tableScrollBar.size);
+        const along = tableScrollBar.position / (1 - tableScrollBar.size);
+        return fromTheRight ? 1 - along : along;
     }
 
-    /** Hook of the headless self-test: puts the scroll bar's handle at `along` of its way from the left. */
+    /** Hook of the headless self-test: puts the scroll bar's handle at `along` of its way from where the table starts. */
     function smokePutScrollBar(along: real) {
-        tableScrollBar.position = along * (1 - tableScrollBar.size);
+        page.putScrollBar(along);
+    }
+
+    /**
+     * Hook of the headless self-test: where the scroll bar's handle lies, from
+     * the left end of the bar inside its padding; how long it is and how long
+     * that bar is, which is the handle's way; and how far the table is scrolled
+     * from where it starts.
+     */
+    function smokeScrollBarHandle(): var {
+        const handle = tableScrollBar.contentItem;
+        return {
+            "x": handle ? handle.mapToItem(tableScrollBar, 0, 0).x - tableScrollBar.leftPadding : -1,
+            "width": handle ? handle.width : 0,
+            "barWidth": tableScrollBar.width - tableScrollBar.leftPadding - tableScrollBar.rightPadding,
+            "along": smokeScrollBarFromStart()
+        };
+    }
+
+    /** Hook of the headless self-test: whether the page reads from the right. */
+    function smokeFromTheRight(): bool {
+        return fromTheRight;
     }
 
     /**
@@ -377,14 +441,14 @@ Kirigami.Page {
         return report;
     }
 
-    /** Hook of the headless self-test: scrolls the table sideways by `x` pixels. */
+    /** Hook of the headless self-test: scrolls the table sideways by `x` pixels from where it starts. */
     function smokeScrollTable(x: int) {
-        listView.contentX = x;
+        page.scrollTo(x);
     }
 
-    /** Hook of the headless self-test: how far the table is scrolled sideways. */
+    /** Hook of the headless self-test: how far the table is scrolled sideways from where it starts. */
     function smokeTableScrollX(): real {
-        return listView.contentX;
+        return tableScrolled();
     }
 
     /** Hook of the headless self-test: the width of the list, the window's part of the table. */
@@ -626,7 +690,12 @@ Kirigami.Page {
                 id: headerRow
                 // As wide as the content of the rows, so that each heading sits over
                 // its column, and scrolled sideways with them when the table is too wide.
-                x: Kirigami.Units.largeSpacing - listView.contentX
+                // The rows start at the left edge of the list, or at its right edge when
+                // the page reads from the right (the vertical scroll bar lies to the
+                // left of the list there), and move with the scroll from there.
+                x: page.fromTheRight
+                    ? listView.mapToItem(tableHeader, listView.width, 0).x - Kirigami.Units.largeSpacing - width + page.tableScrolled()
+                    : Kirigami.Units.largeSpacing - page.tableScrolled()
                 y: 0
                 height: parent.height
                 // Without the margins the rows have on either side.
@@ -652,7 +721,8 @@ Kirigami.Page {
                             anchors.left: parent.left
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
-                            horizontalAlignment: headingCell.modelData === "traffic" ? Text.AlignRight : Text.AlignLeft
+                            // Traffic ends its column; the others start theirs, from the side the page starts from.
+                            horizontalAlignment: (headingCell.modelData === "traffic") !== page.fromTheRight ? Text.AlignRight : Text.AlignLeft
                             font.bold: true
                             font.pointSize: Kirigami.Theme.smallFont.pointSize
                             elide: Text.ElideRight
@@ -660,7 +730,8 @@ Kirigami.Page {
                         }
 
                         // The line between this heading and the next one, in the gap
-                        // between the columns. There is none after the last column.
+                        // between the columns: after it, or before it when the page
+                        // reads from the right. There is none after the last column.
                         ColumnHandle {
                             id: line
 
@@ -669,7 +740,8 @@ Kirigami.Page {
                             readonly property string column: headingCell.modelData
 
                             visible: page.columnRightOf(column).length > 0
-                            x: parent.width + page.columnSpacing / 2 - width / 2
+                            x: page.fromTheRight ? -page.columnSpacing / 2 - width / 2
+                                : parent.width + page.columnSpacing / 2 - width / 2
                             anchors.top: parent.top
                             anchors.bottom: parent.bottom
                             onPressedChanged: {
@@ -679,7 +751,8 @@ Kirigami.Page {
                                     page.endColumnDrag();
                             }
                             onDragged: function (distance) {
-                                page.moveColumnLine(column, distance);
+                                // The column is on the line's right when the page reads from the right.
+                                page.moveColumnLine(column, page.fromTheRight ? -distance : distance);
                             }
                             onResetRequested: page.resetColumnLine(column)
                         }
@@ -819,14 +892,14 @@ Kirigami.Page {
                             spacing: 2
 
                             QQC2.Label {
-                                Layout.alignment: Qt.AlignRight
+                                Layout.alignment: Qt.AlignTrailing
                                 font.pointSize: Kirigami.Theme.smallFont.pointSize
                                 color: Kirigami.Theme.highlightColor
                                 text: "↓ " + Traffic.formatBytes(row.modelData.download)
                             }
 
                             QQC2.Label {
-                                Layout.alignment: Qt.AlignRight
+                                Layout.alignment: Qt.AlignTrailing
                                 font.pointSize: Kirigami.Theme.smallFont.pointSize
                                 color: Kirigami.Theme.positiveTextColor
                                 text: "↑ " + Traffic.formatBytes(row.modelData.upload)

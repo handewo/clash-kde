@@ -27,6 +27,13 @@ Item {
     implicitHeight: summaryCard.implicitHeight
     implicitWidth: summaryCard.implicitWidth
 
+    /**
+     * Whether the application reads from the right, as one does that came up
+     * in Arabic or Persian. The sidebar this footer is in then lies at the
+     * right of the window, and what comes after a thing lies at its left.
+     */
+    readonly property bool fromTheRight: Qt.application.layoutDirection === Qt.RightToLeft
+
     // ---- The selected proxy ----
 
     /**
@@ -224,6 +231,36 @@ Item {
 
     function smokeClosePopover() {
         trafficPopover.close();
+    }
+
+    /** The footer's left and right edge across the window. */
+    function footerEdges(): var {
+        const overlay = QQC2.Overlay.overlay;
+        if (!overlay)
+            return { "left": 0, "right": footer.width };
+        const left = footer.mapToItem(overlay, 0, 0).x;
+        return { "left": left, "right": left + footer.width };
+    }
+
+    /**
+     * Hook of the headless self-test: where the traffic popover lies across the
+     * window and how wide it is, and the left and right edge of the footer,
+     * which it opens beside.
+     */
+    function smokePopoverPlace(): var {
+        const overlay = QQC2.Overlay.overlay;
+        const edges = footerEdges();
+        // A popup's x counts from the window's edge the sidebar is at.
+        const left = footer.fromTheRight ? (overlay ? overlay.width : 0) - trafficPopover.x - trafficPopover.width : trafficPopover.x;
+        return {
+            "x": left,
+            "width": trafficPopover.width,
+            "windowWidth": overlay ? overlay.width : 0,
+            "footerLeft": edges.left,
+            "footerRight": edges.right,
+            "gap": Kirigami.Units.smallSpacing,
+            "margin": Kirigami.Units.largeSpacing
+        };
     }
 
     QQC2.ItemDelegate {
@@ -448,7 +485,11 @@ Item {
     QQC2.Popup {
         id: trafficPopover
         parent: QQC2.Overlay.overlay
-        x: Math.max(Kirigami.Units.largeSpacing, footer.mapToItem(QQC2.Overlay.overlay, footer.width + Kirigami.Units.smallSpacing, 0).x)
+        // Beside the sidebar, a small gap from it: at its right, or at its left
+        // where the application reads from there. A popup lies as many pixels
+        // from the window's edge the sidebar is at as the footer is wide, in
+        // either layout. The height is read while the popover still grows.
+        x: footer.width + Kirigami.Units.smallSpacing
         y: Math.max(
             Kirigami.Units.largeSpacing,
             Math.min(

@@ -289,7 +289,7 @@
     "stateTag": "({{state}})",
     "redirPort": "Port Redir",
     "tproxyPort": "Port TProxy",
-    "languageRestart": "Bahasa diubah. Font dan dialog sistem berlaku setelah dimulai ulang."
+    "languageRestart": "Bahasa diubah. Font, dialog sistem dan arah tata letak berlaku setelah dimulai ulang."
   },
   "unlock": {
     "checkAll": "Periksa Semua",
