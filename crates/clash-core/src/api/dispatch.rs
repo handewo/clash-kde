@@ -124,6 +124,7 @@ pub const COMMANDS: &[&str] = &[
     "update_proxy_chain_config_in_runtime",
     "upgrade_clash_core",
     "validate_dns_config",
+    "view_dns_config",
     "view_profile",
 ];
 
@@ -800,6 +801,7 @@ fn start(name: &str, args: Value) -> BoxFuture<CmdResult<Value>> {
             let _ = args;
             finish(crate::api::clash::validate_dns_config().await)
         }),
+        "view_dns_config" => Box::pin(async move { finish(crate::api::clash::view_dns_config()) }),
         "view_profile" => Box::pin(async move {
             #[derive(serde::Deserialize)]
             struct Args {

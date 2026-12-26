@@ -1,9 +1,9 @@
 // Ported from Clash Verge Rev, `src-tauri/src/api/clash.rs` (GPL-3.0-only).
 
-use super::{CmdResult, CommandFailure, WithErrorCode as _, proxy_aware_coded_error, proxy_aware_error};
+use super::{CmdResult, CommandFailure, WithErrorCode as _, coded_error, proxy_aware_coded_error, proxy_aware_error};
 use crate::core::notify::NoticeStatus;
 use crate::feat;
-use crate::utils::dirs;
+use crate::utils::{dirs, help};
 use crate::{
     api::StringifyErr as _,
     config::{ClashInfo, Config, mihomo_yaml, profiles::save_committed_profiles},
@@ -302,6 +302,25 @@ pub async fn validate_dns_config() -> CmdResult<ValidationOutcome> {
         .stringify_err()
 }
 
+/// Hands the DNS overwrite file to the program the system opens such files
+/// with, as `view_profile` does a profile's. Nothing is written: what the
+/// editor holds that is not saved yet is not in the file the other program
+/// starts from.
+pub fn view_dns_config() -> CmdResult {
+    open_dns_file(&dirs::app_home_dir().stringify_err()?.join(constants::files::DNS_CONFIG))
+}
+
+/// The same for the file at `dns_path`: one that is not there is not handed over.
+fn open_dns_file(dns_path: &std::path::Path) -> CmdResult {
+    if !dns_path.exists() {
+        return Err(coded_error(
+            "DNS_CONFIG_OPEN_FAILED",
+            format!("file not found \"{}\"", dns_path.display()),
+        ));
+    }
+    help::open_file(dns_path.to_path_buf()).with_error_code("DNS_CONFIG_OPEN_FAILED")
+}
+
 pub async fn get_clash_logs() -> CmdResult<Vec<std::string::String>> {
     let logs = CoreManager::global().get_clash_logs().await.unwrap_or_default();
     Ok(logs)
@@ -311,7 +330,7 @@ pub async fn get_clash_logs() -> CmdResult<Vec<std::string::String>> {
 // A test stops at the first thing that is not as it expected.
 #[allow(clippy::expect_used, clippy::panic)]
 mod tests {
-    use super::{ValidationOutcome, dns_mapping, save_checked_file};
+    use super::{ValidationOutcome, dns_mapping, open_dns_file, save_checked_file};
 
     /// A check that ends at once with `outcome`, whatever file it is given.
     fn always(outcome: ValidationOutcome) -> impl AsyncFn(&str) -> anyhow::Result<ValidationOutcome> {
@@ -337,6 +356,15 @@ mod tests {
             let reason = dns_mapping(text).expect_err("not a mapping");
             assert!(reason.starts_with("The file has to hold a mapping"), "{reason}");
         }
+    }
+
+    #[test]
+    fn a_dns_file_that_is_not_there_is_not_handed_over() {
+        // No program is started on either branch: this one has nothing to hand over.
+        let dir = tempfile::tempdir().expect("a folder of its own");
+        let error = open_dns_file(&dir.path().join("dns_config.yaml")).expect_err("there is no file");
+        assert_eq!(error.code.as_deref(), Some("DNS_CONFIG_OPEN_FAILED"));
+        assert!(error.detail.contains("dns_config.yaml"), "{error:?}");
     }
 
     #[tokio::test]

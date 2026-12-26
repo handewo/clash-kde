@@ -103,6 +103,8 @@ QtObject {
     property string _smokeProfileUid: ""
     property string _savedElsewhere: ""
     property var _resumeEditor: null
+    /** Which file a stand-in was asked to hand over to another program, for the DNS editor's check. */
+    property var _handedOver: null
 
     /** Resolves once the editor has laid its text out after a change. */
     readonly property Timer editorTimer: Timer {
@@ -1346,7 +1348,9 @@ QtObject {
      * puts the file in force. What the core refuses stays out of the file,
      * which is as it was, and the editor stays open on it with the reason.
      * For a subscription with DNS settings of its own the overwrite is switched
-     * on only after the question about it is answered so.
+     * on only after the question about it is answered so. "Open in External
+     * Editor" hands over the DNS file once nothing typed here is unsaved, and
+     * what the other program saves is shown on return.
      */
     function _checkDnsEditor(page) {
         const editor = page && page.smokeDnsEditor ? page.smokeDnsEditor() : null;
@@ -1358,6 +1362,7 @@ QtObject {
         let typed = "";
         let how = "";
         let saving = null;
+        let elsewhere = "";
         return Api.getDnsConfigContent().then(function (content) {
             before = typeof content === "string" ? content : "";
             editor.openDnsConfig();
@@ -1370,8 +1375,8 @@ QtObject {
                 problems.push("the title is " + state.title);
             if (!state.switchOnShow)
                 problems.push("the overwrite has no switch");
-            if (state.openElsewhere)
-                problems.push("it offers to open the file elsewhere");
+            if (!state.openElsewhere)
+                problems.push("it has no \"Open in External Editor\"");
             if (state.hint.length === 0)
                 problems.push("it says nothing about the file");
             if (state.text !== before)
@@ -1379,9 +1384,43 @@ QtObject {
             runner.record("dnsEditorOpens", problems.length === 0 && state.open,
                 (problems.length === 0 ? "the file under its switch, in the shared editor" : problems.join("; ")));
             runner.record("dialog:dns", state.open && Backend.captureWindow(path), path);
-            // A list where a mapping has to be: refused before anything is written.
-            editor.smokeType("- 1.1.1.1\n");
-            return editor.smokeSave();
+            // "Open in External Editor" hands the DNS file, not a profile's, to the
+            // other program, and not while something typed here is unsaved. The
+            // call that starts that program is replaced by a stand-in.
+            editor.smokeUseHandOver(function () {
+                runner._handedOver = editor.smokeDocument();
+                return Promise.resolve();
+            });
+            editor.smokeType(before + "# typed here, not saved\n");
+            return editor.openElsewhere().then(function (handed) {
+                const waiting = editor.smokeDnsState();
+                runner.record("dnsEditorHandOverWaits", handed === false && waiting.severity === "warning"
+                    && waiting.message === I18n.t("kde.profiles.openElsewhereFirst") && !waiting.handedOver,
+                    (handed ? "handed over" : "not handed over")
+                    + (waiting.severity === "warning" ? ", told to save first" : ", no word about saving first"));
+                // The other program saves to the file; the window is active again.
+                elsewhere = before.replace("enable: true", "enable: false");
+                return Api.saveDnsConfigFile(elsewhere, false).then(function () {
+                    editor.showText(before);
+                    return editor.openElsewhere();
+                });
+            }).then(function (handed) {
+                const which = runner._handedOver;
+                return editor.smokeSavedElsewhere().then(function (text) {
+                    editor.smokeUseHandOver(null);
+                    runner.record("dnsEditorHandOver", handed === true && Boolean(which) && which.document === "dns" && text === elsewhere,
+                        (handed ? "handed over" : "not handed over") + " as " + (which ? which.document : "nothing")
+                        + (text === elsewhere ? ", the file as the other program saved it on show" : ", the editor still shows what it had"));
+                    // Back as it was: the file, and the editor on it.
+                    return Api.saveDnsConfigFile(before, false).then(function () {
+                        editor.smokeOpenDnsWith(before, false);
+                    });
+                });
+            }).then(function () {
+                // A list where a mapping has to be: refused before anything is written.
+                editor.smokeType("- 1.1.1.1\n");
+                return editor.smokeSave();
+            });
         }).then(function (result) {
             how = String(result);
             return Api.getDnsConfigContent();

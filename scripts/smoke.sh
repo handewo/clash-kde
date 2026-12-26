@@ -22,10 +22,12 @@
 # they are checked as well: the four stacks, what is saved, addresses that are
 # refused, the defaults. The DNS overwrite is captured as its editor opens
 # (dialog-dns.png) and checked: the file under its switch in the editor the
-# Profiles page edits files with, what the core refuses left out of the file
-# and what it takes written, the file in force with the overwrite on, and
-# the question asked before a subscription's own DNS settings are overridden
-# (dialog-dns-protection.png).
+# Profiles page edits files with, "Open in External Editor" (which hands over
+# the DNS file once nothing typed here is unsaved, and shows what the other
+# program saves; the call that starts that program is replaced in the test),
+# what the core refuses left out of the file and what it takes written, the
+# file in force with the overwrite on, and the question asked before a
+# subscription's own DNS settings are overridden (dialog-dns-protection.png).
 # The exit code is the application's:
 # 0 pass, 1 a failed check, 2 timeout, 3 the UI never loaded.
 #

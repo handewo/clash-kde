@@ -278,6 +278,8 @@ QtObject {
     function saveDnsConfigFile(fileData: string, apply: bool): var {
         return invoke("save_dns_config_file", { "file_data": fileData, "apply": apply });
     }
+    /** Hands the DNS overwrite file to the program the system opens such files with. */
+    function viewDnsConfig(): var { return invoke("view_dns_config", {}); }
     function applyDnsConfig(apply: bool): var { return invoke("apply_dns_config", { "apply": apply }); }
     function setDnsOverride(profileUid: string, enabled: bool, confirmation: var): var {
         return invoke("set_dns_override", {

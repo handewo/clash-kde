@@ -18,9 +18,9 @@ import io.github.handewo.clash_kde
  * inline `ValidationOutcome` reporting. It edits a profile's own file, one of
  * the files a profile keeps next to it (rules, proxies, groups, config or
  * script extension), a global extension, or the DNS overwrite file; `hint`
- * explains above the editor what the file does. A profile's file can also be
- * handed to the program the system opens such files with; what is saved there
- * is shown here on return. The dialog has a size of its own or takes the whole
+ * explains above the editor what the file does. The file can also be handed
+ * to the program the system opens such files with; what is saved there is
+ * shown here on return. The dialog has a size of its own or takes the whole
  * window, as chosen in its header and remembered from one opening to the next.
  */
 Kirigami.Dialog {
@@ -160,25 +160,46 @@ Kirigami.Dialog {
     }
 
     /**
-     * Hands the file to the program the system opens files of its kind with.
-     * What is typed here is not in the file yet, so that is said first instead.
+     * Hands the open file to the program the system opens files of its kind
+     * with: a profile's file, or the DNS overwrite file. What is typed here is
+     * not in the file yet, so that is said first instead. Says whether the
+     * file was handed over.
      */
-    function openElsewhere() {
-        if (readOnly || profileUid.length === 0)
-            return;
+    function openElsewhere(): var {
+        if (readOnly || (document === "profile" && profileUid.length === 0))
+            return Promise.resolve(false);
         if (edited) {
             validationSeverity = "warning";
             validationMessage = I18n.t("kde.profiles.openElsewhereFirst");
-            return;
+            return Promise.resolve(false);
         }
         validationSeverity = "";
         validationMessage = "";
-        Api.viewProfile(profileUid).then(function () {
+        return dialog.handOverOrStandIn().then(function () {
             openedElsewhere = true;
+            return true;
         }, function (err) {
             validationSeverity = "error";
-            validationMessage = (err && err.detail) ? String(err.detail) : "";
+            validationMessage = dialog.describeFailure(err);
+            return false;
         });
+    }
+
+    /** The call that hands the open file to the other program, which it starts. */
+    function handOver(): var {
+        return document === "dns" ? Api.viewDnsConfig() : Api.viewProfile(profileUid);
+    }
+
+    /** For the self-test: in its place a stand-in that starts no program on the machine the test runs on. */
+    property var _handOver: null
+
+    function handOverOrStandIn(): var {
+        return dialog._handOver ? dialog._handOver() : dialog.handOver();
+    }
+
+    /** The open file's text as it lies on disk. */
+    function readOpenFile(): var {
+        return document === "dns" ? Api.getDnsConfigContent() : Api.readProfileFile(profileUid);
     }
 
     /**
@@ -188,13 +209,13 @@ Kirigami.Dialog {
     function showWhatWasSavedElsewhere(): var {
         if (!openedElsewhere || !visible || edited)
             return Promise.resolve(false);
-        return Api.readProfileFile(profileUid).then(function (content) {
+        return dialog.readOpenFile().then(function (content) {
             const text = typeof content === "string" ? content : "";
             if (text === loadedText || edited)
                 return false;
             loadedText = text;
             editor.text = text;
-            Notice.info(I18n.t("kde.profiles.reloadedFromFile"), profileName);
+            Notice.info(I18n.t("kde.profiles.reloadedFromFile"), document === "dns" ? titleText : profileName);
             return true;
         }, function () {
             return false;
@@ -254,8 +275,9 @@ Kirigami.Dialog {
             "severity": validationSeverity,
             "message": validationMessage,
             "hint": hint,
-            // What the footer offers beyond Save and Cancel: the first custom action is "Open elsewhere".
-            "openElsewhere": dialog.customFooterActions.length > 0 ? dialog.customFooterActions[0].visible : null
+            // What the footer offers beyond Save and Cancel: the first custom action is "Open in External Editor".
+            "openElsewhere": dialog.customFooterActions.length > 0 ? dialog.customFooterActions[0].visible : null,
+            "handedOver": openedElsewhere
         };
     }
 
@@ -325,6 +347,16 @@ Kirigami.Dialog {
         return showWhatWasSavedElsewhere().then(function () {
             return editor.text;
         });
+    }
+
+    /** Which file is open, for a stand-in that hands files over. */
+    function smokeDocument(): var {
+        return { "document": document, "uid": profileUid };
+    }
+
+    /** Puts `standIn` in the place of the call that starts the other program, or none back. */
+    function smokeUseHandOver(standIn) {
+        dialog._handOver = standIn;
     }
 
     /**
@@ -596,8 +628,7 @@ Kirigami.Dialog {
         Kirigami.Action {
             text: I18n.t("kde.profiles.openElsewhere")
             icon.name: "document-open"
-            // A profile's file has a program of its kind to open it with; the DNS overwrite file is not one to open elsewhere.
-            visible: !dialog.readOnly && dialog.document === "profile"
+            visible: !dialog.readOnly
             onTriggered: dialog.openElsewhere()
         },
         Kirigami.Action {
