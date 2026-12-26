@@ -130,7 +130,8 @@ packaging/deb/build-deb.sh
 # on the other machine
 sudo apt install ./clash-kde_<version>_<arch>.deb
 
-# Fedora and RHEL: build/pkg/clash-kde-<version>-<release>.<dist>.<arch>.rpm
+# Fedora 45, and RHEL 10 or Fedora 44 (one package for those two):
+# build/pkg/clash-kde-<version>-<release>.<dist>.<arch>.rpm
 cargo build --release --locked --bins
 packaging/rpm/build-rpm.sh
 # on the other machine
@@ -138,7 +139,11 @@ sudo dnf install ./clash-kde-<version>-<release>.<dist>.<arch>.rpm
 ```
 
 Fedora 44 and 45 have the Qt for it, and so has RHEL 10.3 with EPEL and its
-clones (AlmaLinux, Rocky), which use Fedora's package names. On Fedora and on
+clones (AlmaLinux, Rocky), which use Fedora's package names. The RPM comes in
+two kinds, one per minor version of Qt. Fedora 44 and RHEL 10 have Qt 6.10, so
+the package built on RHEL 10 runs on both: it asks for nothing newer than
+RHEL 10 has, and Fedora 44 has all of that too. The package built on Fedora 45,
+with Qt 6.11, runs on Fedora 45 only. On Fedora and on
 RHEL take Rust from rustup: the distribution's is older than 1.100. Fedora 43
 and the releases before it do not have the Qt. The package
 is for the kind of machine it was built on: x86-64 on an x86-64 machine, where

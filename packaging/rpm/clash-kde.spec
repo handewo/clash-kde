@@ -39,12 +39,14 @@ BuildRequires:  kf6-kconfig-devel
 # Everything the application needs at run time: one minor version of Qt, the
 # one on the machine the package is built on (the QML files are compiled
 # ahead of time into the binary, and a binary made with Qt 6.10 does not
-# load with Qt 6.11), the packages that hold the QML modules it imports and
-# the plugins without which it cannot open a window or draw an icon, the icon
-# theme it names, the certificate roots it reads when it builds the client
-# for its core, and KDE's configuration library, which a theme set to Light or
-# Dark keeps its colours through, with its configuration tool, without which
-# it cannot switch the system proxy.
+# load with Qt 6.11). So there is one package per minor version of Qt, not
+# per release: Fedora 44 and RHEL 10 have Qt 6.10, and the package built on
+# RHEL 10 runs on Fedora 44 too. Then the packages that hold the QML modules
+# it imports and the plugins without which it cannot open a window or draw an
+# icon, the icon theme it names, the certificate roots it reads when it builds
+# the client for its core, and KDE's configuration library, which a theme set
+# to Light or Dark keeps its colours through, with its configuration tool,
+# without which it cannot switch the system proxy.
 %global qt_version %(pkg-config --modversion Qt6Core 2> /dev/null || echo 6.10.2)
 Requires:       qt6-qtbase >= %(echo %{qt_version} | cut -d. -f1,2)
 Requires:       qt6-qtbase < %(echo %{qt_version} | cut -d. -f1,2 | awk -F. '{ print $1 "." ($2 + 1) }')
