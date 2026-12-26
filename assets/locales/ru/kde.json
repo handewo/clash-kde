@@ -264,6 +264,12 @@
     "portsConfigDesc": "Смешанный порт, SOCKS5, HTTP, Redir и TProxy",
     "dnsConfig": "Переопределение DNS",
     "dnsConfigDesc": "Изменить и проверить свою переопределяющую DNS-конфигурацию в YAML",
+    "dnsWarning": "Если вы не знакомы с этими настройками, не изменяйте их и оставьте переопределение DNS выключенным.",
+    "dnsSaved": "Настройки DNS сохранены",
+    "dnsProtectionTitle": "Включить переопределение DNS?",
+    "dnsProtectionMessage": "В этой подписке есть собственные настройки DNS. Переопределение DNS может заменить их, из-за чего узлы перестанут подключаться или некоторые сайты перестанут открываться. Всё равно включить?",
+    "dnsProtectionEnable": "Всё равно включить",
+    "dnsProtectionKeep": "Оставить выключенным",
     "coreConfig": "Ядро и геоданные",
     "coreConfigDesc": "Переключить ядро Release / Alpha, обновить ядро, обновить GeoIP/GeoSite",
     "externalCtrlConfig": "Внешний контроллер, CORS и веб-интерфейс",
@@ -340,7 +346,6 @@
     "cvrNotFound": "По этому пути данных Clash Verge Rev не найдено",
     "cvrMigrate": "Импортировать данные",
     "browse": "Обзор…",
-    "apply": "Применить",
     "add": "Добавить",
     "clear": "Очистить",
     "open": "Открыть",
@@ -419,9 +424,6 @@
     "routeExcludeAddressHint": "Поддерживаются только блоки CIDR IPv4/IPv6, например 192.168.0.0/16 или fd00::/8",
     "routeExcludeAddressInvalid": "Введите корректный блок CIDR",
     "resetToDefault": "Сбросить настройки"
-  },
-  "dns": {
-    "invalid": "Конфигурация DNS недействительна"
   },
   "core": {
     "switchedTo": "Ядро переключено на {{name}}",

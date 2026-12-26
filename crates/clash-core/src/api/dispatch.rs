@@ -106,6 +106,7 @@ pub const COMMANDS: &[&str] = &[
     "restore_local_backup",
     "restore_webdav_backup",
     "save_dns_config",
+    "save_dns_config_file",
     "save_profile_file",
     "save_proxy_ports",
     "save_webdav_config",
@@ -676,6 +677,15 @@ fn start(name: &str, args: Value) -> BoxFuture<CmdResult<Value>> {
             }
             let args: Args = parse(args)?;
             finish(crate::api::clash::save_dns_config(args.dns_config).await)
+        }),
+        "save_dns_config_file" => Box::pin(async move {
+            #[derive(serde::Deserialize)]
+            struct Args {
+                file_data: std::string::String,
+                apply: bool,
+            }
+            let args: Args = parse(args)?;
+            finish(crate::api::clash::save_dns_config_file(args.file_data, args.apply).await)
         }),
         "save_profile_file" => Box::pin(async move {
             #[derive(serde::Deserialize)]

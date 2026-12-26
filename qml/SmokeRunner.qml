@@ -1332,9 +1332,184 @@ QtObject {
                 page.smokeCloseDialog();
             mainWindow.width = runner._sizeBeforeTunDialog.width;
             mainWindow.height = runner._sizeBeforeTunDialog.height;
-            runner._dialogIndex++;
-            runner._captureNextDialog();
+            runner._checkDnsEditor(page).then(function () {
+                runner._dialogIndex++;
+                runner._captureNextDialog();
+            });
         }
+    }
+
+    /**
+     * The DNS overwrite is edited in the editor the Profiles page edits files
+     * with: the overwrite's switch above it and the file's text in it. Save
+     * writes what is typed when the core takes it, and with the overwrite on
+     * puts the file in force. What the core refuses stays out of the file,
+     * which is as it was, and the editor stays open on it with the reason.
+     * For a subscription with DNS settings of its own the overwrite is switched
+     * on only after the question about it is answered so.
+     */
+    function _checkDnsEditor(page) {
+        const editor = page && page.smokeDnsEditor ? page.smokeDnsEditor() : null;
+        if (!editor)
+            return Promise.resolve();
+        const problems = [];
+        const path = Backend.smokeDir + "/dialog-dns.png";
+        let before = "";
+        let typed = "";
+        let how = "";
+        let saving = null;
+        return Api.getDnsConfigContent().then(function (content) {
+            before = typeof content === "string" ? content : "";
+            editor.openDnsConfig();
+            return runner._editorWait();
+        }).then(function () {
+            const state = editor.smokeDnsState();
+            if (state.document !== "dns")
+                problems.push("it is not the DNS file that is open");
+            if (state.title !== I18n.t("kde.settings.dnsConfig"))
+                problems.push("the title is " + state.title);
+            if (!state.switchOnShow)
+                problems.push("the overwrite has no switch");
+            if (state.openElsewhere)
+                problems.push("it offers to open the file elsewhere");
+            if (state.hint.length === 0)
+                problems.push("it says nothing about the file");
+            if (state.text !== before)
+                problems.push("the editor does not show the file");
+            runner.record("dnsEditorOpens", problems.length === 0 && state.open,
+                (problems.length === 0 ? "the file under its switch, in the shared editor" : problems.join("; ")));
+            runner.record("dialog:dns", state.open && Backend.captureWindow(path), path);
+            // A list where a mapping has to be: refused before anything is written.
+            editor.smokeType("- 1.1.1.1\n");
+            return editor.smokeSave();
+        }).then(function (result) {
+            how = String(result);
+            return Api.getDnsConfigContent();
+        }).then(function (content) {
+            const kept = content === before;
+            const shown = editor.smokeDnsState();
+            const reason = shown.open && shown.severity === "error" && shown.message.length > 0;
+            runner.record("dnsEditorRefuses", how === "refused" && kept && reason,
+                how + (kept ? ", file as before" : ", file changed") + (reason ? ", the reason on show: " + shown.message.slice(0, 60) : ", no reason on show"));
+            // What the core takes is written as typed, with the overwrite's switch.
+            typed = before.replace("prefer-h3: false", "prefer-h3: true");
+            editor.smokeType(typed);
+            return editor.smokeSave();
+        }).then(function (result) {
+            how = String(result);
+            return Api.getDnsConfigContent();
+        }).then(function (content) {
+            const saved = content === typed && how === "saved";
+            runner.record("dnsEditorSaves", saved, how + (content === typed ? ", the file as typed" : ", the file is not as typed"));
+            // With the overwrite on, the file takes the place of the profile's DNS section.
+            editor.smokeOpenDnsWith(typed, true);
+            return editor.smokeSave();
+        }).then(function (result) {
+            how = String(result);
+            // The configuration is told of the switch a moment after the call returns.
+            return runner._editorWait();
+        }).then(function () {
+            return Api.getRuntimeYaml();
+        }).then(function (yaml) {
+            const text = typeof yaml === "string" ? yaml : "";
+            const on = editor.overwriteEnabled();
+            const line = text.indexOf("prefer-h3: true") >= 0;
+            runner.record("dnsEditorApplies", how === "saved" && on && line,
+                how + ", the overwrite " + (on ? "on" : "off") + " for the profile, its line in the running configuration: " + line);
+            // Back as it was: the overwrite off, the file as before.
+            editor.smokeOpenDnsWith(before, false);
+            return editor.smokeSave();
+        }).then(function (result) {
+            how = String(result);
+            return runner._editorWait();
+        }).then(function () {
+            return Api.getDnsConfigContent();
+        }).then(function (content) {
+            const off = !editor.overwriteEnabled();
+            const back = how === "saved" && off && content === before;
+            runner.record("dnsEditorRestores", back,
+                how + (content === before ? ", the file as before" : ", the file is not as before")
+                + (off ? ", the overwrite off" : ", the overwrite still on"));
+            // A subscription with DNS settings of its own is not overridden before
+            // its user has answered the question about it.
+            const own = "dns:\n  nameserver-policy:\n    '+.example.com': 1.1.1.1\nproxies: []\nproxy-groups: []\nrules:\n  - MATCH,DIRECT\n";
+            return ProfilesStore.createItem({
+                "type": "local",
+                "name": "Smoke DNS Profile",
+                "desc": "Generated during the DNS smoke check"
+            }, own);
+        }).then(function () {
+            const item = ProfilesStore.selectableItems.find(function (p) {
+                return p && p.name === "Smoke DNS Profile";
+            });
+            const uid = item ? String(item.uid) : "";
+            runner.record("dnsProfileCreated", uid.length > 0, uid ? ("uid=" + uid) : "missing");
+            if (!uid)
+                return Promise.reject("no profile with DNS settings of its own");
+            return ProfilesStore.select(uid);
+        }).then(function () {
+            return runner._editorWait();
+        }).then(function () {
+            // Asked, and answered "keep disabled": the file is saved, the overwrite stays off.
+            editor.smokeOpenDnsWith(typed, true);
+            saving = editor.smokeSave();
+            return runner._editorWait();
+        }).then(function () {
+            const asked = editor.smokeProtectionState();
+            // A question is a dialog of its own size over the editor, not a band across the window.
+            const sized = asked.inside && asked.width <= mainWindow.width * 0.6;
+            runner.record("dnsProtectionAsks",
+                asked.open && asked.overEditor && sized && asked.title === I18n.t("kde.settings.dnsProtectionTitle")
+                && asked.ok === I18n.t("kde.settings.dnsProtectionEnable") && asked.cancel === I18n.t("kde.settings.dnsProtectionKeep"),
+                Math.round(asked.width) + "x" + Math.round(asked.height) + " over the editor" + (asked.inside ? ", inside the window" : ", outside the window")
+                + "; " + [asked.title, asked.ok, asked.cancel].join(" / "));
+            runner.record("dialog:dns-protection",
+                asked.open && Backend.captureWindow(Backend.smokeDir + "/dialog-dns-protection.png"),
+                Backend.smokeDir + "/dialog-dns-protection.png");
+            editor.smokeAnswerProtection(false);
+            return saving;
+        }).then(function (result) {
+            return runner._editorWait().then(function () {
+                return String(result);
+            });
+        }).then(function (result) {
+            const off = !editor.overwriteEnabled();
+            runner.record("dnsProtectionKeepsOff", result === "saved" && off,
+                result + ", the overwrite " + (off ? "off" : "on"));
+            // Asked again, and answered "enable anyway": the file's settings are in
+            // force, where the subscription has its own of the same name.
+            editor.smokeOpenDnsWith(typed, true);
+            saving = editor.smokeSave();
+            return runner._editorWait();
+        }).then(function () {
+            if (!editor.smokeProtectionState().open)
+                runner.record("dnsProtectionEnables", false, "the question did not open again");
+            editor.smokeAnswerProtection(true);
+            return saving;
+        }).then(function (result) {
+            how = String(result);
+            return runner._editorWait();
+        }).then(function () {
+            return Api.getRuntimeYaml();
+        }).then(function (yaml) {
+            const text = typeof yaml === "string" ? yaml : "";
+            const on = editor.overwriteEnabled();
+            const line = text.indexOf("prefer-h3: true") >= 0;
+            runner.record("dnsProtectionEnables", how === "saved" && on && line,
+                how + ", the overwrite " + (on ? "on" : "off") + " for the profile, the file's line in the running configuration: " + line);
+            // Back as it was: the overwrite off for this profile, the first profile in use again.
+            editor.smokeOpenDnsWith(before, false);
+            return editor.smokeSave();
+        }).then(function () {
+            return runner._editorWait();
+        }).then(function () {
+            const off = !editor.overwriteEnabled();
+            runner.record("dnsProtectionRestores", off, off ? "the overwrite off" : "the overwrite still on");
+            return ProfilesStore.select(runner._smokeProfileUid);
+        }).catch(function (err) {
+            runner.record("dnsEditorSaves", false, "the check stopped: "
+                + (err && err.message ? String(err.message) : JSON.stringify(err)).slice(0, 300));
+        });
     }
 
     /** What is wrong with where a dialog lies, as `shown` describes it; nothing when it lies inside the window. */

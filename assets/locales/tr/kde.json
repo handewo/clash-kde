@@ -264,6 +264,12 @@
     "portsConfigDesc": "Karma, SOCKS5, HTTP, Redir ve TProxy dinleyicileri",
     "dnsConfig": "DNS Üzerine Yazma",
     "dnsConfigDesc": "Özel DNS YAML üzerine yazmasını düzenle ve doğrula",
+    "dnsWarning": "Bu ayarlarla tanışıklığınız yoksa lütfen değiştirmeyin ve DNS Üzerine Yazma'yı kapalı tutun.",
+    "dnsSaved": "DNS ayarları kaydedildi",
+    "dnsProtectionTitle": "DNS Üzerine Yazma etkinleştirilsin mi?",
+    "dnsProtectionMessage": "Bu abonelik özel DNS ayarları içeriyor. DNS Üzerine Yazma bunların yerine geçebilir; bu da düğümlerin bağlanmasını veya bazı web sitelerinin yüklenmesini engelleyebilir. Yine de etkinleştirilsin mi?",
+    "dnsProtectionEnable": "Yine de etkinleştir",
+    "dnsProtectionKeep": "Devre dışı bırak",
     "coreConfig": "Çekirdek ve GeoData",
     "coreConfigDesc": "Release / Alpha çekirdeği arasında geçiş yap, çekirdeği yükselt, GeoIP/GeoSite'i güncelle",
     "externalCtrlConfig": "Harici Denetleyici, CORS ve Web Arayüzü",
@@ -340,7 +346,6 @@
     "cvrNotFound": "Bu yolda Clash Verge Rev verisi bulunamadı",
     "cvrMigrate": "Verileri İçe Aktar",
     "browse": "Gözat…",
-    "apply": "Uygula",
     "add": "Ekle",
     "clear": "Temizle",
     "open": "Aç",
@@ -419,9 +424,6 @@
     "routeExcludeAddressHint": "Yalnızca IPv4/IPv6 CIDR blokları desteklenir; örneğin 192.168.0.0/16 veya fd00::/8",
     "routeExcludeAddressInvalid": "Lütfen geçerli bir CIDR bloğu girin",
     "resetToDefault": "Varsayılana Sıfırla"
-  },
-  "dns": {
-    "invalid": "DNS yapılandırması geçersiz"
   },
   "core": {
     "switchedTo": "Çekirdek {{name}} olarak değiştirildi",

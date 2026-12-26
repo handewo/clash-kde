@@ -17,17 +17,21 @@ import io.github.handewo.clash_kde
  * Syntax-highlighted YAML / JavaScript editor & read-only viewer dialog with
  * inline `ValidationOutcome` reporting. It edits a profile's own file, one of
  * the files a profile keeps next to it (rules, proxies, groups, config or
- * script extension), or a global extension; `hint` explains above the editor
- * what the file does. The file can also be handed to the program the system
- * opens such files with; what is saved there is shown here on return. The
- * dialog has a size of its own or takes the whole window, as chosen in its
- * header and remembered from one opening to the next.
+ * script extension), a global extension, or the DNS overwrite file; `hint`
+ * explains above the editor what the file does. A profile's file can also be
+ * handed to the program the system opens such files with; what is saved there
+ * is shown here on return. The dialog has a size of its own or takes the whole
+ * window, as chosen in its header and remembered from one opening to the next.
  */
 Kirigami.Dialog {
     id: dialog
 
     property string profileUid: ""
     property string profileName: ""
+    /** Which file is open: "profile", a profile's file or an extension, or "dns", the DNS overwrite file. */
+    property string document: "profile"
+    /** The DNS overwrite's switch, saved with its file: on, the file takes the place of the profile's DNS section. */
+    property bool dnsEnabled: false
     property string syntaxDefinition: "YAML" // "YAML" | "JavaScript"
     property bool readOnly: false
     /** The title to show instead of the usual one; "" for the usual one. */
@@ -41,6 +45,10 @@ Kirigami.Dialog {
     property string loadedText: ""
     /** Set once the file was handed to another program, until the dialog opens a file again. */
     property bool openedElsewhere: false
+    /** Where a save ends for the self-test; nothing while none waits. */
+    property var _settle: null
+    /** Whether a profile is in use, whose overwrite the DNS editor's switch can turn; nothing to switch otherwise. */
+    readonly property bool hasProfile: ProfilesStore.current.length > 0
     /** Whether the editor holds something the file does not: typed here and not saved. */
     readonly property bool edited: editor.text !== loadedText
 
@@ -118,6 +126,7 @@ Kirigami.Dialog {
 
     /** Opens the file `uid` under a title of its own, explaining what it does. */
     function openFile(uid: string, title: string, definition: string, explanation: string) {
+        document = "profile";
         profileUid = uid;
         profileName = title || uid;
         titleText = title;
@@ -212,6 +221,7 @@ Kirigami.Dialog {
 
     /** Opens the file `uid` with `text` in the editor, as if the file held that text. */
     function smokeOpenWith(uid: string, text: string) {
+        document = "profile";
         profileUid = uid;
         profileName = "Smoke";
         titleText = "";
@@ -222,6 +232,56 @@ Kirigami.Dialog {
         validationMessage = "";
         open();
         showText(text);
+    }
+
+    /** The DNS overwrite file with `text` in the editor and the overwrite on or off, without reading the file. */
+    function smokeOpenDnsWith(text: string, on: bool) {
+        openDnsDocument();
+        dnsEnabled = on;
+        showText(text);
+    }
+
+    /** What the DNS overwrite editor shows: whether it is open, its switch, the texts on show and what the footer offers. */
+    function smokeDnsState(): var {
+        return {
+            "open": visible,
+            "document": document,
+            "title": title,
+            "switchOnShow": dnsSwitch.visible,
+            "enabled": dnsEnabled,
+            "text": editor.text,
+            "edited": edited,
+            "severity": validationSeverity,
+            "message": validationMessage,
+            "hint": hint,
+            // What the footer offers beyond Save and Cancel: the first custom action is "Open elsewhere".
+            "openElsewhere": dialog.customFooterActions.length > 0 ? dialog.customFooterActions[0].visible : null
+        };
+    }
+
+    /** Puts `text` in the editor, as typing it would. */
+    function smokeType(text: string) {
+        editor.text = text;
+    }
+
+    /**
+     * Saves as pressing Save does, and says how that ended once it has:
+     * "saved", "refused" (the file is not what the core takes) or "failed".
+     */
+    function smokeSave(): var {
+        return new Promise(function (resolve) {
+            dialog._settle = resolve;
+            save();
+        });
+    }
+
+    /** Ends what `smokeSave()` waits for, if anything does. */
+    function settle(how: string) {
+        const resolve = dialog._settle;
+        if (resolve) {
+            dialog._settle = null;
+            resolve(how);
+        }
     }
 
     /** The dialog's size as it stands, and the editor's with it. */
@@ -294,6 +354,7 @@ Kirigami.Dialog {
     }
 
     function openRuntimeViewer() {
+        document = "profile";
         profileUid = "";
         profileName = "";
         titleText = "";
@@ -314,8 +375,62 @@ Kirigami.Dialog {
         });
     }
 
+    /**
+     * Opens the DNS overwrite file, `dns_config.yaml`, with the overwrite's
+     * switch above it. Save writes what is typed when the core takes it, and
+     * puts the file in force for the profile in use while the overwrite is on
+     * for it.
+     */
+    function openDnsConfig() {
+        openDnsDocument();
+        Api.getDnsConfigContent().then(function (content) {
+            showText(typeof content === "string" ? content : "");
+        }, function (err) {
+            validationSeverity = "error";
+            validationMessage = dialog.describeFailure(err);
+        });
+    }
+
+    // The DNS overwrite file opened, empty, with its switch as the configuration has it.
+    function openDnsDocument() {
+        document = "dns";
+        profileUid = "";
+        profileName = "";
+        titleText = I18n.t("kde.settings.dnsConfig");
+        hint = I18n.t("kde.settings.dnsWarning");
+        syntaxDefinition = "YAML";
+        readOnly = false;
+        dnsEnabled = dialog.overwriteEnabled();
+        validationSeverity = "";
+        validationMessage = "";
+        editor.text = "";
+        loadedText = "";
+        openedElsewhere = false;
+        open();
+    }
+
+    /**
+     * Whether the overwrite is on for the profile in use. The state is kept
+     * for each profile; before a profile has one of its own, the general
+     * setting counts, as in Clash Verge Rev.
+     */
+    function overwriteEnabled(): bool {
+        const config = VergeStore.config;
+        const uid = ProfilesStore.current;
+        if (!config || uid.length === 0)
+            return false;
+        const own = config.profile_dns_settings ? config.profile_dns_settings[uid] : null;
+        return (own && own.enabled !== undefined) ? Boolean(own.enabled) : Boolean(config.enable_dns_settings);
+    }
+
     function save() {
-        if (readOnly || saving || !profileUid)
+        if (readOnly || saving)
+            return;
+        if (document === "dns") {
+            saveDnsFile();
+            return;
+        }
+        if (!profileUid)
             return;
         saving = true;
         validationSeverity = "";
@@ -326,26 +441,140 @@ Kirigami.Dialog {
                 Notice.success(I18n.t("kde.profiles.validationValid"), profileName);
                 ProfilesStore.refresh();
                 dialog.close();
-            } else if (outcome.status === "invalid") {
-                validationSeverity = "error";
-                validationMessage = I18n.t("kde.profiles.validationInvalid", {
-                    "kind": outcome.kind || "invalid",
-                    "message": outcome.message || ""
-                });
-            } else if (outcome.status === "busy") {
-                validationSeverity = "warning";
-                validationMessage = I18n.t("kde.profiles.validationBusy");
+                settle("saved");
             } else {
-                validationSeverity = "warning";
-                validationMessage = I18n.t("kde.profiles.validationSkipped", {
-                    "reason": outcome.reason || ""
-                });
+                showNotValid(outcome);
+                settle("refused");
             }
         }, function (err) {
             saving = false;
             validationSeverity = "error";
             validationMessage = dialog.describeFailure(err);
+            settle("failed");
         });
+    }
+
+    /**
+     * Saves the DNS overwrite file as typed, then the overwrite's switch for
+     * the profile in use. The core's word on the file comes first: what it
+     * refuses stays out of the file and in the editor. While the overwrite is
+     * on for the profile, the backend puts the file in force as it saves.
+     */
+    function saveDnsFile() {
+        const wasEnabled = dialog.overwriteEnabled();
+        saving = true;
+        validationSeverity = "";
+        validationMessage = "";
+        Api.saveDnsConfigFile(editor.text, wasEnabled).then(function (outcome) {
+            if (outcome && outcome.status !== "valid") {
+                saving = false;
+                showNotValid(outcome);
+                settle("refused");
+                return null;
+            }
+            if (dnsEnabled === wasEnabled)
+                return null;
+            return dialog.setOverwrite(dnsEnabled, null);
+        }).then(function () {
+            saving = false;
+            loadedText = editor.text;
+            Notice.success(I18n.t("kde.settings.dnsSaved"), "");
+            dialog.close();
+            settle("saved");
+        }, function (err) {
+            saving = false;
+            validationSeverity = "error";
+            validationMessage = dialog.describeFailure(err);
+            settle("failed");
+        });
+    }
+
+    /**
+     * Switches the overwrite for the profile in use, and with it the file.
+     * A subscription with DNS settings of its own is not overridden before
+     * the question is answered; `confirmation` is the answer, the source the
+     * backend asked about.
+     */
+    function setOverwrite(on: bool, confirmation: var): var {
+        return Api.setDnsOverride(ProfilesStore.current, on, confirmation).then(function (outcome) {
+            if (!on || !outcome || outcome.status !== "confirmation_required")
+                return null;
+            return dialog.askToEnableAnyway().then(function (yes) {
+                return yes ? dialog.setOverwrite(true, outcome.source) : null;
+            });
+        });
+    }
+
+    /** The question Clash Verge Rev asks before the overwrite replaces the DNS settings a subscription ships with; true for "enable anyway". */
+    function askToEnableAnyway(): var {
+        return new Promise(function (resolve) {
+            dialog._protection = resolve;
+            protectionDialog.open();
+        });
+    }
+
+    /** Where the question is answered for `askToEnableAnyway()`; nothing while none waits. */
+    property var _protection: null
+
+    function answerProtection(yes: bool) {
+        const answer = dialog._protection;
+        if (answer) {
+            dialog._protection = null;
+            answer(yes);
+        }
+    }
+
+    // ---- The question, for the self-test ----
+
+    /** Whether the question is open, and what its two buttons say. */
+    function smokeProtectionState(): var {
+        const ok = protectionDialog.standardButton(Kirigami.Dialog.Ok);
+        const cancel = protectionDialog.standardButton(Kirigami.Dialog.Cancel);
+        return {
+            "open": protectionDialog.visible,
+            "title": protectionDialog.title,
+            // How wide and high the question is, and whether it lies inside the window.
+            "width": protectionDialog.width,
+            "height": protectionDialog.height,
+            "inside": protectionDialog.x >= -0.5 && protectionDialog.y >= -0.5
+                && protectionDialog.x + protectionDialog.width <= protectionDialog.parent.width + 0.5
+                && protectionDialog.y + protectionDialog.height <= protectionDialog.parent.height + 0.5,
+            "ok": ok ? ok.text : "",
+            "cancel": cancel ? cancel.text : "",
+            // The question lies above the editor, which stays open under it.
+            "overEditor": protectionDialog.visible && visible
+        };
+    }
+
+    /**
+     * Answers the open question as pressing its button does: "enable anyway"
+     * accepts the question and "keep disabled" rejects it, as the toolkit's
+     * standard buttons do.
+     */
+    function smokeAnswerProtection(yes: bool) {
+        if (yes)
+            protectionDialog.accept();
+        else
+            protectionDialog.reject();
+    }
+
+    /** Shows why the backend did not take a file as saved: it is not valid, the check was busy, or it was skipped. */
+    function showNotValid(outcome) {
+        if (outcome.status === "invalid") {
+            validationSeverity = "error";
+            validationMessage = I18n.t("kde.profiles.validationInvalid", {
+                "kind": outcome.kind || "invalid",
+                "message": outcome.message || ""
+            });
+        } else if (outcome.status === "busy") {
+            validationSeverity = "warning";
+            validationMessage = I18n.t("kde.profiles.validationBusy");
+        } else {
+            validationSeverity = "warning";
+            validationMessage = I18n.t("kde.profiles.validationSkipped", {
+                "reason": outcome.reason || ""
+            });
+        }
     }
 
     /** Why the backend refused a save: in the user's language where the app names the reason, as it says otherwise. */
@@ -367,7 +596,8 @@ Kirigami.Dialog {
         Kirigami.Action {
             text: I18n.t("kde.profiles.openElsewhere")
             icon.name: "document-open"
-            visible: !dialog.readOnly
+            // A profile's file has a program of its kind to open it with; the DNS overwrite file is not one to open elsewhere.
+            visible: !dialog.readOnly && dialog.document === "profile"
             onTriggered: dialog.openElsewhere()
         },
         Kirigami.Action {
@@ -391,6 +621,17 @@ Kirigami.Dialog {
     ColumnLayout {
         spacing: Kirigami.Units.smallSpacing
         height: Math.max(implicitHeight, dialog.contentItem.height)
+
+        // The DNS overwrite's switch, for the profile in use; it is saved with the file.
+        QQC2.CheckBox {
+            id: dnsSwitch
+            Layout.fillWidth: true
+            visible: dialog.document === "dns"
+            enabled: dialog.hasProfile
+            text: I18n.t("kde.settings.dnsConfig")
+            checked: dialog.dnsEnabled
+            onToggled: dialog.dnsEnabled = checked
+        }
 
         Kirigami.InlineMessage {
             Layout.fillWidth: true
@@ -447,5 +688,52 @@ Kirigami.Dialog {
                 }
             }
         }
+    }
+
+    // What Clash Verge Rev asks before the overwrite replaces the DNS settings
+    // a subscription ships with: to enable it all the same, or to keep it off.
+    Kirigami.Dialog {
+        id: protectionDialog
+
+        // A question is a dialog of its own size, not a band across the window:
+        // the message wraps in a column of a fixed width. Kirigami's own prompt
+        // has no width to give: its message counts as one line, and the dialog
+        // grows with it to the width of the window.
+        preferredWidth: Math.min(480, (parent ? parent.width : 900) - Kirigami.Units.largeSpacing * 8)
+        padding: Kirigami.Units.largeSpacing
+        title: I18n.t("kde.settings.dnsProtectionTitle")
+        standardButtons: Kirigami.Dialog.Ok | Kirigami.Dialog.Cancel
+
+        ColumnLayout {
+            spacing: Kirigami.Units.largeSpacing
+
+            Kirigami.Icon {
+                source: "data-warning"
+                Layout.preferredWidth: Kirigami.Units.iconSizes.medium
+                Layout.preferredHeight: Kirigami.Units.iconSizes.medium
+                Layout.alignment: Qt.AlignTop
+            }
+
+            QQC2.Label {
+                Layout.fillWidth: true
+                Layout.preferredWidth: 400
+                Layout.maximumWidth: 400
+                wrapMode: Text.WordWrap
+                text: I18n.t("kde.settings.dnsProtectionMessage")
+            }
+        }
+
+        Component.onCompleted: {
+            standardButton(Kirigami.Dialog.Ok).text = Qt.binding(function () {
+                return I18n.t("kde.settings.dnsProtectionEnable");
+            });
+            standardButton(Kirigami.Dialog.Cancel).text = Qt.binding(function () {
+                return I18n.t("kde.settings.dnsProtectionKeep");
+            });
+        }
+        onAccepted: dialog.answerProtection(true)
+        onRejected: dialog.answerProtection(false)
+        // Closed in any other way, the question counts as keeping the overwrite off.
+        onClosed: dialog.answerProtection(false)
     }
 }

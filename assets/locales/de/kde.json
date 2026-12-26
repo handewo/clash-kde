@@ -264,6 +264,12 @@
     "portsConfigDesc": "Gemischte, SOCKS5-, HTTP-, Redir- und TProxy-Ports",
     "dnsConfig": "DNS-Überschreibung",
     "dnsConfigDesc": "Eigene DNS-YAML-Überschreibung bearbeiten und prüfen",
+    "dnsWarning": "Wenn Sie mit diesen Einstellungen nicht vertraut sind, ändern Sie sie bitte nicht und lassen Sie die DNS-Überschreibung deaktiviert.",
+    "dnsSaved": "DNS-Einstellungen wurden gespeichert",
+    "dnsProtectionTitle": "DNS-Überschreibung aktivieren?",
+    "dnsProtectionMessage": "Dieses Abonnement enthält eigene DNS-Einstellungen. Die DNS-Überschreibung kann sie ersetzen, sodass Knoten keine Verbindung herstellen oder manche Websites nicht laden. Trotzdem aktivieren?",
+    "dnsProtectionEnable": "Trotzdem aktivieren",
+    "dnsProtectionKeep": "Deaktiviert lassen",
     "coreConfig": "Kern & Geo-Daten",
     "coreConfigDesc": "Zwischen Release- und Alpha-Kern wechseln, den Kern aktualisieren, GeoIP/GeoSite aktualisieren",
     "externalCtrlConfig": "Externer Controller, CORS & Weboberfläche",
@@ -340,7 +346,6 @@
     "cvrNotFound": "An diesem Pfad wurden keine Daten von Clash Verge Rev gefunden",
     "cvrMigrate": "Daten importieren",
     "browse": "Durchsuchen …",
-    "apply": "Anwenden",
     "add": "Hinzufügen",
     "clear": "Leeren",
     "open": "Öffnen",
@@ -419,9 +424,6 @@
     "routeExcludeAddressHint": "Es werden nur IPv4-/IPv6-CIDR-Blöcke unterstützt, z. B. 192.168.0.0/16 oder fd00::/8",
     "routeExcludeAddressInvalid": "Bitte geben Sie einen gültigen CIDR-Block ein",
     "resetToDefault": "Auf Standardwerte zurücksetzen"
-  },
-  "dns": {
-    "invalid": "Die DNS-Konfiguration ist ungültig"
   },
   "core": {
     "switchedTo": "Kern zu {{name}} gewechselt",

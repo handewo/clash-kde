@@ -274,8 +274,10 @@ QtObject {
     function probeListener(probe: var): var { return invoke("probe_listener", { "probe": probe }); }
     function saveProxyPorts(settings: var): var { return invoke("save_proxy_ports", { "settings": settings }); }
     function getDnsConfigContent(): var { return invoke("get_dns_config_content", {}); }
-    function saveDnsConfig(dnsConfig: var): var { return invoke("save_dns_config", { "dns_config": dnsConfig }); }
-    function validateDnsConfig(): var { return invoke("validate_dns_config", {}); }
+    /** Writes the DNS overwrite file as typed, when the core takes it; with `apply`, puts it in force at once. */
+    function saveDnsConfigFile(fileData: string, apply: bool): var {
+        return invoke("save_dns_config_file", { "file_data": fileData, "apply": apply });
+    }
     function applyDnsConfig(apply: bool): var { return invoke("apply_dns_config", { "apply": apply }); }
     function setDnsOverride(profileUid: string, enabled: bool, confirmation: var): var {
         return invoke("set_dns_override", {

@@ -20,7 +20,13 @@
 # (popover-traffic.png). The TUN settings are captured as they open and, as
 # dialog-settings-small.png, in the smallest window, where the dialog scrolls;
 # they are checked as well: the four stacks, what is saved, addresses that are
-# refused, the defaults. The exit code is the application's:
+# refused, the defaults. The DNS overwrite is captured as its editor opens
+# (dialog-dns.png) and checked: the file under its switch in the editor the
+# Profiles page edits files with, what the core refuses left out of the file
+# and what it takes written, the file in force with the overwrite on, and
+# the question asked before a subscription's own DNS settings are overridden
+# (dialog-dns-protection.png).
+# The exit code is the application's:
 # 0 pass, 1 a failed check, 2 timeout, 3 the UI never loaded.
 #
 # Last, the application is started again in the same data directory, once with

@@ -264,6 +264,12 @@
     "portsConfigDesc": "Puertos mixto, SOCKS5, HTTP, Redir y TProxy",
     "dnsConfig": "Sobrescritura de DNS",
     "dnsConfigDesc": "Editar y validar la sobrescritura DNS en YAML",
+    "dnsWarning": "Si no está familiarizado con estos ajustes, no los modifique y mantenga desactivada la Sobrescritura de DNS.",
+    "dnsSaved": "Configuración de DNS guardada",
+    "dnsProtectionTitle": "¿Activar la Sobrescritura de DNS?",
+    "dnsProtectionMessage": "Esta suscripción contiene ajustes de DNS personalizados. La Sobrescritura de DNS puede reemplazarlos e impedir que los nodos se conecten o que algunos sitios se carguen. ¿Activarla de todos modos?",
+    "dnsProtectionEnable": "Activar de todos modos",
+    "dnsProtectionKeep": "Mantener desactivada",
     "coreConfig": "Núcleo y GeoData",
     "coreConfigDesc": "Cambiar entre el núcleo Release y Alpha, actualizar el núcleo, actualizar GeoIP/GeoSite",
     "externalCtrlConfig": "Controlador externo, CORS e interfaz web",
@@ -340,7 +346,6 @@
     "cvrNotFound": "No se han encontrado datos de Clash Verge Rev en esta ruta",
     "cvrMigrate": "Importar datos",
     "browse": "Examinar…",
-    "apply": "Aplicar",
     "add": "Añadir",
     "clear": "Limpiar",
     "open": "Abrir",
@@ -419,9 +424,6 @@
     "routeExcludeAddressHint": "Solo se admiten bloques CIDR de IPv4/IPv6, como 192.168.0.0/16 o fd00::/8",
     "routeExcludeAddressInvalid": "Introduce un bloque CIDR válido",
     "resetToDefault": "Restablecer a los valores predeterminados"
-  },
-  "dns": {
-    "invalid": "La configuración de DNS no es válida"
   },
   "core": {
     "switchedTo": "Núcleo cambiado a {{name}}",

@@ -264,6 +264,12 @@
     "portsConfigDesc": "Port campuran, SOCKS5, HTTP, Redir, dan TProxy",
     "dnsConfig": "Timpa DNS",
     "dnsConfigDesc": "Edit dan validasi penimpaan YAML DNS kustom",
+    "dnsWarning": "Jika Anda tidak mengenal pengaturan ini, jangan mengubahnya dan biarkan penimpaan DNS nonaktif.",
+    "dnsSaved": "Pengaturan DNS disimpan",
+    "dnsProtectionTitle": "Aktifkan penimpaan DNS?",
+    "dnsProtectionMessage": "Langganan ini berisi pengaturan DNS kustom. Penimpaan DNS dapat menggantikannya, sehingga node tidak dapat terhubung atau beberapa situs tidak dapat dimuat. Tetap aktifkan?",
+    "dnsProtectionEnable": "Tetap aktifkan",
+    "dnsProtectionKeep": "Biarkan nonaktif",
     "coreConfig": "Inti & GeoData",
     "coreConfigDesc": "Beralih inti Release / Alpha, tingkatkan inti, perbarui GeoIP/GeoSite",
     "externalCtrlConfig": "Pengendali Eksternal, CORS & Web UI",
@@ -340,7 +346,6 @@
     "cvrNotFound": "Data Clash Verge Rev tidak ditemukan di jalur ini",
     "cvrMigrate": "Impor Data",
     "browse": "Jelajahi…",
-    "apply": "Terapkan",
     "add": "Tambah",
     "clear": "Bersihkan",
     "open": "Buka",
@@ -419,9 +424,6 @@
     "routeExcludeAddressHint": "Hanya CIDR IPv4/IPv6 yang didukung, seperti 192.168.0.0/16 atau fd00::/8",
     "routeExcludeAddressInvalid": "Masukkan blok CIDR yang valid",
     "resetToDefault": "Setel Ulang ke Default"
-  },
-  "dns": {
-    "invalid": "Konfigurasi DNS tidak valid"
   },
   "core": {
     "switchedTo": "Inti dialihkan ke {{name}}",

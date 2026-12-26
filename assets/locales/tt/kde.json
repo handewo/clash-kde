@@ -264,6 +264,12 @@
     "portsConfigDesc": "Катнаш, SOCKS5, HTTP, Redir һәм TProxy тыңлаучылары",
     "dnsConfig": "DNS-ны кабаттан язу",
     "dnsConfigDesc": "Үз DNS кабаттан язуын YAML форматында үзгәртү һәм тикшерү",
+    "dnsWarning": "Әгәр бу көйләүләр белән таныш булмасаңыз, үзгәртмәгез һәм DNS-ны кабаттан язуны сүнгән килеш калдырыгыз.",
+    "dnsSaved": "DNS көйләүләре сакланды",
+    "dnsProtectionTitle": "DNS-ны кабаттан язуны кабызыргамы?",
+    "dnsProtectionMessage": "Бу язылуда үз DNS көйләүләре бар. DNS-ны кабаттан язу аларның урынына керә ала, нәтиҗәдә төеннәр тоташа алмый яки кайбер сайтлар ачылмый. Шуңа карамастан кабызыргамы?",
+    "dnsProtectionEnable": "Шуңа карамастан кабызу",
+    "dnsProtectionKeep": "Сүнгән килеш калдыру",
     "coreConfig": "Ядро һәм GeoData",
     "coreConfigDesc": "Release / Alpha ядросына күчү, ядроны яңарту, GeoIP/GeoSite яңарту",
     "externalCtrlConfig": "Тышкы контроллер, CORS һәм Web UI",
@@ -340,7 +346,6 @@
     "cvrNotFound": "Бу юлда Clash Verge Rev мәгълүматы табылмады",
     "cvrMigrate": "Мәгълүматны импортлау",
     "browse": "Карау…",
-    "apply": "Куллану",
     "add": "Өстәү",
     "clear": "Чистарту",
     "open": "Ачу",
@@ -419,9 +424,6 @@
     "routeExcludeAddressHint": "IPv4/IPv6 CIDR блоклары гына хуплана, мәсәлән 192.168.0.0/16 яки fd00::/8",
     "routeExcludeAddressInvalid": "Дөрес CIDR блогын кертегез",
     "resetToDefault": "Башлангычка кайтару"
-  },
-  "dns": {
-    "invalid": "DNS конфигурациясе яраксыз"
   },
   "core": {
     "switchedTo": "Ядро алмаштырылды: {{name}}",

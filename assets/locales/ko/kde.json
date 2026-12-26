@@ -264,6 +264,12 @@
     "portsConfigDesc": "혼합, SOCKS5, HTTP, Redir, TProxy 리스너",
     "dnsConfig": "DNS 덮어쓰기",
     "dnsConfigDesc": "사용자 지정 DNS YAML 덮어쓰기를 편집하고 검사합니다",
+    "dnsWarning": "이 설정에 익숙하지 않다면 변경하지 말고 DNS 덮어쓰기를 꺼진 상태로 두세요.",
+    "dnsSaved": "DNS 설정이 저장되었습니다",
+    "dnsProtectionTitle": "DNS 덮어쓰기를 켤까요?",
+    "dnsProtectionMessage": "이 구독에는 자체 DNS 설정이 있습니다. DNS 덮어쓰기가 이를 대체하여 노드가 연결되지 않거나 일부 웹 사이트가 로드되지 않을 수 있습니다. 그래도 켤까요?",
+    "dnsProtectionEnable": "그래도 켜기",
+    "dnsProtectionKeep": "꺼진 상태로 두기",
     "coreConfig": "코어 및 GeoData",
     "coreConfigDesc": "안정 / 알파 코어 전환, 코어 업그레이드, GeoIP/GeoSite 업데이트",
     "externalCtrlConfig": "외부 컨트롤러, CORS 및 Web UI",
@@ -340,7 +346,6 @@
     "cvrNotFound": "이 경로에서 Clash Verge Rev 데이터를 찾지 못했습니다",
     "cvrMigrate": "데이터 가져오기",
     "browse": "찾아보기…",
-    "apply": "적용",
     "add": "추가",
     "clear": "지우기",
     "open": "열기",
@@ -419,9 +424,6 @@
     "routeExcludeAddressHint": "IPv4/IPv6 CIDR만 지원합니다. 예: 192.168.0.0/16 또는 fd00::/8",
     "routeExcludeAddressInvalid": "유효한 CIDR 대역을 입력하세요",
     "resetToDefault": "기본값으로 재설정"
-  },
-  "dns": {
-    "invalid": "DNS 설정이 올바르지 않습니다"
   },
   "core": {
     "switchedTo": "코어를 {{name}}(으)로 전환했습니다",

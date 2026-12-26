@@ -264,6 +264,12 @@
     "portsConfigDesc": "مستمعات المختلط وSOCKS5 وHTTP وRedir وTProxy",
     "dnsConfig": "تجاوز DNS",
     "dnsConfigDesc": "تحرير تجاوز تهيئة DNS المخصص بصيغة YAML والتحقق منه",
+    "dnsWarning": "إذا لم تكن على دراية بهذه الإعدادات، فيرجى عدم تعديلها والإبقاء على تجاوز DNS معطلًا.",
+    "dnsSaved": "تم حفظ إعدادات DNS",
+    "dnsProtectionTitle": "هل تريد تفعيل تجاوز DNS؟",
+    "dnsProtectionMessage": "يحتوي هذا الاشتراك على إعدادات DNS مخصصة. قد يحل تجاوز DNS محلها، فلا تتمكن العقد من الاتصال أو لا تُحمَّل بعض المواقع. هل تريد تفعيله على أي حال؟",
+    "dnsProtectionEnable": "تفعيل على أي حال",
+    "dnsProtectionKeep": "الإبقاء على التعطيل",
     "coreConfig": "النواة والبيانات الجغرافية",
     "coreConfigDesc": "التبديل بين نواة الإصدار المستقر / التجريبي، وترقية النواة، وتحديث GeoIP/GeoSite",
     "externalCtrlConfig": "وحدة التحكم الخارجية وCORS وواجهة الويب",
@@ -340,7 +346,6 @@
     "cvrNotFound": "لم يُعثر على بيانات Clash Verge Rev في هذا المسار",
     "cvrMigrate": "استيراد البيانات",
     "browse": "استعراض…",
-    "apply": "تطبيق",
     "add": "إضافة",
     "clear": "مسح",
     "open": "فتح",
@@ -419,9 +424,6 @@
     "routeExcludeAddressHint": "يتم دعم CIDR لـ IPv4/IPv6 فقط، مثل 192.168.0.0/16 أو fd00::/8",
     "routeExcludeAddressInvalid": "يرجى إدخال نطاق CIDR صالح",
     "resetToDefault": "إعادة تعيين إلى الافتراضي"
-  },
-  "dns": {
-    "invalid": "إعدادات DNS غير صالحة"
   },
   "core": {
     "switchedTo": "تم التبديل إلى النواة {{name}}",

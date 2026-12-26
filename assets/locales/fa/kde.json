@@ -264,6 +264,12 @@
     "portsConfigDesc": "شنونده‌های ترکیبی، SOCKS5، HTTP، Redir و TProxy",
     "dnsConfig": "بازنویسی DNS",
     "dnsConfigDesc": "ویرایش و اعتبارسنجی بازنویسی سفارشی YAML مربوط به DNS",
+    "dnsWarning": "اگر با این تنظیمات آشنا نیستید، لطفاً آن‌ها را تغییر ندهید و بازنویسی DNS را غیرفعال بگذارید.",
+    "dnsSaved": "تنظیمات DNS ذخیره شد",
+    "dnsProtectionTitle": "بازنویسی DNS فعال شود؟",
+    "dnsProtectionMessage": "این اشتراک دارای تنظیمات DNS سفارشی است. بازنویسی DNS ممکن است جایگزین آن‌ها شود و باعث شود گره‌ها متصل نشوند یا برخی وب‌سایت‌ها بارگذاری نشوند. باز هم فعال شود؟",
+    "dnsProtectionEnable": "به‌هرحال فعال شود",
+    "dnsProtectionKeep": "غیرفعال بماند",
     "coreConfig": "هسته و GeoData",
     "coreConfigDesc": "تعویض هسته نسخه نهایی / آلفا، ارتقاء هسته، به‌روزرسانی GeoIP/GeoSite",
     "externalCtrlConfig": "کنترل‌کننده خارجی، CORS و رابط وب",
@@ -340,7 +346,6 @@
     "cvrNotFound": "داده‌ای از Clash Verge Rev در این مسیر پیدا نشد",
     "cvrMigrate": "وارد کردن داده‌ها",
     "browse": "مرور کردن…",
-    "apply": "اعمال",
     "add": "افزودن",
     "clear": "پاک کردن",
     "open": "باز کردن",
@@ -419,9 +424,6 @@
     "routeExcludeAddressHint": "فقط CIDRهای IPv4/IPv6 پشتیبانی می‌شوند، مانند 192.168.0.0/16 یا fd00::/8",
     "routeExcludeAddressInvalid": "لطفاً یک محدوده CIDR معتبر وارد کنید",
     "resetToDefault": "بازنشانی به پیش‌فرض"
-  },
-  "dns": {
-    "invalid": "پیکربندی DNS نامعتبر است"
   },
   "core": {
     "switchedTo": "هسته به {{name}} تغییر کرد",

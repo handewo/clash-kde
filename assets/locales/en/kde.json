@@ -264,6 +264,12 @@
     "portsConfigDesc": "Mixed, SOCKS5, HTTP, Redir, and TProxy listeners",
     "dnsConfig": "DNS Overwrite",
     "dnsConfigDesc": "Edit and validate custom DNS YAML override",
+    "dnsWarning": "If you are not familiar with these settings, please do not modify them and keep DNS Overwrite disabled",
+    "dnsSaved": "DNS settings saved",
+    "dnsProtectionTitle": "Enable DNS Overwrite?",
+    "dnsProtectionMessage": "This subscription contains custom DNS settings. DNS Overwrite may replace them, preventing nodes from connecting or some websites from loading. Enable it anyway?",
+    "dnsProtectionEnable": "Enable anyway",
+    "dnsProtectionKeep": "Keep disabled",
     "coreConfig": "Core & GeoData",
     "coreConfigDesc": "Switch Release / Alpha core, upgrade core, update GeoIP/GeoSite",
     "externalCtrlConfig": "External Controller, CORS & Web UI",
@@ -340,7 +346,6 @@
     "cvrNotFound": "No Clash Verge Rev data found at this path",
     "cvrMigrate": "Import Data",
     "browse": "Browse…",
-    "apply": "Apply",
     "add": "Add",
     "clear": "Clear",
     "open": "Open",
@@ -419,9 +424,6 @@
     "routeExcludeAddressHint": "Only IPv4/IPv6 CIDR is supported, such as 192.168.0.0/16 or fd00::/8",
     "routeExcludeAddressInvalid": "Please enter a valid CIDR block",
     "resetToDefault": "Reset to default"
-  },
-  "dns": {
-    "invalid": "The DNS configuration is invalid"
   },
   "core": {
     "switchedTo": "Switched core to {{name}}",

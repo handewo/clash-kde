@@ -31,15 +31,21 @@ FormCard.FormCardPage {
     readonly property var themeModes: ["system", "light", "dark"]
     readonly property var startPages: ["proxies", "profiles", "connections", "rules", "logs", "unlock", "settings"]
 
-    // Hooks of the headless self-test (`--smoke`): it captures the TUN settings
-    // and opens the list of languages in the smallest window, where the last of
-    // them has to be on show as much as the first.
+    // Hooks of the headless self-test (`--smoke`): it captures the TUN settings,
+    // opens the list of languages in the smallest window, where the last of
+    // them has to be on show as much as the first, and exercises the DNS
+    // overwrite editor.
     function smokeOpenDialog() {
         tunDialog.loadAndOpen();
     }
 
     function smokeCloseDialog() {
         tunDialog.close();
+    }
+
+    /** The DNS overwrite editor, for the self-test. */
+    function smokeDnsEditor() {
+        return dnsEditor;
     }
 
     function smokeIsDialogOpen(): bool {
@@ -337,7 +343,7 @@ FormCard.FormCardPage {
             text: I18n.t("kde.settings.dnsConfig")
             description: I18n.t("kde.settings.dnsConfigDesc")
             icon.name: "network-workgroup"
-            onClicked: dnsDialog.loadAndOpen()
+            onClicked: dnsEditor.openDnsConfig()
         }
 
         FormCard.FormDelegateSeparator {}
@@ -602,6 +608,7 @@ FormCard.FormCardPage {
     TunnelsDialog { id: tunnelsDialog }
     BackupDialog { id: backupDialog }
     HotkeysDialog { id: hotkeysDialog }
-    DnsDialog { id: dnsDialog }
+    // The DNS overwrite is edited in the editor the Profiles page edits files with.
+    CodeEditorDialog { id: dnsEditor }
     CvrImportDialog { id: cvrImportDialog }
 }

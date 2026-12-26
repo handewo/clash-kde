@@ -264,6 +264,12 @@
     "portsConfigDesc": "混合、SOCKS5、HTTP、Redir 与 TProxy 监听端口",
     "dnsConfig": "DNS 覆写",
     "dnsConfigDesc": "编辑并校验自定义 DNS YAML 配置",
+    "dnsWarning": "如果不熟悉这些设置，请勿修改，并保持 DNS 覆写关闭。",
+    "dnsSaved": "DNS 设置已保存",
+    "dnsProtectionTitle": "是否开启 DNS 覆写？",
+    "dnsProtectionMessage": "当前订阅包含自定义 DNS 配置。开启 DNS 覆写可能覆盖这些配置，导致节点无法连接或部分网站无法访问。是否仍要开启？",
+    "dnsProtectionEnable": "仍然开启",
+    "dnsProtectionKeep": "保持关闭",
     "coreConfig": "内核与地理数据库",
     "coreConfigDesc": "切换正式版 / Alpha 内核、升级内核、更新 GeoIP/GeoSite",
     "externalCtrlConfig": "外部控制、CORS 与 Web UI",
@@ -340,7 +346,6 @@
     "cvrNotFound": "该路径下未找到 Clash Verge Rev 数据",
     "cvrMigrate": "开始导入",
     "browse": "浏览…",
-    "apply": "应用",
     "add": "添加",
     "clear": "清空",
     "open": "打开",
@@ -419,9 +424,6 @@
     "routeExcludeAddressHint": "仅支持 IPv4/IPv6 CIDR，例如 192.168.0.0/16 或 fd00::/8",
     "routeExcludeAddressInvalid": "请输入有效的 CIDR 网段",
     "resetToDefault": "重置为默认值"
-  },
-  "dns": {
-    "invalid": "DNS 配置无效"
   },
   "core": {
     "switchedTo": "已切换内核为 {{name}}",

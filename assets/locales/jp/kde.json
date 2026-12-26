@@ -264,6 +264,12 @@
     "portsConfigDesc": "混合、SOCKS5、HTTP、Redir、TProxy のリスナー",
     "dnsConfig": "DNS 上書き",
     "dnsConfigDesc": "カスタム DNS 上書き YAML を編集して検証します",
+    "dnsWarning": "これらの設定に詳しくない場合は、変更せずに DNS 上書きを無効のままにしてください。",
+    "dnsSaved": "DNS設定が保存されました。",
+    "dnsProtectionTitle": "DNS 上書きを有効にしますか？",
+    "dnsProtectionMessage": "このサブスクリプションには独自の DNS 設定が含まれています。DNS 上書きによりそれらが置き換えられ、ノードに接続できなくなったり一部のサイトが読み込めなくなったりする可能性があります。それでも有効にしますか？",
+    "dnsProtectionEnable": "それでも有効にする",
+    "dnsProtectionKeep": "無効のままにする",
     "coreConfig": "コアと GeoData",
     "coreConfigDesc": "Release / Alpha コアの切り替え、コアのアップグレード、GeoIP/GeoSite の更新",
     "externalCtrlConfig": "外部コントローラー、CORS、Web UI",
@@ -340,7 +346,6 @@
     "cvrNotFound": "このパスに Clash Verge Rev のデータは見つかりませんでした",
     "cvrMigrate": "データをインポート",
     "browse": "参照…",
-    "apply": "適用",
     "add": "追加",
     "clear": "クリア",
     "open": "開く",
@@ -419,9 +424,6 @@
     "routeExcludeAddressHint": "IPv4/IPv6 の CIDR のみ対応しています。例: 192.168.0.0/16、fd00::/8",
     "routeExcludeAddressInvalid": "有効な CIDR ブロックを入力してください",
     "resetToDefault": "デフォルト値にリセット"
-  },
-  "dns": {
-    "invalid": "DNS の設定が無効です"
   },
   "core": {
     "switchedTo": "コアを {{name}} に切り替えました",

@@ -121,6 +121,95 @@ pub async fn save_dns_config(dns_config: crate::api::types::YamlMapping) -> CmdR
     Ok(())
 }
 
+/// Saves the DNS overwrite file as typed, in place of what it held, and says
+/// whether the core takes the new text. What it does not take is not left in
+/// the file: the text that was there is put back.
+///
+/// The file has to hold a mapping, the `dns` section of a configuration, as
+/// `apply_dns_config` reads it: anything else is refused before it is written.
+/// Then its syntax is checked as that of a fragment. With `apply` the file is
+/// put in force at once, and put back when that fails.
+pub async fn save_dns_config_file(file_data: std::string::String, apply: bool) -> CmdResult<ValidationOutcome> {
+    let file_data: String = file_data.into();
+    if let Err(reason) = dns_mapping(&file_data) {
+        return Ok(ValidationOutcome::invalid_from_message(reason));
+    }
+
+    let dns_path = dirs::app_home_dir().stringify_err()?.join(constants::files::DNS_CONFIG);
+    let (outcome, previous) = save_checked_file(&dns_path, &file_data, async |path: &str| {
+        CoreConfigValidator::validate_config_file_outcome(path, Some(true)).await
+    })
+    .await?;
+    if !outcome.is_valid() {
+        logging!(warn, Type::Config, "DNS config refused: {outcome}");
+        return Ok(outcome);
+    }
+    logging!(info, Type::Config, "DNS config saved to {dns_path:?}");
+
+    if !apply {
+        return Ok(ValidationOutcome::Valid);
+    }
+
+    if let Err(error) = apply_dns_config(true).await {
+        logging!(error, Type::Config, "the DNS config could not be put in force: {error}");
+        restore_file(&dns_path, previous.as_deref()).await?;
+        return Err(error);
+    }
+
+    Ok(ValidationOutcome::Valid)
+}
+
+/// The mapping the DNS overwrite file has to hold, or why a text is not one.
+fn dns_mapping(text: &str) -> std::result::Result<serde_yaml_ng::Mapping, std::string::String> {
+    serde_yaml_ng::from_str::<serde_yaml_ng::Mapping>(text).map_err(|error| {
+        format!("The file has to hold a mapping, as the `dns` section of a configuration does: {error}")
+    })
+}
+
+/// Writes `text` to a file and has `check` judge the file as it lies there.
+/// The outcome is the check's, with what the file held before. Unless the
+/// check takes the file, that is put back (the file is removed when it held
+/// nothing), and when the check itself fails nothing is left of the new text.
+async fn save_checked_file(
+    path: &std::path::Path,
+    text: &str,
+    check: impl AsyncFn(&str) -> anyhow::Result<ValidationOutcome>,
+) -> CmdResult<(ValidationOutcome, Option<std::string::String>)> {
+    let previous = match fs::read_to_string(path).await {
+        Ok(content) => Some(content),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+        Err(error) => return Err(CommandFailure::plain(error)),
+    };
+
+    fs::write(path, text).await.stringify_err()?;
+
+    let path_str = path.to_string_lossy();
+    let outcome = match check(&path_str).await {
+        Ok(outcome) => outcome,
+        Err(error) => {
+            restore_file(path, previous.as_deref()).await?;
+            return Err(error.to_string().into());
+        }
+    };
+    if !outcome.is_valid() {
+        restore_file(path, previous.as_deref()).await?;
+    }
+
+    Ok((outcome, previous))
+}
+
+/// Puts back what a file held, or removes it when there was none.
+async fn restore_file(path: &std::path::Path, text: Option<&str>) -> CmdResult {
+    match text {
+        Some(text) => fs::write(path, text).await.stringify_err(),
+        None => match fs::remove_file(path).await {
+            Ok(()) => Ok(()),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+            Err(error) => Err(CommandFailure::plain(error)),
+        },
+    }
+}
+
 pub fn take_dns_override_notice() -> bool {
     crate::config::dns::take_dns_override_notice()
 }
@@ -216,4 +305,89 @@ pub async fn validate_dns_config() -> CmdResult<ValidationOutcome> {
 pub async fn get_clash_logs() -> CmdResult<Vec<std::string::String>> {
     let logs = CoreManager::global().get_clash_logs().await.unwrap_or_default();
     Ok(logs)
+}
+
+#[cfg(test)]
+// A test stops at the first thing that is not as it expected.
+#[allow(clippy::expect_used, clippy::panic)]
+mod tests {
+    use super::{ValidationOutcome, dns_mapping, save_checked_file};
+
+    /// A check that ends at once with `outcome`, whatever file it is given.
+    fn always(outcome: ValidationOutcome) -> impl AsyncFn(&str) -> anyhow::Result<ValidationOutcome> {
+        move |_: &str| std::future::ready(Ok(outcome.clone()))
+    }
+
+    /// A check that cannot be run at all.
+    fn failing(_: &str) -> std::future::Ready<anyhow::Result<ValidationOutcome>> {
+        std::future::ready(Err(anyhow::anyhow!("the core could not be run")))
+    }
+
+    fn file(path: &std::path::Path) -> std::string::String {
+        std::fs::read_to_string(path).expect("the file can be read")
+    }
+
+    #[test]
+    fn the_dns_file_has_to_hold_a_mapping() {
+        assert!(dns_mapping("enable: true\nnameserver:\n  - 1.1.1.1\n").is_ok());
+        assert!(dns_mapping("{}\n").is_ok());
+        // Nothing written is an empty mapping, which overrides nothing.
+        assert!(dns_mapping("").expect("an empty file is an empty mapping").is_empty());
+        for text in ["- 1.1.1.1\n", "just text\n"] {
+            let reason = dns_mapping(text).expect_err("not a mapping");
+            assert!(reason.starts_with("The file has to hold a mapping"), "{reason}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_text_the_check_takes_is_written() {
+        let dir = tempfile::tempdir().expect("a folder of its own");
+        let path = dir.path().join("dns_config.yaml");
+        std::fs::write(&path, "enable: true\n").expect("written");
+        let (outcome, previous) = save_checked_file(&path, "enable: false\n", always(ValidationOutcome::Valid))
+            .await
+            .expect("saved");
+        assert!(outcome.is_valid());
+        assert_eq!(previous.as_deref(), Some("enable: true\n"));
+        assert_eq!(file(&path), "enable: false\n");
+    }
+
+    #[tokio::test]
+    async fn what_the_check_refuses_is_not_left_in_the_file() {
+        let dir = tempfile::tempdir().expect("a folder of its own");
+        let path = dir.path().join("dns_config.yaml");
+        std::fs::write(&path, "enable: true\n").expect("written");
+        let check = always(ValidationOutcome::invalid_from_message("YAML syntax error"));
+        let (outcome, previous) = save_checked_file(&path, "enable: [false\n", check)
+            .await
+            .expect("the check ran");
+        assert!(!outcome.is_valid());
+        assert_eq!(previous.as_deref(), Some("enable: true\n"));
+        assert_eq!(file(&path), "enable: true\n");
+    }
+
+    #[tokio::test]
+    async fn a_file_that_was_not_there_is_removed_again() {
+        let dir = tempfile::tempdir().expect("a folder of its own");
+        let path = dir.path().join("dns_config.yaml");
+        let check = always(ValidationOutcome::invalid_from_message("YAML syntax error"));
+        let (outcome, previous) = save_checked_file(&path, "enable: false\n", check)
+            .await
+            .expect("the check ran");
+        assert!(!outcome.is_valid());
+        assert!(previous.is_none(), "nothing was there before");
+        assert!(!path.exists(), "the refused text is not left as a new file");
+    }
+
+    #[tokio::test]
+    async fn a_check_that_cannot_run_leaves_the_file_as_it_was() {
+        let dir = tempfile::tempdir().expect("a folder of its own");
+        let path = dir.path().join("dns_config.yaml");
+        std::fs::write(&path, "enable: true\n").expect("written");
+        let error = save_checked_file(&path, "enable: false\n", failing)
+            .await
+            .expect_err("not checked");
+        assert!(error.detail.contains("the core could not be run"), "{error:?}");
+        assert_eq!(file(&path), "enable: true\n");
+    }
 }
