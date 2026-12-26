@@ -350,7 +350,7 @@
     "add": "新增",
     "clear": "清除",
     "open": "開啟",
-    "cvrImported": "已匯入 {{count}} 個檔案"
+    "cvrImported": "已匯入 {{count}} 個檔案。應用程式即將重新啟動。"
   },
   "unit": {
     "hour": "{{n}} 小時",

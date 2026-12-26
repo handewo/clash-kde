@@ -13,7 +13,12 @@ import org.kde.kirigami as Kirigami
 import io.github.handewo.clash_kde
 
 /**
- * One-click migration dialog from an existing Clash Verge Rev installation.
+ * Brings a Clash Verge Rev installation into this application: its profiles
+ * and its settings. The dialog looks for the installation, and imports it on
+ * request. What is imported is what the application shows from then on, and
+ * what it keeps; the rest that the files decide — the running core's
+ * configuration, TUN mode, the system proxy — is set up when the application
+ * starts, so it starts again after an import.
  */
 Kirigami.Dialog {
     id: dialog
@@ -22,42 +27,76 @@ Kirigami.Dialog {
     property bool busy: false
     property string errorMsg: ""
 
+    /**
+     * Whether the application starts again once the files are imported. The
+     * headless self-test, which has to go on itself, turns it off.
+     */
+    property bool restarts: true
+
+    /** Whether there is something to import and no import is running. */
+    readonly property bool canImport: !busy && Boolean(summary && summary.found)
+
     title: I18n.t("kde.settings.importCvr")
     preferredWidth: 520
     padding: Kirigami.Units.largeSpacing
     standardButtons: Kirigami.Dialog.NoButton
 
-    function loadAndOpen() {
+    /** Opens the dialog on whatever it finds by default; the promise says when it has looked. */
+    function loadAndOpen(): var {
         errorMsg = "";
         pathField.text = "";
-        detect(null);
         open();
+        return detect(null);
     }
 
-    function detect(customDir: var) {
-        Api.detectClashVergeRevData(customDir).then(function (res) {
+    /** Looks for an installation in `customDir`, or where one is to be expected; the promise says what was found. */
+    function detect(customDir: var): var {
+        return Api.detectClashVergeRevData(customDir).then(function (res) {
             summary = res;
             if (res && res.path && pathField.text.length === 0)
                 pathField.text = String(res.path);
+            return res;
         }, function (err) {
             errorMsg = (err && err.detail) ? String(err.detail) : "";
+            return null;
         });
     }
 
-    function runImport() {
+    /** Imports what the path names, as the button does; the promise says when that is over, with the report of it. */
+    function runImport(): var {
         busy = true;
         errorMsg = "";
-        Api.importFromClashVergeRev(pathField.text.trim() || null).then(function (report) {
+        return Api.importFromClashVergeRev(pathField.text.trim() || null).then(function (report) {
             busy = false;
             Notice.success(I18n.t("kde.settings.importCvr"), I18n.t("kde.m4.cvrImported", { "count": Number(report.copiedFiles || 0) }));
-            ProfilesStore.refresh();
-            VergeStore.refresh();
-            ClashStore.refresh();
-            dialog.close();
+            // Shown at once, for the moment before the application starts again.
+            return Promise.all([ProfilesStore.refresh(), VergeStore.refresh(), ClashStore.refresh()]).then(function () {
+                return report;
+            });
         }, function (err) {
             busy = false;
             errorMsg = (err && err.detail) ? String(err.detail) : "";
+            return null;
+        }).then(function (report) {
+            if (report)
+                dialog.close();
+            return report;
         });
+    }
+
+    /** Hook of the headless self-test: looks for an installation in `dir`, as choosing the folder with "Browse" does. */
+    function smokePointAt(dir: string): var {
+        pathField.text = dir;
+        return detect(dir);
+    }
+
+    // How long the notice of the import has on show before the window goes.
+    readonly property Timer restartTimer: Timer {
+        interval: 1500
+        repeat: false
+        onTriggered: Api.restartApp().then(null, function (err) {
+            Notice.error(I18n.t("kde.settings.importCvr"), (err && err.detail) ? String(err.detail) : "");
+        })
     }
 
     FolderDialog {
@@ -76,8 +115,14 @@ Kirigami.Dialog {
         Kirigami.Action {
             text: I18n.t("kde.m4.cvrMigrate")
             icon.name: "document-import"
-            enabled: !dialog.busy && Boolean(dialog.summary && dialog.summary.found)
-            onTriggered: dialog.runImport()
+            enabled: dialog.canImport
+            onTriggered: {
+                dialog.runImport().then(function (report) {
+                    // A moment for the notice, then the application starts again with what was imported.
+                    if (report && dialog.restarts)
+                        dialog.restartTimer.start();
+                });
+            }
         },
         Kirigami.Action {
             text: I18n.t("kde.profiles.close")

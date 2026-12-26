@@ -6,9 +6,9 @@
 //! `hysteria2://`), QR SVG generation, and deep-link import.
 
 use super::{CmdResult, CommandFailure, StringifyErr as _};
-use crate::config::{Config, MixedPort};
+use crate::config::{Config, IProfiles, IVerge, MixedPort};
 use crate::core::handle::Handle;
-use crate::utils::{dirs, qr, scheme};
+use crate::utils::{dirs, help, qr, scheme};
 use base64::Engine as _;
 use percent_encoding::percent_decode_str;
 use serde::{Deserialize, Serialize};
@@ -157,9 +157,54 @@ pub struct CvrImportReport {
     pub source_dir: String,
 }
 
-/// Copies `profiles/`, `profiles.yaml`, `config.yaml`, and `verge.yaml` from
-/// Clash Verge Rev into `clash-kde`'s data directory, keeping formats intact
-/// and refreshing in-memory state.
+/**
+ * The configuration files in Clash Verge Rev's directory that this application
+ * cannot read as it reads its own. Each is read the way the application reads
+ * it when it starts; one it cannot make sense of would leave it without its
+ * profiles or its settings then, so nothing is imported while there is one.
+ */
+async fn unreadable_cvr_files(dir: &Path) -> Vec<String> {
+    let mut problems = Vec::new();
+    let path = dir.join(dirs::PROFILE_YAML);
+    if path.is_file()
+        && let Err(error) = help::read_yaml::<IProfiles>(&path).await
+    {
+        problems.push(format!(
+            "the profile list of Clash Verge Rev ({}) cannot be read: {error:#}",
+            dirs::PROFILE_YAML
+        ));
+    }
+    let path = dir.join(dirs::VERGE_CONFIG);
+    if path.is_file()
+        && let Err(error) = help::read_yaml::<IVerge>(&path).await
+    {
+        problems.push(format!(
+            "the settings of Clash Verge Rev ({}) cannot be read: {error:#}",
+            dirs::VERGE_CONFIG
+        ));
+    }
+    let path = dir.join(dirs::CLASH_CONFIG);
+    if path.is_file()
+        && let Err(error) = help::read_mapping(&path).await
+    {
+        problems.push(format!(
+            "the core configuration of Clash Verge Rev ({}) cannot be read: {error:#}",
+            dirs::CLASH_CONFIG
+        ));
+    }
+    problems
+}
+
+/**
+ * Brings a Clash Verge Rev installation into `clash-kde`: copies `profiles/`,
+ * `profiles.yaml`, `config.yaml` and `verge.yaml` from its data directory into
+ * `clash-kde`'s, formats kept, and makes what they hold the application's
+ * configuration from then on. The application keeps its configuration in
+ * memory and writes it back to the files when it ends, so the files are read
+ * into it here: what it shows and what it saves are the imported profiles and
+ * settings. All else the files decide — the running core's configuration, TUN
+ * mode, the system proxy — is set up when the application starts.
+ */
 pub async fn import_from_clash_verge_rev(source_dir: Option<String>) -> CmdResult<CvrImportReport> {
     let src = match source_dir.filter(|s| !s.trim().is_empty()) {
         Some(custom) => PathBuf::from(custom),
@@ -178,13 +223,16 @@ pub async fn import_from_clash_verge_rev(source_dir: Option<String>) -> CmdResul
         ));
     }
 
+    // Nothing is replaced before it is certain that every file can be read.
+    let unreadable = unreadable_cvr_files(&src).await;
+    if !unreadable.is_empty() {
+        return Err(CommandFailure::plain(unreadable.join("; ")));
+    }
+
     let copied_files = copy_cvr_files(&src, &dst).stringify_err()?;
 
-    // Reload configuration drafts from the newly imported files.
-    Config::profiles().await.discard();
-    Config::verge().await.discard();
-    Config::clash().await.discard();
-    let _ = Config::init_runtime_config().await;
+    // What was imported becomes the application's configuration.
+    Config::reload_from_files().await.stringify_err()?;
     Handle::refresh_verge();
     Handle::refresh_clash();
     crate::ports::events().emit("verge://refresh-profiles", serde_json::Value::Null);
@@ -573,7 +621,7 @@ fn parse_hysteria2(uri: &str) -> Option<Mapping> {
 #[cfg(test)]
 #[allow(clippy::expect_used)]
 mod tests {
-    use super::{copy_cvr_files, detect_clash_verge_rev_data, parse_share_links};
+    use super::{copy_cvr_files, detect_clash_verge_rev_data, parse_share_links, unreadable_cvr_files};
     use base64::Engine as _;
 
     #[test]
@@ -621,5 +669,28 @@ mod tests {
         let copied = copy_cvr_files(src.path(), dst.path()).expect("copy succeeds");
         assert_eq!(copied, 3);
         assert!(dst.path().join("profiles/p1.yaml").is_file());
+    }
+
+    #[tokio::test]
+    async fn names_the_files_of_clash_verge_rev_it_cannot_read() {
+        let src = tempfile::tempdir().expect("src tempdir");
+        assert!(unreadable_cvr_files(src.path()).await.is_empty());
+        std::fs::write(src.path().join("config.yaml"), "mixed-port: 7897\n").expect("config.yaml");
+        assert!(unreadable_cvr_files(src.path()).await.is_empty());
+        // One entry closed with the wrong bracket, a settings file that is a list.
+        std::fs::write(src.path().join("profiles.yaml"), "current: p1\nitems: [\n").expect("profiles.yaml");
+        std::fs::write(src.path().join("verge.yaml"), "- language: en\n").expect("verge.yaml");
+        let problems = unreadable_cvr_files(src.path()).await;
+        assert_eq!(problems.len(), 2, "{problems:?}");
+        assert!(
+            problems[0].starts_with("the profile list of Clash Verge Rev (profiles.yaml) cannot be read:"),
+            "{}",
+            problems[0]
+        );
+        assert!(
+            problems[1].starts_with("the settings of Clash Verge Rev (verge.yaml) cannot be read:"),
+            "{}",
+            problems[1]
+        );
     }
 }

@@ -350,7 +350,7 @@
     "add": "Add",
     "clear": "Clear",
     "open": "Open",
-    "cvrImported": "{{count}} files imported"
+    "cvrImported": "{{count}} files imported. The application restarts."
   },
   "unit": {
     "hour": "{{n}} h",

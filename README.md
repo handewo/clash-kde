@@ -35,7 +35,8 @@ Licensed under **GPL-3.0-only** (see `LICENSE` and `NOTICE`).
   Connections (live diffing, table with resizable column headers, detail dialog), Logs, Rules,
   Media Unlock checker, Privileged Service + TUN, DNS overwrite, Ports + probe,
   System Proxy (PAC/guard/bypass), Core switch/upgrade, Backup + WebDAV, and
-  one-click **Import from Clash Verge Rev**.
+  one-click **Import from Clash Verge Rev** (which restarts the application to
+  put the imported profiles and settings in force).
 - **First-class KDE integration**:
   - **StatusNotifierItem tray** (`ksni`) with dynamic submenus, state badges,
     custom PNG/ICO icons, and optional live transfer speed text.

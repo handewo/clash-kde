@@ -350,7 +350,7 @@
     "add": "إضافة",
     "clear": "مسح",
     "open": "فتح",
-    "cvrImported": "استُورد {{count}} ملف"
+    "cvrImported": "استُورد {{count}} ملف. سيُعاد تشغيل التطبيق."
   },
   "unit": {
     "hour": "{{n}} س",

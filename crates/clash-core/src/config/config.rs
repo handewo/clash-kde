@@ -22,7 +22,7 @@ use crate::{
 };
 use anyhow::{Result, anyhow};
 use backon::{ExponentialBuilder, Retryable as _};
-use clash_verge_draft::Draft;
+use clash_verge_draft::{Draft, DraftTransaction};
 use clash_verge_logging::{Type, logging, logging_error};
 use clash_verge_runtime_bundle::resolve_provider_path_conflicts;
 use serde_yaml_ng::{Mapping, Value};
@@ -103,6 +103,41 @@ impl Config {
         verge.data_arc().save_file().await?;
         Handle::refresh_verge();
         let _ = tray::Tray::global().update_menu().await;
+        Ok(())
+    }
+
+    /// Makes what the files hold the application's configuration, read as they
+    /// are when the application starts: the profile list, the settings and the
+    /// core configuration, with the default profile items in place. For files
+    /// that were put in its place while it runs, as the import from Clash Verge
+    /// Rev does: the application keeps its configuration in memory and writes
+    /// it back to the files when it ends, so what it shows and what it saves
+    /// are otherwise what it held before.
+    ///
+    /// A change of the configuration still under way is not disturbed: then
+    /// this is an error, to be tried again.
+    pub async fn reload_from_files() -> Result<()> {
+        let profiles = Self::profiles().await;
+        let verge = Self::verge().await;
+        let clash = Self::clash().await;
+        let transaction = DraftTransaction::begin(vec![&profiles, &verge, &clash])
+            .map_err(|busy| anyhow!("the configuration is still being changed ({})", busy.layer))?;
+        let profiles_in_files = load_profiles().await;
+        let verge_in_files = IVerge::new().await;
+        let clash_in_files = IClashTemp::new().await;
+        profiles.discard();
+        profiles.edit_draft(|draft| *draft = profiles_in_files);
+        profiles.apply();
+        verge.discard();
+        verge.edit_draft(|draft| *draft = verge_in_files);
+        verge.apply();
+        clash.discard();
+        clash.edit_draft(|draft| *draft = clash_in_files);
+        clash.apply();
+        transaction.commit();
+        Self::ensure_default_profile_items().await?;
+        let verge = Self::verge().await.latest_arc();
+        clash_verge_i18n::sync_locale(verge.language.as_deref());
         Ok(())
     }
 

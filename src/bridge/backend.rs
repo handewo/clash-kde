@@ -59,6 +59,19 @@ pub mod qobject {
         #[cxx_name = "smokeFinish"]
         fn smoke_finish(self: Pin<&mut Backend>, ok: bool, report: QString);
 
+        /// Hook of the headless self-test (`--smoke`): writes `text` to the file
+        /// at `path`, making the folders on the way. Only inside the run's own
+        /// folders, its screenshot folder and its data: says whether it did.
+        #[qinvokable]
+        #[cxx_name = "smokeWriteFile"]
+        fn smoke_write_file(self: Pin<&mut Backend>, path: QString, text: QString) -> bool;
+
+        /// Hook of the headless self-test: the text of the file at `path`, as
+        /// far as it lies in one of those folders; empty otherwise and outside a run.
+        #[qinvokable]
+        #[cxx_name = "smokeReadFile"]
+        fn smoke_read_file(self: Pin<&mut Backend>, path: QString) -> QString;
+
         /// Returns the bundled locale JSON object for `lang` (falling back to `"en"`).
         #[qinvokable]
         #[cxx_name = "localeJson"]
@@ -159,6 +172,18 @@ impl Default for BackendRust {
     }
 }
 
+/// The file at `path` while a `--smoke` run is active and the path lies in one
+/// of the run's own folders: the one for its screenshots, or the data
+/// directory the run keeps to itself.
+fn smoke_file(path: &str) -> Option<std::path::PathBuf> {
+    let path = std::path::PathBuf::from(path);
+    let own = [
+        crate::smoke::output_dir().map(std::path::Path::to_path_buf),
+        clash_core::utils::dirs::app_home_dir().ok(),
+    ];
+    (crate::smoke::active() && own.iter().flatten().any(|folder| path.starts_with(folder))).then_some(path)
+}
+
 impl cxx_qt::Initialize for qobject::Backend {
     /// Hands the Qt thread handle to the rest of the process before anything can
     /// try to use it, and flushes any events emitted before initialization.
@@ -223,6 +248,26 @@ impl qobject::Backend {
 
     pub fn smoke_finish(self: Pin<&mut Self>, ok: bool, report: QString) {
         crate::smoke::finish(ok, &report.to_string());
+    }
+
+    pub fn smoke_write_file(self: Pin<&mut Self>, path: QString, text: QString) -> bool {
+        match (smoke_file(&path.to_string()), text.to_string()) {
+            (Some(path), text) => {
+                let Some(folder) = path.parent() else {
+                    return false;
+                };
+                std::fs::create_dir_all(folder)
+                    .and_then(|()| std::fs::write(path, text))
+                    .is_ok()
+            }
+            (None, _) => false,
+        }
+    }
+
+    pub fn smoke_read_file(self: Pin<&mut Self>, path: QString) -> QString {
+        smoke_file(&path.to_string())
+            .and_then(|path| std::fs::read_to_string(path).ok())
+            .map_or_else(QString::default, QString::from)
     }
 
     pub fn locale_json(self: Pin<&mut Self>, lang: QString) -> QString {

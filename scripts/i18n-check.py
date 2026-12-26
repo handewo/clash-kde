@@ -175,9 +175,12 @@ def main():
 
     # 1. Keys
     key_literal = re.compile(r'"((?:kde|shared|profiles|proxies|connections|rules|logs|settings|layout|home|tests)\.[A-Za-z0-9_.]+)"')
+    # A key ends in a word. A quoted name that ends in a file's extension is a
+    # file's name, such as the self-test's "profiles.yaml".
+    file_name = re.compile(r"\.(?:ya?ml|json|js)$")
     used = set()
     for path in sorted(QML.rglob("*.qml")):
-        used.update(key_literal.findall(path.read_text(encoding="utf-8")))
+        used.update(key for key in key_literal.findall(path.read_text(encoding="utf-8")) if not file_name.search(key))
     for key in sorted(used):
         for language in languages:
             if lookup(bundles[language], key) is None:

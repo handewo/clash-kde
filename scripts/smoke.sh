@@ -31,7 +31,13 @@
 # The Settings page lies in two columns in a window of the usual size and in
 # one in the smallest, with its rows and their icons as wanted and no text cut
 # off; the Core and the GeoData dialogs are captured (dialog-core.png,
-# dialog-geodata.png) and checked on what they say about their sources.
+# dialog-geodata.png) and checked on what they say about their sources. Last,
+# the import from Clash Verge Rev is checked as its dialog does it: the dialog
+# finds nothing where a run keeps to its own folders and finds a stand-in for an
+# installation when pointed at it (dialog-cvr-import.png); the import copies the
+# files, and from then on what the application shows is what was imported; the
+# run's own files are brought back the same way. (After an import the
+# application starts again, which the run does not do.)
 # The exit code is the application's:
 # 0 pass, 1 a failed check, 2 timeout, 3 the UI never loaded.
 #

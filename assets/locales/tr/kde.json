@@ -350,7 +350,7 @@
     "add": "Ekle",
     "clear": "Temizle",
     "open": "Aç",
-    "cvrImported": "{{count}} dosya içe aktarıldı"
+    "cvrImported": "{{count}} dosya içe aktarıldı. Uygulama yeniden başlatılıyor."
   },
   "unit": {
     "hour": "{{n}} sa",

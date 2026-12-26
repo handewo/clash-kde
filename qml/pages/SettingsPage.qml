@@ -76,6 +76,11 @@ FormCard.FormCardPage {
         return coreDialog;
     }
 
+    /** The dialog that imports from Clash Verge Rev, for the self-test. */
+    function smokeCvrImportDialog() {
+        return cvrImportDialog;
+    }
+
     /** The GeoData dialog, for the self-test. */
     function smokeGeoDataDialog() {
         return geoDataDialog;

@@ -350,7 +350,7 @@
     "add": "添加",
     "clear": "清空",
     "open": "打开",
-    "cvrImported": "已导入 {{count}} 个文件"
+    "cvrImported": "已导入 {{count}} 个文件。应用程序即将重新启动。"
   },
   "unit": {
     "hour": "{{n}} 小时",

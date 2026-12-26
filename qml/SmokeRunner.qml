@@ -1211,7 +1211,7 @@ QtObject {
             mainWindow.smokeCloseServiceDialog();
             mainWindow.width = runner._sizeBeforeServiceDialog.width;
             mainWindow.height = runner._sizeBeforeServiceDialog.height;
-            runner._verifyCloseHides();
+            runner._startCvrImportCheck();
         }
     }
 
@@ -1910,6 +1910,204 @@ QtObject {
             && tun2["auto-detect-interface"] === true && tun2["dns-hijack"].join(",") === "any:53" && tun2["dns-mode"] === ""
             && tun2.mtu === 1500 && tun2["route-exclude-address"].join(",") === "";
         record("tunDialogReset", reset, reset ? "the defaults" : JSON.stringify(tun2));
+    }
+
+    // ---- The import from Clash Verge Rev ----
+
+    /** A stand-in for an installation of Clash Verge Rev, a copy of the run's own files, and what was on show before the check. */
+    readonly property string _cvrSource: Backend.smokeDir + "/cvr-import/source"
+    readonly property string _cvrBefore: Backend.smokeDir + "/cvr-import/before"
+    readonly property string _cvrUid: "RImport0001"
+    readonly property string _cvrName: "Imported from Clash Verge Rev"
+    property string _cvrDataDir: ""
+    property string _cvrProfileBefore: ""
+    property string _cvrLogLevelBefore: ""
+    /** The files the stand-in holds: what the import is to copy, with the three of its own folder. */
+    property int _cvrProfileFiles: 0
+
+    /** Writes a file of the stand-in; counts the profile files among them. */
+    function _cvrWrite(path: string, text: string) {
+        if (!Backend.smokeWriteFile(path, text))
+            runner.record("cvrImportDialog", false, "could not write " + path);
+        else if (path.indexOf(runner._cvrSource + "/profiles/") === 0)
+            runner._cvrProfileFiles++;
+    }
+
+    /**
+     * The import from Clash Verge Rev, as its dialog does it. A run keeps to
+     * its own folders, where there is no such installation: the dialog says so
+     * and offers nothing. Pointed at a stand-in for one, it imports: the files
+     * are copied, and from then on what the application shows is what was
+     * imported — and what it keeps, since it holds its configuration in memory
+     * and writes that back to the files when it ends. After an import the
+     * application is to start again, which sets up all else the files decide;
+     * the run goes on instead, and brings its own files back the same way.
+     */
+    function _startCvrImportCheck() {
+        runner._cvrProfileBefore = ProfilesStore.current;
+        runner._cvrLogLevelBefore = String((VergeStore.config && VergeStore.config.app_log_level) || "");
+        runner._cvrProfileFiles = 0;
+        Api.getAppDir().then(function (dir) {
+            const data = String(dir);
+            runner._cvrDataDir = data;
+            // The run's own files, each as it is on disk, to be brought back after the check.
+            const own = ["profiles.yaml", "config.yaml", "verge.yaml"];
+            for (let i = 0; i < ProfilesStore.items.length; ++i) {
+                const item = ProfilesStore.items[i];
+                if (item && item.file && own.indexOf("profiles/" + item.file) < 0)
+                    own.push("profiles/" + item.file);
+            }
+            for (let i = 0; i < own.length; ++i) {
+                const text = Backend.smokeReadFile(data + "/" + own[i]);
+                if (text.length > 0)
+                    Backend.smokeWriteFile(runner._cvrBefore + "/" + own[i], text);
+            }
+            // The stand-in: the two global extensions and a local profile of its own, in use.
+            const source = runner._cvrSource;
+            let merge = Backend.smokeReadFile(data + "/profiles/Merge.yaml");
+            if (merge.length === 0)
+                merge = "# The stand-in's merge\n";
+            let script = Backend.smokeReadFile(data + "/profiles/Script.js");
+            if (script.length === 0)
+                script = "function main(config) {\n    return config;\n}\n";
+            runner._cvrWrite(source + "/profiles/Merge.yaml", merge);
+            runner._cvrWrite(source + "/profiles/Script.js", script);
+            runner._cvrWrite(source + "/profiles/" + runner._cvrUid + ".yaml",
+                "mixed-port: 7897\nmode: rule\nlog-level: info\nproxies: []\nproxy-groups: []\nrules:\n  - MATCH,DIRECT\n");
+            runner._cvrWrite(source + "/profiles.yaml",
+                "current: " + runner._cvrUid + "\nitems:\n"
+                + "  - uid: Merge\n    type: merge\n    name: Merge\n    file: Merge.yaml\n"
+                + "  - uid: Script\n    type: script\n    name: Script\n    file: Script.js\n"
+                + "  - uid: " + runner._cvrUid + "\n    type: local\n    name: " + runner._cvrName + "\n    file: " + runner._cvrUid + ".yaml\n"
+                + "    updated: 1769000000000\n");
+            runner._cvrWrite(source + "/config.yaml", "mixed-port: 7897\nmode: rule\nlog-level: info\n");
+            // The settings as the run has them on disk, but for the level of the application's own log:
+            // that one shows whether the settings on show are the imported ones.
+            let settings = Backend.smokeReadFile(data + "/verge.yaml");
+            if (/^app_log_level:/m.test(settings))
+                settings = settings.replace(/^app_log_level:.*$/m, "app_log_level: warn");
+            else
+                settings += (settings.length > 0 && settings.charAt(settings.length - 1) !== "\n" ? "\n" : "") + "app_log_level: warn\n";
+            runner._cvrWrite(source + "/verge.yaml", settings);
+            mainWindow.switchPage("settings");
+            cvrImportOpenTimer.start();
+        }, function (err) {
+            runner.record("cvrImportDialog", false, "the data folder is unknown: " + JSON.stringify(err));
+            runner._verifyCloseHides();
+        });
+    }
+
+    readonly property Timer cvrImportOpenTimer: Timer {
+        interval: 400
+        repeat: false
+        onTriggered: {
+            const page = runner.mainWindow.pageStack.currentItem;
+            const dialog = page.smokeCvrImportDialog();
+            // The application must not start again in the middle of the run.
+            dialog.restarts = false;
+            const opening = dialog.loadAndOpen();
+            cvrImportFoundTimer.start();
+        }
+    }
+
+    property var _resumeCvr: null
+
+    /** A moment, for the dialog to close after an import. */
+    readonly property Timer cvrImportClosedTimer: Timer {
+        interval: 400
+        onTriggered: {
+            const resume = _resumeCvr;
+            _resumeCvr = null;
+            if (resume)
+                resume();
+        }
+    }
+
+    function _cvrWait(): var {
+        return new Promise(function (resolve) {
+            _resumeCvr = resolve;
+            cvrImportClosedTimer.start();
+        });
+    }
+
+    readonly property Timer cvrImportFoundTimer: Timer {
+        interval: 400
+        repeat: false
+        onTriggered: {
+            const page = runner.mainWindow.pageStack.currentItem;
+            const dialog = page.smokeCvrImportDialog();
+            const without = dialog.summary;
+            const path = Backend.smokeDir + "/dialog-cvr-import.png";
+            dialog.smokePointAt(runner._cvrSource).then(function (found) {
+                const captured = Backend.captureWindow(path);
+                const offers = Boolean(found && found.found === true && dialog.canImport);
+                runner.record("cvrImportDialog", dialog.visible && Boolean(without && without.found === false) && offers
+                    && found.profileCount === runner._cvrProfileFiles && captured,
+                    (without ? (without.found ? "finds an installation where there is none" : "no installation in the run's folders") : "nothing looked for yet")
+                    + "; pointed at the stand-in: " + (offers ? "found" : "not found") + ", " + (found ? found.profileCount : 0) + " of "
+                    + runner._cvrProfileFiles + " profile files" + (dialog.canImport ? ", Import Data on offer" : ", nothing on offer")
+                    + (captured ? "" : ", not captured"));
+                if (!offers)
+                    return null;
+                return dialog.runImport().then(function (report) {
+                    // The dialog takes a moment to close.
+                    return runner._cvrWait().then(function () {
+                        return report;
+                    });
+                });
+            }).then(function (report) {
+                if (!report) {
+                    runner.record("cvrImportTakesEffect", false, "nothing was imported");
+                    return false;
+                }
+                const data = runner._cvrDataDir;
+                let shown = null;
+                for (let i = 0; i < ProfilesStore.items.length; ++i) {
+                    if (ProfilesStore.items[i] && ProfilesStore.items[i].uid === runner._cvrUid)
+                        shown = ProfilesStore.items[i];
+                }
+                const level = String((VergeStore.config && VergeStore.config.app_log_level) || "");
+                const inTheFolder = Backend.smokeReadFile(data + "/profiles.yaml").indexOf(runner._cvrName) >= 0
+                    && Backend.smokeReadFile(data + "/profiles/" + runner._cvrUid + ".yaml").length > 0
+                    && Backend.smokeReadFile(data + "/verge.yaml").indexOf("app_log_level: warn") >= 0;
+                const copied = Number(report.copiedFiles);
+                const wanted = runner._cvrProfileFiles + 3;
+                runner.record("cvrImportTakesEffect", !dialog.visible && copied === wanted && Boolean(shown && shown.name === runner._cvrName)
+                    && ProfilesStore.current === runner._cvrUid && level === "warn" && inTheFolder,
+                    (dialog.visible ? "the dialog stays open; " : "") + copied + " files copied of " + wanted
+                    + "; the profile " + (shown ? "on show" : "not on show") + (ProfilesStore.current === runner._cvrUid ? ", in use" : ", not in use")
+                    + "; the log level " + (level || "unset") + (inTheFolder ? "; the files in the data folder" : "; the files not in the data folder")
+                    + (dialog.errorMsg ? "; " + dialog.errorMsg : ""));
+                // The run's own files, brought back as an import brings them.
+                return Api.importFromClashVergeRev(runner._cvrBefore);
+            }).then(function (report) {
+                if (report === false)
+                    return false;
+                return Promise.all([ProfilesStore.refresh(), VergeStore.refresh()]).then(function () {
+                    return ProfilesStore.select(runner._cvrProfileBefore);
+                }).then(function () {
+                    return report;
+                });
+            }).then(function (report) {
+                if (report === false)
+                    return;
+                let left = false;
+                for (let i = 0; i < ProfilesStore.items.length; ++i) {
+                    if (ProfilesStore.items[i] && ProfilesStore.items[i].uid === runner._cvrUid)
+                        left = true;
+                }
+                const level = String((VergeStore.config && VergeStore.config.app_log_level) || "");
+                runner.record("cvrImportRestores", Boolean(report) && !left && ProfilesStore.current === runner._cvrProfileBefore && level === runner._cvrLogLevelBefore,
+                    (report ? "" : "not brought back; ") + (left ? "the stand-in's profile still on show; " : "")
+                    + "the profile in use " + (ProfilesStore.current === runner._cvrProfileBefore ? "as before" : ProfilesStore.current + " instead of " + runner._cvrProfileBefore)
+                    + ", the log level " + level);
+            }).catch(function (err) {
+                runner.record("cvrImportTakesEffect", false, "the check stopped: "
+                    + (err && err.detail ? String(err.detail) : (err && err.message ? String(err.message) : JSON.stringify(err))).slice(0, 300));
+            }).then(function () {
+                runner._verifyCloseHides();
+            });
+        }
     }
 
     function _verifyCloseHides() {

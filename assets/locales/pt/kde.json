@@ -350,7 +350,7 @@
     "add": "Adicionar",
     "clear": "Limpar",
     "open": "Abrir",
-    "cvrImported": "{{count}} arquivos importados"
+    "cvrImported": "{{count}} arquivos importados. O aplicativo será reiniciado."
   },
   "unit": {
     "hour": "{{n}} h",

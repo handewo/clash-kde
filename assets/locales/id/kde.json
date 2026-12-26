@@ -350,7 +350,7 @@
     "add": "Tambah",
     "clear": "Bersihkan",
     "open": "Buka",
-    "cvrImported": "{{count}} file diimpor"
+    "cvrImported": "{{count}} file diimpor. Aplikasi akan dimulai ulang."
   },
   "unit": {
     "hour": "{{n}} j",
