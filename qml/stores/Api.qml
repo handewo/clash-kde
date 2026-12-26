@@ -264,9 +264,6 @@ QtObject {
     function exportDiagnosticInfo(): var { return invoke("export_diagnostic_info", {}); }
     function exitApp(): var { return invoke("exit_app", {}); }
     function restartApp(): var { return invoke("restart_app", {}); }
-    function copyIconFile(path: string, iconInfo: var): var {
-        return invoke("copy_icon_file", { "path": path, "icon_info": iconInfo });
-    }
 
     // ---- Service, DNS, Ports, Core, Interfaces ----
     function installService(): var { return invoke("install_service", {}); }

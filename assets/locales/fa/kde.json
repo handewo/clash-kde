@@ -276,12 +276,6 @@
     "backupConfigDesc": "بایگانی‌های محلی، همگام‌سازی ابری WebDAV و پشتیبان‌گیری خودکار",
     "hotkeysConfig": "کلیدهای میانبر سراسری (Plasma)",
     "hotkeysConfigDesc": "ثبت میان‌برهای سراسری Wayland/X11 از طریق KGlobalAccel",
-    "trayConfig": "سینی سیستم و آیکون‌های سفارشی",
-    "trayConfigDesc": "رفتار کلیک، چیدمان منو و آیکون‌های سفارشی PNG/ICO",
-    "liteMode": "حالت فشرده (Lite)",
-    "liteModeDesc": "استفاده از فاصله‌گذاری جمع‌وجورتر برای کارت‌ها و پنهان کردن عناصر فرعی",
-    "toolsConfig": "تست تأخیر و اطلاعات IP",
-    "toolsConfigDesc": "تست تأخیر نقاط پایانی و مشاهده IP خروجی فعلی",
     "importCvr": "وارد کردن از Clash Verge Rev",
     "importCvrDesc": "انتقال پروفایل‌ها و تنظیمات از یک نصب موجود Clash Verge Rev",
     "mixedPortTag": "(پورت ترکیبی: {{port}})",
@@ -341,8 +335,6 @@
     "uploadWebdav": "پشتیبان‌گیری و آپلود",
     "refresh": "بازنشانی",
     "ipInfo": "اطلاعات IP",
-    "latencyTests": "تست‌های تأخیر",
-    "runAllTests": "تست همه",
     "addTestUrl": "افزودن نشانی",
     "cvrFound": "داده Clash Verge Rev پیدا شد ({{profiles}} فایل پروفایل)",
     "cvrNotFound": "داده‌ای از Clash Verge Rev در این مسیر پیدا نشد",
@@ -477,28 +469,8 @@
     "enable": "فعال کردن میان‌برهای سراسری KDE Plasma (KGlobalAccel)",
     "placeholder": "مثلاً Ctrl+Shift+P"
   },
-  "tray": {
-    "chooseIconFile": "انتخاب آیکون سینی سیستم",
-    "iconFilter": "تصاویر (*.png *.ico)",
-    "clickAction": "عملکرد کلیک چپ",
-    "clickShowWindow": "نمایش پنجره",
-    "clickToggleSystemProxy": "روشن / خاموش کردن پراکسی سیستم",
-    "clickToggleTun": "روشن / خاموش کردن حالت TUN",
-    "clickOpenMenu": "باز کردن منوی سینی سیستم",
-    "groups": "گروه‌های پراکسی",
-    "groupsSubmenu": "زیرمنو",
-    "groupsInline": "داخل منو",
-    "groupsHidden": "مخفی",
-    "speedLabel": "نمایش سرعت",
-    "speedLabelShow": "نمایش لحظه‌ای سرعت آپلود/دانلود در سینی سیستم",
-    "commonIcon": "آیکون مشترک",
-    "custom": "سفارشی",
-    "sysproxyIcon": "آیکون پراکسی سیستم",
-    "tunIcon": "آیکون TUN"
-  },
   "tools": {
-    "lookupFailed": "یافتن ناموفق بود",
-    "labelPlaceholder": "برچسب"
+    "lookupFailed": "یافتن ناموفق بود"
   },
   "notice": {
     "settingsUpdateFailed": "به‌روزرسانی تنظیمات ناموفق بود",

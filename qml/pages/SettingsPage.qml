@@ -14,7 +14,7 @@ import io.github.handewo.clash_kde
  * Settings page built on Kirigami Addons `FormCard`:
  * - System (system proxy, TUN, privileged service, autostart, silent start)
  * - Clash Core (allow LAN, IPv6, unified delay, process names, log level, ports, DNS, core, controller/CORS/WebUI, interfaces, tunnels)
- * - Application (language, theme mode, start page, lite mode, hotkeys, tray, backup/WebDAV, tools, CVR import, copy env)
+ * - Application (language, theme mode, start page, hotkeys, backup/WebDAV, CVR import, copy env)
  * - Status & About (core version, running mode, listen address, uptime, rule count, restart core, folders, diagnostics, quit)
  */
 FormCard.FormCardPage {
@@ -447,16 +447,6 @@ FormCard.FormCardPage {
 
         FormCard.FormDelegateSeparator {}
 
-        FormCard.FormSwitchDelegate {
-            text: I18n.t("kde.settings.liteMode")
-            description: I18n.t("kde.settings.liteModeDesc")
-            checked: VergeStore.liteMode
-            enabled: Backend.ready && !VergeStore.busy
-            onToggled: VergeStore.patch({ "enable_auto_light_weight_mode": checked })
-        }
-
-        FormCard.FormDelegateSeparator {}
-
         FormCard.FormButtonDelegate {
             text: I18n.t("kde.settings.hotkeysConfig")
             description: I18n.t("kde.settings.hotkeysConfigDesc")
@@ -467,28 +457,10 @@ FormCard.FormCardPage {
         FormCard.FormDelegateSeparator {}
 
         FormCard.FormButtonDelegate {
-            text: I18n.t("kde.settings.trayConfig")
-            description: I18n.t("kde.settings.trayConfigDesc")
-            icon.name: "preferences-desktop-notification"
-            onClicked: trayDialog.loadAndOpen()
-        }
-
-        FormCard.FormDelegateSeparator {}
-
-        FormCard.FormButtonDelegate {
             text: I18n.t("kde.settings.backupConfig")
             description: I18n.t("kde.settings.backupConfigDesc")
             icon.name: "document-save-all"
             onClicked: backupDialog.loadAndOpen()
-        }
-
-        FormCard.FormDelegateSeparator {}
-
-        FormCard.FormButtonDelegate {
-            text: I18n.t("kde.settings.toolsConfig")
-            description: I18n.t("kde.settings.toolsConfigDesc")
-            icon.name: "speedometer"
-            onClicked: toolsDialog.loadAndOpen()
         }
 
         FormCard.FormDelegateSeparator {}
@@ -620,18 +592,16 @@ FormCard.FormCardPage {
         }
     }
 
-    // ---- M4 Parity Dialogs ----
+    // ---- Parity Dialogs ----
     SystemProxyDialog { id: sysProxyDialog }
     TunDialog { id: tunDialog }
     PortsDialog { id: portsDialog }
-    DnsDialog { id: dnsDialog }
     CoreDialog { id: coreDialog }
     ExternalControllerDialog { id: externalCtrlDialog }
     InterfacesDialog { id: interfacesDialog }
     TunnelsDialog { id: tunnelsDialog }
     BackupDialog { id: backupDialog }
     HotkeysDialog { id: hotkeysDialog }
-    TrayDialog { id: trayDialog }
-    ToolsDialog { id: toolsDialog }
+    DnsDialog { id: dnsDialog }
     CvrImportDialog { id: cvrImportDialog }
 }

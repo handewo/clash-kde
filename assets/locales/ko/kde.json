@@ -276,12 +276,6 @@
     "backupConfigDesc": "로컬 보관 파일, WebDAV 클라우드 동기화, 자동 백업",
     "hotkeysConfig": "전역 단축키 (Plasma)",
     "hotkeysConfigDesc": "KGlobalAccel로 Wayland/X11 전역 단축키를 등록합니다",
-    "trayConfig": "트레이 및 사용자 지정 아이콘",
-    "trayConfigDesc": "클릭 동작, 메뉴 배치, 사용자 지정 PNG/ICO 아이콘",
-    "liteMode": "간결 (Lite) 모드",
-    "liteModeDesc": "카드 간격을 좁게 하고 부수적인 요소를 숨깁니다",
-    "toolsConfig": "지연 시간 테스트 및 IP 정보",
-    "toolsConfigDesc": "엔드포인트 지연 시간을 테스트하고 현재 출구 IP를 확인합니다",
     "importCvr": "Clash Verge Rev에서 가져오기",
     "importCvrDesc": "기존 Clash Verge Rev 설치에서 프로필과 설정을 옮겨옵니다",
     "mixedPortTag": "(혼합 포트: {{port}})",
@@ -341,8 +335,6 @@
     "uploadWebdav": "백업 후 업로드",
     "refresh": "새로고침",
     "ipInfo": "IP 정보",
-    "latencyTests": "지연 시간 테스트",
-    "runAllTests": "전체 테스트",
     "addTestUrl": "URL 추가",
     "cvrFound": "Clash Verge Rev 데이터를 찾았습니다 (프로필 파일 {{profiles}}개)",
     "cvrNotFound": "이 경로에서 Clash Verge Rev 데이터를 찾지 못했습니다",
@@ -477,28 +469,8 @@
     "enable": "KDE Plasma 전역 단축키 켜기 (KGlobalAccel)",
     "placeholder": "예: Ctrl+Shift+P"
   },
-  "tray": {
-    "chooseIconFile": "트레이 아이콘 선택",
-    "iconFilter": "이미지 (*.png *.ico)",
-    "clickAction": "왼쪽 클릭 동작",
-    "clickShowWindow": "창 표시",
-    "clickToggleSystemProxy": "시스템 프록시 켜기 / 끄기",
-    "clickToggleTun": "TUN 모드 켜기 / 끄기",
-    "clickOpenMenu": "트레이 메뉴 열기",
-    "groups": "프록시 그룹",
-    "groupsSubmenu": "하위 메뉴",
-    "groupsInline": "한 메뉴에 표시",
-    "groupsHidden": "숨김",
-    "speedLabel": "속도 표시",
-    "speedLabelShow": "트레이에 실시간 업로드/다운로드 속도를 표시합니다",
-    "commonIcon": "공용 아이콘",
-    "custom": "사용자 지정",
-    "sysproxyIcon": "시스템 프록시 아이콘",
-    "tunIcon": "TUN 아이콘"
-  },
   "tools": {
-    "lookupFailed": "조회에 실패했습니다",
-    "labelPlaceholder": "레이블"
+    "lookupFailed": "조회에 실패했습니다"
   },
   "notice": {
     "settingsUpdateFailed": "설정을 저장하지 못했습니다",

@@ -276,12 +276,6 @@
     "backupConfigDesc": "Backups locais, sincronização com WebDAV e backups automáticos",
     "hotkeysConfig": "Atalhos globais (Plasma)",
     "hotkeysConfigDesc": "Registrar atalhos globais do Wayland/X11 pelo KGlobalAccel",
-    "trayConfig": "Bandeja e ícones personalizados",
-    "trayConfigDesc": "Comportamento do clique, layout do menu e ícones PNG/ICO personalizados",
-    "liteMode": "Modo compacto (lite)",
-    "liteModeDesc": "Usar cartões mais densos e ocultar elementos secundários",
-    "toolsConfig": "Teste de latência e informações de IP",
-    "toolsConfigDesc": "Testar a latência de destinos e ver o IP de saída atual",
     "importCvr": "Importar do Clash Verge Rev",
     "importCvrDesc": "Migrar perfis e ajustes de uma instalação existente do Clash Verge Rev",
     "mixedPortTag": "(porta mista: {{port}})",
@@ -341,8 +335,6 @@
     "uploadWebdav": "Fazer backup e enviar",
     "refresh": "Atualizar",
     "ipInfo": "Informações de IP",
-    "latencyTests": "Testes de latência",
-    "runAllTests": "Testar tudo",
     "addTestUrl": "Adicionar URL",
     "cvrFound": "Dados do Clash Verge Rev encontrados ({{profiles}} arquivos de perfil)",
     "cvrNotFound": "Nenhum dado do Clash Verge Rev encontrado neste caminho",
@@ -477,28 +469,8 @@
     "enable": "Ativar os atalhos globais do KDE Plasma (KGlobalAccel)",
     "placeholder": "ex.: Ctrl+Shift+P"
   },
-  "tray": {
-    "chooseIconFile": "Escolher ícone da bandeja",
-    "iconFilter": "Imagens (*.png *.ico)",
-    "clickAction": "Ação do clique esquerdo",
-    "clickShowWindow": "Mostrar janela",
-    "clickToggleSystemProxy": "Ativar ou desativar o proxy do sistema",
-    "clickToggleTun": "Ativar ou desativar o modo TUN",
-    "clickOpenMenu": "Abrir o menu da bandeja",
-    "groups": "Grupos de proxy",
-    "groupsSubmenu": "Submenu",
-    "groupsInline": "Incorporado",
-    "groupsHidden": "Oculto",
-    "speedLabel": "Indicador de velocidade",
-    "speedLabelShow": "Mostrar na bandeja a velocidade de envio e recebimento em tempo real",
-    "commonIcon": "Ícone geral",
-    "custom": "Personalizado",
-    "sysproxyIcon": "Ícone do proxy do sistema",
-    "tunIcon": "Ícone de TUN"
-  },
   "tools": {
-    "lookupFailed": "Falha na consulta",
-    "labelPlaceholder": "Rótulo"
+    "lookupFailed": "Falha na consulta"
   },
   "notice": {
     "settingsUpdateFailed": "Falha ao salvar os ajustes",

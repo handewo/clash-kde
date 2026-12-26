@@ -276,12 +276,6 @@
     "backupConfigDesc": "Arsip lokal, sinkronisasi awan WebDAV, dan cadangan otomatis",
     "hotkeysConfig": "Pintasan Global (Plasma)",
     "hotkeysConfigDesc": "Daftarkan pintasan global Wayland/X11 melalui KGlobalAccel",
-    "trayConfig": "Baki & Ikon Kustom",
-    "trayConfigDesc": "Perilaku klik, tata letak menu, dan ikon PNG/ICO kustom",
-    "liteMode": "Mode Ringkas (Lite)",
-    "liteModeDesc": "Gunakan kartu lebih padat dan sembunyikan elemen sekunder",
-    "toolsConfig": "Uji Latensi & Info IP",
-    "toolsConfigDesc": "Uji latensi titik akhir dan lihat IP keluar saat ini",
     "importCvr": "Impor dari Clash Verge Rev",
     "importCvrDesc": "Pindahkan profil dan pengaturan dari pemasangan Clash Verge Rev yang sudah ada",
     "mixedPortTag": "(port campuran: {{port}})",
@@ -341,8 +335,6 @@
     "uploadWebdav": "Cadangkan & Unggah",
     "refresh": "Segarkan",
     "ipInfo": "Informasi IP",
-    "latencyTests": "Uji Latensi",
-    "runAllTests": "Uji Semua",
     "addTestUrl": "Tambah URL",
     "cvrFound": "Data Clash Verge Rev ditemukan ({{profiles}} file profil)",
     "cvrNotFound": "Data Clash Verge Rev tidak ditemukan di jalur ini",
@@ -477,28 +469,8 @@
     "enable": "Aktifkan pintasan global KDE Plasma (KGlobalAccel)",
     "placeholder": "mis. Ctrl+Shift+P"
   },
-  "tray": {
-    "chooseIconFile": "Pilih ikon baki",
-    "iconFilter": "Gambar (*.png *.ico)",
-    "clickAction": "Aksi klik kiri",
-    "clickShowWindow": "Tampilkan jendela",
-    "clickToggleSystemProxy": "Nyalakan / matikan proksi sistem",
-    "clickToggleTun": "Nyalakan / matikan mode TUN",
-    "clickOpenMenu": "Buka menu baki",
-    "groups": "Grup proksi",
-    "groupsSubmenu": "Submenu",
-    "groupsInline": "Sebaris",
-    "groupsHidden": "Tersembunyi",
-    "speedLabel": "Label kecepatan",
-    "speedLabelShow": "Tampilkan kecepatan unggah/unduh langsung di baki",
-    "commonIcon": "Ikon umum",
-    "custom": "Kustom",
-    "sysproxyIcon": "Ikon proksi sistem",
-    "tunIcon": "Ikon TUN"
-  },
   "tools": {
-    "lookupFailed": "Pencarian gagal",
-    "labelPlaceholder": "Label"
+    "lookupFailed": "Pencarian gagal"
   },
   "notice": {
     "settingsUpdateFailed": "Gagal memperbarui pengaturan",

@@ -276,12 +276,6 @@
     "backupConfigDesc": "Yerel arşivler, WebDAV bulut eşitlemesi ve otomatik yedeklemeler",
     "hotkeysConfig": "Global Kısayollar (Plasma)",
     "hotkeysConfigDesc": "Wayland/X11 global kısayollarını KGlobalAccel ile kaydet",
-    "trayConfig": "Sistem Tepsisi ve Özel Simgeler",
-    "trayConfigDesc": "Tıklama davranışı, menü düzeni ve özel PNG/ICO simgeler",
-    "liteMode": "Kompakt (Lite) Mod",
-    "liteModeDesc": "Kartları daha sık yerleştir ve ikincil öğeleri gizle",
-    "toolsConfig": "Gecikme Testi ve IP Bilgisi",
-    "toolsConfigDesc": "Uç nokta gecikmelerini test et ve geçerli çıkış IP'sini incele",
     "importCvr": "Clash Verge Rev'den İçe Aktar",
     "importCvrDesc": "Profilleri ve ayarları mevcut bir Clash Verge Rev kurulumundan taşı",
     "mixedPortTag": "(karma port: {{port}})",
@@ -341,8 +335,6 @@
     "uploadWebdav": "Yedekle ve Yükle",
     "refresh": "Yenile",
     "ipInfo": "IP Bilgileri",
-    "latencyTests": "Gecikme Testleri",
-    "runAllTests": "Tümünü Test Et",
     "addTestUrl": "URL Ekle",
     "cvrFound": "Clash Verge Rev verisi bulundu ({{profiles}} profil dosyası)",
     "cvrNotFound": "Bu yolda Clash Verge Rev verisi bulunamadı",
@@ -477,28 +469,8 @@
     "enable": "KDE Plasma global kısayollarını etkinleştir (KGlobalAccel)",
     "placeholder": "örn. Ctrl+Shift+P"
   },
-  "tray": {
-    "chooseIconFile": "Sistem tepsisi simgesini seçin",
-    "iconFilter": "Görseller (*.png *.ico)",
-    "clickAction": "Sol tık eylemi",
-    "clickShowWindow": "Pencereyi göster",
-    "clickToggleSystemProxy": "Sistem vekilini aç / kapat",
-    "clickToggleTun": "TUN modunu aç / kapat",
-    "clickOpenMenu": "Sistem tepsisi menüsünü aç",
-    "groups": "Vekil grupları",
-    "groupsSubmenu": "Alt menü",
-    "groupsInline": "Satır içi",
-    "groupsHidden": "Gizli",
-    "speedLabel": "Hız etiketi",
-    "speedLabelShow": "Sistem tepsisinde canlı yükleme/indirme hızını göster",
-    "commonIcon": "Genel simge",
-    "custom": "Özel",
-    "sysproxyIcon": "Sistem vekili simgesi",
-    "tunIcon": "TUN simgesi"
-  },
   "tools": {
-    "lookupFailed": "Arama başarısız oldu",
-    "labelPlaceholder": "Etiket"
+    "lookupFailed": "Arama başarısız oldu"
   },
   "notice": {
     "settingsUpdateFailed": "Ayarlar güncellenemedi",

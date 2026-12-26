@@ -276,12 +276,6 @@
     "backupConfigDesc": "Copias locales, sincronización con WebDAV y copias automáticas",
     "hotkeysConfig": "Atajos globales (Plasma)",
     "hotkeysConfigDesc": "Registrar atajos globales de Wayland/X11 mediante KGlobalAccel",
-    "trayConfig": "Bandeja e iconos personalizados",
-    "trayConfigDesc": "Comportamiento al hacer clic, disposición del menú e iconos PNG/ICO personalizados",
-    "liteMode": "Modo compacto (lite)",
-    "liteModeDesc": "Usar tarjetas más densas y ocultar los elementos secundarios",
-    "toolsConfig": "Prueba de latencia e información de IP",
-    "toolsConfigDesc": "Probar la latencia de destinos y ver la IP de salida actual",
     "importCvr": "Importar desde Clash Verge Rev",
     "importCvrDesc": "Migrar perfiles y ajustes desde una instalación existente de Clash Verge Rev",
     "mixedPortTag": "(puerto mixto: {{port}})",
@@ -341,8 +335,6 @@
     "uploadWebdav": "Copia de seguridad y subir",
     "refresh": "Actualizar",
     "ipInfo": "Información de la IP",
-    "latencyTests": "Pruebas de latencia",
-    "runAllTests": "Probar todo",
     "addTestUrl": "Añadir URL",
     "cvrFound": "Se han encontrado datos de Clash Verge Rev ({{profiles}} archivos de perfil)",
     "cvrNotFound": "No se han encontrado datos de Clash Verge Rev en esta ruta",
@@ -477,28 +469,8 @@
     "enable": "Activar los atajos globales de KDE Plasma (KGlobalAccel)",
     "placeholder": "p. ej., Ctrl+Mayús+P"
   },
-  "tray": {
-    "chooseIconFile": "Elegir icono de la bandeja",
-    "iconFilter": "Imágenes (*.png *.ico)",
-    "clickAction": "Acción al hacer clic izquierdo",
-    "clickShowWindow": "Mostrar ventana",
-    "clickToggleSystemProxy": "Activar o desactivar el proxy del sistema",
-    "clickToggleTun": "Activar o desactivar el modo TUN",
-    "clickOpenMenu": "Abrir el menú de la bandeja",
-    "groups": "Grupos de proxy",
-    "groupsSubmenu": "Submenú",
-    "groupsInline": "Integrado",
-    "groupsHidden": "Oculto",
-    "speedLabel": "Indicador de velocidad",
-    "speedLabelShow": "Mostrar en la bandeja la velocidad de subida y descarga en tiempo real",
-    "commonIcon": "Icono general",
-    "custom": "Personalizado",
-    "sysproxyIcon": "Icono del proxy del sistema",
-    "tunIcon": "Icono de TUN"
-  },
   "tools": {
-    "lookupFailed": "La consulta ha fallado",
-    "labelPlaceholder": "Etiqueta"
+    "lookupFailed": "La consulta ha fallado"
   },
   "notice": {
     "settingsUpdateFailed": "No se pudieron guardar los ajustes",

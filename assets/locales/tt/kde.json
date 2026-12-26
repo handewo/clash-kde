@@ -276,12 +276,6 @@
     "backupConfigDesc": "Җирле архивлар, WebDAV болыт синхронизациясе һәм автоматик резерв копияләр",
     "hotkeysConfig": "Глобаль төймәләр (Plasma)",
     "hotkeysConfigDesc": "KGlobalAccel аша Wayland/X11 глобаль комбинацияләрне теркәү",
-    "trayConfig": "Трей һәм үз иконкалар",
-    "trayConfigDesc": "Басу тәртибе, меню төзелеше һәм үз PNG/ICO иконкалары",
-    "liteMode": "Җиңел режим",
-    "liteModeDesc": "Карталарны тыгызрак урнаштыру һәм икенче дәрәҗәдәге элементларны яшерү",
-    "toolsConfig": "Задержка тикшерүе һәм IP мәгълүматы",
-    "toolsConfigDesc": "Бәйләнеш нокталарының задержкасын тикшерү һәм агымдагы чыгыш IP-адресын карау",
     "importCvr": "Clash Verge Rev-тан импортлау",
     "importCvrDesc": "Булган Clash Verge Rev урнаштыруыннан профильләрне һәм көйләүләрне күчерү",
     "mixedPortTag": "(катнаш порт: {{port}})",
@@ -341,8 +335,6 @@
     "uploadWebdav": "Резерв копия алып йөкләү",
     "refresh": "Яңарту",
     "ipInfo": "IP мәгълүматы",
-    "latencyTests": "Задержка тикшерүләре",
-    "runAllTests": "Барысын да тикшерү",
     "addTestUrl": "URL өстәү",
     "cvrFound": "Clash Verge Rev мәгълүматы табылды ({{profiles}} профиль файлы)",
     "cvrNotFound": "Бу юлда Clash Verge Rev мәгълүматы табылмады",
@@ -477,28 +469,8 @@
     "enable": "KDE Plasma глобаль комбинацияләрен кушу (KGlobalAccel)",
     "placeholder": "мәс. Ctrl+Shift+P"
   },
-  "tray": {
-    "chooseIconFile": "Трей иконкасын сайлау",
-    "iconFilter": "Рәсемнәр (*.png *.ico)",
-    "clickAction": "Сул басу гамәле",
-    "clickShowWindow": "Тәрәзәне күрсәтү",
-    "clickToggleSystemProxy": "Системалы проксины кабызу / сүндерү",
-    "clickToggleTun": "TUN режимын кабызу / сүндерү",
-    "clickOpenMenu": "Трей менюсын ачу",
-    "groups": "Прокси төркемнәре",
-    "groupsSubmenu": "Подменю",
-    "groupsInline": "Бер үк менюда",
-    "groupsHidden": "Яшерелгән",
-    "speedLabel": "Тизлек күрсәткече",
-    "speedLabelShow": "Трейда текә йөкләү / йөкләп алу тизлеген күрсәтү",
-    "commonIcon": "Гомуми иконка",
-    "custom": "Үзеңнеке",
-    "sysproxyIcon": "Системалы прокси иконкасы",
-    "tunIcon": "TUN иконкасы"
-  },
   "tools": {
-    "lookupFailed": "Эзләп табып булмады",
-    "labelPlaceholder": "Язу"
+    "lookupFailed": "Эзләп табып булмады"
   },
   "notice": {
     "settingsUpdateFailed": "Көйләүләрне яңартып булмады",

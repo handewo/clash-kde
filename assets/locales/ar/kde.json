@@ -276,12 +276,6 @@
     "backupConfigDesc": "أرشيفات محلية ومزامنة سحابية عبر WebDAV ونسخ احتياطية تلقائية",
     "hotkeysConfig": "الاختصارات العامة (Plasma)",
     "hotkeysConfigDesc": "تسجيل اختصارات Wayland/X11 العامة عبر KGlobalAccel",
-    "trayConfig": "منطقة الإشعارات والأيقونات المخصصة",
-    "trayConfigDesc": "سلوك النقر وتخطيط القائمة وأيقونات PNG/ICO مخصصة",
-    "liteMode": "الوضع المضغوط (Lite)",
-    "liteModeDesc": "استخدام تباعد أضيق للبطاقات وإخفاء العناصر الثانوية",
-    "toolsConfig": "اختبار زمن الاستجابة ومعلومات IP",
-    "toolsConfigDesc": "اختبار زمن استجابة نقاط الوصول وعرض عنوان IP الخارجي الحالي",
     "importCvr": "استيراد من Clash Verge Rev",
     "importCvrDesc": "نقل الملفات الشخصية والإعدادات من تثبيت Clash Verge Rev موجود",
     "mixedPortTag": "(المنفذ المختلط: {{port}})",
@@ -341,8 +335,6 @@
     "uploadWebdav": "نسخ احتياطي ورفع",
     "refresh": "تحديث",
     "ipInfo": "معلومات IP",
-    "latencyTests": "اختبارات زمن الاستجابة",
-    "runAllTests": "اختبار الكل",
     "addTestUrl": "إضافة رابط",
     "cvrFound": "عُثر على بيانات Clash Verge Rev ({{profiles}} ملفات شخصية)",
     "cvrNotFound": "لم يُعثر على بيانات Clash Verge Rev في هذا المسار",
@@ -477,28 +469,8 @@
     "enable": "تفعيل الاختصارات العامة في KDE Plasma (KGlobalAccel)",
     "placeholder": "مثال: Ctrl+Shift+P"
   },
-  "tray": {
-    "chooseIconFile": "اختيار أيقونة منطقة الإشعارات",
-    "iconFilter": "الصور (*.png *.ico)",
-    "clickAction": "إجراء النقر بالزر الأيسر",
-    "clickShowWindow": "إظهار النافذة",
-    "clickToggleSystemProxy": "تفعيل/تعطيل وكيل النظام",
-    "clickToggleTun": "تفعيل/تعطيل وضع TUN",
-    "clickOpenMenu": "فتح قائمة منطقة الإشعارات",
-    "groups": "مجموعات الوكيل",
-    "groupsSubmenu": "قائمة فرعية",
-    "groupsInline": "ضمن القائمة",
-    "groupsHidden": "مخفية",
-    "speedLabel": "عرض السرعة",
-    "speedLabelShow": "إظهار سرعة الرفع/التنزيل لحظيًا في منطقة الإشعارات",
-    "commonIcon": "الأيقونة العامة",
-    "custom": "مخصص",
-    "sysproxyIcon": "أيقونة وكيل النظام",
-    "tunIcon": "أيقونة TUN"
-  },
   "tools": {
-    "lookupFailed": "فشل الاستعلام",
-    "labelPlaceholder": "التسمية"
+    "lookupFailed": "فشل الاستعلام"
   },
   "notice": {
     "settingsUpdateFailed": "تعذّر تحديث الإعدادات",

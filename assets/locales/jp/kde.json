@@ -276,12 +276,6 @@
     "backupConfigDesc": "ローカルアーカイブ、WebDAV クラウド同期、自動バックアップ",
     "hotkeysConfig": "グローバルホットキー（Plasma）",
     "hotkeysConfigDesc": "KGlobalAccel で Wayland/X11 のグローバルショートカットを登録します",
-    "trayConfig": "トレイとカスタムアイコン",
-    "trayConfigDesc": "クリックの動作、メニューのレイアウト、カスタム PNG/ICO アイコン",
-    "liteMode": "コンパクト（Lite）モード",
-    "liteModeDesc": "カードの間隔を狭くし、補助的な要素を隠します",
-    "toolsConfig": "遅延テストと IP 情報",
-    "toolsConfigDesc": "エンドポイントの遅延をテストし、現在の出口 IP を確認します",
     "importCvr": "Clash Verge Rev からインポート",
     "importCvrDesc": "既存の Clash Verge Rev からプロファイルと設定を移行します",
     "mixedPortTag": "（混合ポート: {{port}}）",
@@ -341,8 +335,6 @@
     "uploadWebdav": "バックアップしてアップロード",
     "refresh": "更新",
     "ipInfo": "IP 情報",
-    "latencyTests": "遅延テスト",
-    "runAllTests": "すべてテスト",
     "addTestUrl": "URL を追加",
     "cvrFound": "Clash Verge Rev のデータが見つかりました（{{profiles}} 個のプロファイルファイル）",
     "cvrNotFound": "このパスに Clash Verge Rev のデータは見つかりませんでした",
@@ -477,28 +469,8 @@
     "enable": "KDE Plasma のグローバルホットキーを有効にします（KGlobalAccel）",
     "placeholder": "例: Ctrl+Shift+P"
   },
-  "tray": {
-    "chooseIconFile": "トレイアイコンを選択",
-    "iconFilter": "画像 (*.png *.ico)",
-    "clickAction": "左クリックの動作",
-    "clickShowWindow": "ウィンドウを表示",
-    "clickToggleSystemProxy": "システムプロキシをオン / オフ",
-    "clickToggleTun": "TUN モードをオン / オフ",
-    "clickOpenMenu": "トレイメニューを開く",
-    "groups": "プロキシグループ",
-    "groupsSubmenu": "サブメニュー",
-    "groupsInline": "インライン",
-    "groupsHidden": "非表示",
-    "speedLabel": "速度ラベル",
-    "speedLabelShow": "トレイにアップロード / ダウンロード速度をリアルタイムで表示します",
-    "commonIcon": "通常のアイコン",
-    "custom": "カスタム",
-    "sysproxyIcon": "システムプロキシのアイコン",
-    "tunIcon": "TUN のアイコン"
-  },
   "tools": {
-    "lookupFailed": "照会に失敗しました",
-    "labelPlaceholder": "ラベル"
+    "lookupFailed": "照会に失敗しました"
   },
   "notice": {
     "settingsUpdateFailed": "設定を保存できませんでした",

@@ -276,12 +276,6 @@
     "backupConfigDesc": "Lokale Archive, WebDAV-Cloud-Abgleich und automatische Sicherungen",
     "hotkeysConfig": "Globale Tastenkürzel (Plasma)",
     "hotkeysConfigDesc": "Globale Wayland-/X11-Kurzbefehle über KGlobalAccel registrieren",
-    "trayConfig": "Systemablage & eigene Symbole",
-    "trayConfigDesc": "Klickverhalten, Menüaufbau und eigene PNG-/ICO-Symbole",
-    "liteMode": "Kompakter (Lite-)Modus",
-    "liteModeDesc": "Dichtere Karten verwenden und sekundäre Bedienelemente ausblenden",
-    "toolsConfig": "Latenztest & IP-Info",
-    "toolsConfigDesc": "Latenzen von Endpunkten testen und die aktuelle ausgehende IP-Adresse ansehen",
     "importCvr": "Aus Clash Verge Rev importieren",
     "importCvrDesc": "Profile und Einstellungen aus einer bestehenden Clash-Verge-Rev-Installation übernehmen",
     "mixedPortTag": "(gemischter Port: {{port}})",
@@ -341,8 +335,6 @@
     "uploadWebdav": "Sichern & hochladen",
     "refresh": "Aktualisieren",
     "ipInfo": "IP-Informationen",
-    "latencyTests": "Latenztests",
-    "runAllTests": "Alle testen",
     "addTestUrl": "URL hinzufügen",
     "cvrFound": "Daten von Clash Verge Rev gefunden ({{profiles}} Profildateien)",
     "cvrNotFound": "An diesem Pfad wurden keine Daten von Clash Verge Rev gefunden",
@@ -477,28 +469,8 @@
     "enable": "Globale KDE-Plasma-Tastenkürzel aktivieren (KGlobalAccel)",
     "placeholder": "z. B. Strg+Umschalt+P"
   },
-  "tray": {
-    "chooseIconFile": "Symbol für die Systemablage wählen",
-    "iconFilter": "Bilder (*.png *.ico)",
-    "clickAction": "Aktion für Linksklick",
-    "clickShowWindow": "Fenster anzeigen",
-    "clickToggleSystemProxy": "Systemproxy umschalten",
-    "clickToggleTun": "TUN-Modus umschalten",
-    "clickOpenMenu": "Systemablagenmenü öffnen",
-    "groups": "Proxy-Gruppen",
-    "groupsSubmenu": "Untermenü",
-    "groupsInline": "Eingebettet",
-    "groupsHidden": "Ausgeblendet",
-    "speedLabel": "Geschwindigkeitsanzeige",
-    "speedLabelShow": "Aktuelle Upload- und Download-Geschwindigkeit in der Systemablage anzeigen",
-    "commonIcon": "Allgemeines Symbol",
-    "custom": "Eigene",
-    "sysproxyIcon": "Symbol für den Systemproxy",
-    "tunIcon": "Symbol für TUN"
-  },
   "tools": {
-    "lookupFailed": "Ermittlung fehlgeschlagen",
-    "labelPlaceholder": "Bezeichnung"
+    "lookupFailed": "Ermittlung fehlgeschlagen"
   },
   "notice": {
     "settingsUpdateFailed": "Die Einstellungen konnten nicht gespeichert werden",

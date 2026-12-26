@@ -57,7 +57,7 @@ Kirigami.ScrollablePage {
         if (columnSetting > 0)
             return columnSetting;
         const w = Math.max(320, page.width - Kirigami.Units.largeSpacing * 4);
-        return Math.max(1, Math.min(maxColumns, Math.floor(w / (VergeStore.liteMode ? 190 : 225))));
+        return Math.max(1, Math.min(maxColumns, Math.floor(w / 225)));
     }
 
     actions: [
@@ -325,7 +325,7 @@ Kirigami.ScrollablePage {
 
     ColumnLayout {
         width: page.width - page.leftPadding - page.rightPadding
-        spacing: VergeStore.liteMode ? Kirigami.Units.mediumSpacing : Kirigami.Units.largeSpacing
+        spacing: Kirigami.Units.largeSpacing
 
         // Chain mode bar
         Rectangle {
@@ -507,8 +507,8 @@ Kirigami.ScrollablePage {
                                 property bool smokeHovered: false
 
                                 Layout.fillWidth: true
-                                Layout.preferredWidth: VergeStore.liteMode ? 175 : 200
-                                implicitHeight: VergeStore.liteMode ? 52 : 62
+                                Layout.preferredWidth: 200
+                                implicitHeight: 62
                                 radius: Kirigami.Units.cornerRadius
                                 color: isSelected
                                     ? Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.14)

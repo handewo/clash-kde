@@ -276,12 +276,6 @@
     "backupConfigDesc": "Локальные архивы, синхронизация с WebDAV и автоматические копии",
     "hotkeysConfig": "Глобальные горячие клавиши (Plasma)",
     "hotkeysConfigDesc": "Регистрировать глобальные сочетания клавиш Wayland/X11 через KGlobalAccel",
-    "trayConfig": "Системный лоток и свои значки",
-    "trayConfigDesc": "Действие по щелчку, структура меню и свои значки PNG/ICO",
-    "liteMode": "Компактный (lite) режим",
-    "liteModeDesc": "Более плотные карточки и скрытие второстепенных элементов",
-    "toolsConfig": "Проверка задержки и сведения об IP",
-    "toolsConfigDesc": "Проверять задержку конечных точек и смотреть текущий внешний IP",
     "importCvr": "Импорт из Clash Verge Rev",
     "importCvrDesc": "Перенести профили и настройки из существующей установки Clash Verge Rev",
     "mixedPortTag": "(смешанный порт: {{port}})",
@@ -341,8 +335,6 @@
     "uploadWebdav": "Копировать и выгрузить",
     "refresh": "Обновить",
     "ipInfo": "Сведения об IP",
-    "latencyTests": "Проверка задержки",
-    "runAllTests": "Проверить все",
     "addTestUrl": "Добавить URL",
     "cvrFound": "Найдены данные Clash Verge Rev (файлов профилей: {{profiles}})",
     "cvrNotFound": "По этому пути данных Clash Verge Rev не найдено",
@@ -477,28 +469,8 @@
     "enable": "Включить глобальные сочетания клавиш KDE Plasma (KGlobalAccel)",
     "placeholder": "например, Ctrl+Shift+P"
   },
-  "tray": {
-    "chooseIconFile": "Выбрать значок для системного лотка",
-    "iconFilter": "Изображения (*.png *.ico)",
-    "clickAction": "Действие по щелчку левой кнопкой",
-    "clickShowWindow": "Показать окно",
-    "clickToggleSystemProxy": "Включить или выключить системный прокси",
-    "clickToggleTun": "Включить или выключить режим TUN",
-    "clickOpenMenu": "Открыть меню лотка",
-    "groups": "Группы прокси",
-    "groupsSubmenu": "Подменю",
-    "groupsInline": "Встроенно",
-    "groupsHidden": "Скрыты",
-    "speedLabel": "Индикатор скорости",
-    "speedLabelShow": "Показывать в лотке текущую скорость загрузки и выгрузки",
-    "commonIcon": "Общий значок",
-    "custom": "Свой",
-    "sysproxyIcon": "Значок системного прокси",
-    "tunIcon": "Значок TUN"
-  },
   "tools": {
-    "lookupFailed": "Не удалось определить",
-    "labelPlaceholder": "Метка"
+    "lookupFailed": "Не удалось определить"
   },
   "notice": {
     "settingsUpdateFailed": "Не удалось сохранить настройки",

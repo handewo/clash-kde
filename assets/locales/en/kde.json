@@ -276,12 +276,6 @@
     "backupConfigDesc": "Local archives, WebDAV cloud sync, and automatic backups",
     "hotkeysConfig": "Global Hotkeys (Plasma)",
     "hotkeysConfigDesc": "Register Wayland/X11 global shortcuts via KGlobalAccel",
-    "trayConfig": "Tray & Custom Icons",
-    "trayConfigDesc": "Click behavior, menu layout, and custom PNG/ICO icons",
-    "liteMode": "Compact (Lite) Mode",
-    "liteModeDesc": "Use tighter card density and hide secondary chrome",
-    "toolsConfig": "Latency Test & IP Info",
-    "toolsConfigDesc": "Test endpoint latencies and inspect current egress IP",
     "importCvr": "Import from Clash Verge Rev",
     "importCvrDesc": "Migrate profiles and settings from an existing Clash Verge Rev installation",
     "mixedPortTag": "(mixed port: {{port}})",
@@ -341,8 +335,6 @@
     "uploadWebdav": "Backup & Upload",
     "refresh": "Refresh",
     "ipInfo": "IP Information",
-    "latencyTests": "Latency Tests",
-    "runAllTests": "Test All",
     "addTestUrl": "Add URL",
     "cvrFound": "Found Clash Verge Rev data ({{profiles}} profile files)",
     "cvrNotFound": "No Clash Verge Rev data found at this path",
@@ -477,28 +469,8 @@
     "enable": "Enable KDE Plasma global shortcuts (KGlobalAccel)",
     "placeholder": "e.g. Ctrl+Shift+P"
   },
-  "tray": {
-    "chooseIconFile": "Choose tray icon",
-    "iconFilter": "Images (*.png *.ico)",
-    "clickAction": "Left-click action",
-    "clickShowWindow": "Show window",
-    "clickToggleSystemProxy": "Toggle system proxy",
-    "clickToggleTun": "Toggle TUN mode",
-    "clickOpenMenu": "Open tray menu",
-    "groups": "Proxy groups",
-    "groupsSubmenu": "Submenu",
-    "groupsInline": "Inline",
-    "groupsHidden": "Hidden",
-    "speedLabel": "Speed label",
-    "speedLabelShow": "Show live upload/download speed in the tray",
-    "commonIcon": "Common icon",
-    "custom": "Custom",
-    "sysproxyIcon": "System proxy icon",
-    "tunIcon": "TUN icon"
-  },
   "tools": {
-    "lookupFailed": "Lookup failed",
-    "labelPlaceholder": "Label"
+    "lookupFailed": "Lookup failed"
   },
   "notice": {
     "settingsUpdateFailed": "Failed to update settings",

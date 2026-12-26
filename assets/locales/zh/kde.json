@@ -276,12 +276,6 @@
     "backupConfigDesc": "本地备份归档、WebDAV 云同步与自动备份策略",
     "hotkeysConfig": "全局快捷键（Plasma）",
     "hotkeysConfigDesc": "通过 KGlobalAccel 注册 Wayland/X11 全局快捷键",
-    "trayConfig": "托盘与自定义图标",
-    "trayConfigDesc": "点击行为、菜单展示与自定义 PNG/ICO 图标",
-    "liteMode": "紧凑（精简）模式",
-    "liteModeDesc": "使用更紧凑的卡片密度并隐藏次要元素",
-    "toolsConfig": "延迟测试与 IP 信息",
-    "toolsConfigDesc": "测试常用网站延迟并查询当前出口 IP",
     "importCvr": "从 Clash Verge Rev 导入",
     "importCvrDesc": "一键迁移现有 Clash Verge Rev 的配置与订阅文件",
     "mixedPortTag": "（混合端口：{{port}}）",
@@ -341,8 +335,6 @@
     "uploadWebdav": "备份并上传",
     "refresh": "刷新",
     "ipInfo": "出口 IP 信息",
-    "latencyTests": "延迟测试",
-    "runAllTests": "全部测试",
     "addTestUrl": "添加网址",
     "cvrFound": "检测到 Clash Verge Rev 数据（{{profiles}} 个配置文件）",
     "cvrNotFound": "该路径下未找到 Clash Verge Rev 数据",
@@ -477,28 +469,8 @@
     "enable": "启用 KDE Plasma 全局快捷键（KGlobalAccel）",
     "placeholder": "例如：Ctrl+Shift+P"
   },
-  "tray": {
-    "chooseIconFile": "选择托盘图标",
-    "iconFilter": "图像 (*.png *.ico)",
-    "clickAction": "左键点击动作",
-    "clickShowWindow": "显示窗口",
-    "clickToggleSystemProxy": "开关系统代理",
-    "clickToggleTun": "开关 TUN 模式",
-    "clickOpenMenu": "打开托盘菜单",
-    "groups": "代理分组",
-    "groupsSubmenu": "子菜单",
-    "groupsInline": "直接显示",
-    "groupsHidden": "隐藏",
-    "speedLabel": "速度显示",
-    "speedLabelShow": "在托盘中显示实时上传 / 下载速度",
-    "commonIcon": "常规图标",
-    "custom": "自定义",
-    "sysproxyIcon": "系统代理图标",
-    "tunIcon": "TUN 图标"
-  },
   "tools": {
-    "lookupFailed": "查询失败",
-    "labelPlaceholder": "名称"
+    "lookupFailed": "查询失败"
   },
   "notice": {
     "settingsUpdateFailed": "设置保存失败",

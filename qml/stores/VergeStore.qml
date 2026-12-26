@@ -34,7 +34,6 @@ QtObject {
     readonly property string clashCore: (config && config.clash_core) ? String(config.clash_core) : "verge-mihomo"
     readonly property string language: (config && config.language) ? String(config.language) : "en"
     readonly property string themeMode: (config && config.theme_mode) ? String(config.theme_mode) : "system"
-    readonly property bool liteMode: Boolean(config && config.enable_auto_light_weight_mode)
     readonly property bool enableGroupIcon: config && config.enable_group_icon !== undefined ? Boolean(config.enable_group_icon) : true
 
     onThemeModeChanged: Backend.setColorScheme(themeMode)

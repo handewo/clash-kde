@@ -276,12 +276,6 @@
     "backupConfigDesc": "本機備份封存檔、WebDAV 雲端同步與自動備份",
     "hotkeysConfig": "全域快速鍵（Plasma）",
     "hotkeysConfigDesc": "透過 KGlobalAccel 註冊 Wayland/X11 全域快速鍵",
-    "trayConfig": "系統匣與自訂圖示",
-    "trayConfigDesc": "點擊行為、選單配置與自訂 PNG/ICO 圖示",
-    "liteMode": "精簡模式",
-    "liteModeDesc": "使用更緊密的卡片間距，並隱藏次要元素",
-    "toolsConfig": "延遲測試與 IP 資訊",
-    "toolsConfigDesc": "測試端點延遲，並檢視目前的出口 IP",
     "importCvr": "從 Clash Verge Rev 匯入",
     "importCvrDesc": "從現有的 Clash Verge Rev 安裝遷移設定檔與設定",
     "mixedPortTag": "（混合連接埠：{{port}}）",
@@ -341,8 +335,6 @@
     "uploadWebdav": "備份並上傳",
     "refresh": "重新整理",
     "ipInfo": "IP 資訊",
-    "latencyTests": "延遲測試",
-    "runAllTests": "全部測試",
     "addTestUrl": "新增網址",
     "cvrFound": "找到 Clash Verge Rev 資料（{{profiles}} 個設定檔）",
     "cvrNotFound": "此路徑下找不到 Clash Verge Rev 資料",
@@ -477,28 +469,8 @@
     "enable": "啟用 KDE Plasma 全域快速鍵（KGlobalAccel）",
     "placeholder": "例如：Ctrl+Shift+P"
   },
-  "tray": {
-    "chooseIconFile": "選擇系統匣圖示",
-    "iconFilter": "影像 (*.png *.ico)",
-    "clickAction": "左鍵點擊動作",
-    "clickShowWindow": "顯示視窗",
-    "clickToggleSystemProxy": "切換系統代理",
-    "clickToggleTun": "切換 TUN 模式",
-    "clickOpenMenu": "開啟系統匣選單",
-    "groups": "代理群組",
-    "groupsSubmenu": "子選單",
-    "groupsInline": "直接顯示",
-    "groupsHidden": "隱藏",
-    "speedLabel": "速率顯示",
-    "speedLabelShow": "在系統匣顯示即時上傳 / 下載速率",
-    "commonIcon": "一般圖示",
-    "custom": "自訂",
-    "sysproxyIcon": "系統代理圖示",
-    "tunIcon": "TUN 圖示"
-  },
   "tools": {
-    "lookupFailed": "查詢失敗",
-    "labelPlaceholder": "名稱"
+    "lookupFailed": "查詢失敗"
   },
   "notice": {
     "settingsUpdateFailed": "設定儲存失敗",
