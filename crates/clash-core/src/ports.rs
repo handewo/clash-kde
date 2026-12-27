@@ -167,9 +167,19 @@ pub struct TrayItem {
     pub checked: Option<bool>,
     /// `Some` for a submenu.
     pub children: Option<Vec<TrayEntry>>,
-    /// The name of an icon of the desktop's icon theme to show beside the
-    /// entry; `None` for an entry without one.
-    pub icon: Option<String>,
+    /// The picture beside the entry; `None` for an entry without one.
+    pub icon: Option<TrayEntryIcon>,
+}
+
+/// The picture beside an entry of the tray menu.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TrayEntryIcon {
+    /// An icon of the desktop's icon theme, by name: the tray host looks it up.
+    Theme(&'static str),
+    /// A drawing of the application's own, by name. No icon theme has it, so
+    /// the application hands it to the tray as pixels, drawn in the colour of
+    /// the menu's text; where it cannot be drawn the entry has no picture.
+    Own(&'static str),
 }
 
 /// An entry of the tray menu, or a line between entries.

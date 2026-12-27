@@ -1,5 +1,6 @@
 // Ported from Clash Verge Rev, `src-tauri/src/core/tray/menu_def.rs` (GPL-3.0-only).
 
+use crate::ports::TrayEntryIcon;
 use clash_verge_i18n::t;
 use std::borrow::Cow;
 
@@ -51,55 +52,55 @@ define_menu! {
     exit, "tray.exit",
 }
 
-/// The icon beside each entry of the tray menu, by its name in the desktop's
-/// icon theme.
+/// The picture beside each entry of the tray menu: an icon of the desktop's
+/// icon theme by its name, or a drawing of the application's own by its name.
 ///
 /// Where the interface has an icon for the same thing, the tray has it too:
-/// the sidebar's Profiles, Settings' Restart Core, its two folders and Quit,
-/// and the Proxies page's pairing of a direct connection with a wired port
-/// and of proxied traffic with a globe. The log directory has the
-/// configuration directory's open folder: both open a folder, and they are
-/// told apart by their names. Rule Mode has the theme's line that forks, the
-/// figure the application's Rules icon draws; TUN Mode has the theme's VPN, a
-/// tunnel the whole system goes through; Restart Application has the theme's
-/// refresh, Restart Clash Core its restart. A profile in the Profiles submenu
-/// has none: told apart by their names, a page beside each of them would say
-/// the same of all.
+/// the sidebar's Profiles and its Rules, Settings' Restart Core, its two
+/// folders and Quit, and the Proxies page's pairing of a direct connection
+/// with a wired port and of proxied traffic with a globe. Rule Mode's is the
+/// application's own drawing, the one the sidebar shows for rules: no icon
+/// theme has it, so the tray is given it as pixels. Open Logs has Open
+/// Configuration's folder, for both open one; they are told apart by their
+/// names. TUN Mode has the theme's VPN, a tunnel the whole system goes
+/// through; Restart Application has the theme's refresh, Restart Clash Core
+/// its restart. A profile in the Profiles submenu has none: told apart by
+/// their names, a page beside each of them would say the same of all.
 ///
 /// The names are ones Breeze draws at 16 px and at 22 px, the sizes a menu
 /// draws its icons in, with one exception: the proxy's is the icon KDE's own
 /// settings use, which Breeze draws at 22 px only.
 #[derive(Debug)]
 pub struct MenuIcons {
-    pub dashboard: &'static str,
-    pub rule_mode: &'static str,
-    pub global_mode: &'static str,
-    pub direct_mode: &'static str,
-    pub profiles: &'static str,
-    pub system_proxy: &'static str,
-    pub tun_mode: &'static str,
-    pub restart_clash: &'static str,
-    pub restart_app: &'static str,
-    pub conf_dir: &'static str,
-    pub logs_dir: &'static str,
-    pub exit: &'static str,
+    pub dashboard: TrayEntryIcon,
+    pub rule_mode: TrayEntryIcon,
+    pub global_mode: TrayEntryIcon,
+    pub direct_mode: TrayEntryIcon,
+    pub profiles: TrayEntryIcon,
+    pub system_proxy: TrayEntryIcon,
+    pub tun_mode: TrayEntryIcon,
+    pub restart_clash: TrayEntryIcon,
+    pub restart_app: TrayEntryIcon,
+    pub conf_dir: TrayEntryIcon,
+    pub logs_dir: TrayEntryIcon,
+    pub exit: TrayEntryIcon,
 }
 
 impl MenuIcons {
     pub const fn new() -> Self {
         Self {
-            dashboard: "window",
-            rule_mode: "fork",
-            global_mode: "globe",
-            direct_mode: "network-wired",
-            profiles: "document-multiple",
-            system_proxy: "preferences-system-network-proxy",
-            tun_mode: "network-vpn",
-            restart_clash: "system-reboot",
-            restart_app: "view-refresh",
-            conf_dir: "folder-open",
-            logs_dir: "folder-open",
-            exit: "application-exit",
+            dashboard: TrayEntryIcon::Theme("window"),
+            rule_mode: TrayEntryIcon::Own("rules"),
+            global_mode: TrayEntryIcon::Theme("globe"),
+            direct_mode: TrayEntryIcon::Theme("network-wired"),
+            profiles: TrayEntryIcon::Theme("document-multiple"),
+            system_proxy: TrayEntryIcon::Theme("preferences-system-network-proxy"),
+            tun_mode: TrayEntryIcon::Theme("network-vpn"),
+            restart_clash: TrayEntryIcon::Theme("system-reboot"),
+            restart_app: TrayEntryIcon::Theme("view-refresh"),
+            conf_dir: TrayEntryIcon::Theme("folder-open"),
+            logs_dir: TrayEntryIcon::Theme("folder-open"),
+            exit: TrayEntryIcon::Theme("application-exit"),
         }
     }
 }

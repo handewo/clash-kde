@@ -26,10 +26,14 @@
 # ask a core to change its mode. After the profiles (the one submenu left) come
 # the switches for the system proxy and TUN mode, a line, "Restart Core"
 # and "Restart Application", a line, "Open Configuration" and "Open Logs" in
-# the main menu, a line, and "Exit". Every entry of the main menu has its icon
-# beside it, the one wanted for it, and one Breeze draws at 16 px or at 22 px,
-# the sizes a menu draws its icons in; an entry inside the
-# Profiles submenu (a profile) has none.
+# the main menu, a line, and "Exit". Every entry of the main menu has its
+# picture beside it, the one wanted for it. Most are icons of Breeze, which
+# draws them at 16 px or at 22 px, the sizes a menu draws its icons in; Rule
+# Mode's is a drawing of the application's own, the icon of its Rules page,
+# given as image data in the colour the session's menus write in. The first
+# run's session has no colours on record, where the application takes Breeze
+# Light's; the second's has a dark one. An entry inside the Profiles submenu (a
+# profile) has none.
 # Nothing else of the menu Clash Verge Rev has is left: no "Proxies" submenu
 # with the proxy groups, and nothing under "More" or "Open Directory".
 # A profile is written into the application's list before it starts, so that
@@ -207,9 +211,11 @@ icon_in_theme() {
     find /usr/share/icons/breeze \( -path '*/16/*.svg' -o -path '*/22/*.svg' \) -name "$1.svg" -print -quit 2>/dev/null | grep -q .
 }
 
-# The icons of the main menu's entries, by label and icon in turn.
+# The pictures beside the main menu's entries, by label and what the tray is given, in turn. An icon
+# of the theme is given by its name; a drawing of the application's own as image data, a PNG of one
+# colour, told as its size and the colour.
 ICONS=(
-    "Rule Mode" "fork"
+    "Rule Mode" "picture 64x64 #232629"
     "Global Mode" "globe"
     "Direct Mode" "network-wired"
     "Profiles" "document-multiple"
@@ -222,23 +228,39 @@ ICONS=(
     "Exit" "application-exit"
 )
 
-# Every entry of the main menu shows an icon beside it. The arguments name the icon wanted for an
-# entry, as label and icon in turn; an entry of the main menu not named may have any icon the theme
-# draws. An entry inside a submenu (a profile) has none.
+# Every entry of the main menu shows a picture beside it. The arguments name the picture wanted for
+# an entry, as label and picture in turn: an icon by its name in the theme, or `picture SIZE COLOUR`
+# for a drawing of the application's own. An entry of the main menu not named may have any icon the
+# theme draws. An entry inside a submenu (a profile) has none.
 expect_icons() {
-    local expected=("$@") label depth icon wanted i problems=() inside=0
+    local expected=("$@") label depth icon picture wanted i problems=() inside=0
     # The fields are separated by ASCII 31 (the reader says why): a tab would leave no empty field.
-    while IFS=$'\x1f' read -r label depth icon; do
+    while IFS=$'\x1f' read -r label depth icon picture; do
         [[ -n "$label" ]] || continue
         if [[ "$depth" != 1 ]]; then
             inside=$((inside + 1))
-            [[ -z "$icon" ]] || problems+=("$label has the icon $icon inside its submenu")
+            if [[ -n "$icon" ]]; then
+                problems+=("$label has the icon $icon inside its submenu")
+            elif [[ -n "$picture" ]]; then
+                problems+=("$label has the picture $picture inside its submenu")
+            fi
             continue
         fi
         wanted=""
         for ((i = 0; i < ${#expected[@]}; i += 2)); do
             [[ "${expected[$i]}" == "$label" ]] && wanted="${expected[$((i + 1))]}"
         done
+        if [[ "$wanted" == picture\ * ]]; then
+            # A drawing of the application's own: image data, and no name beside it.
+            if [[ -n "$icon" ]]; then
+                problems+=("$label has the icon $icon, not a drawing of the application's own")
+            elif [[ "$picture" != "${wanted#picture }" ]]; then
+                problems+=("$label has '${picture:-no picture}' where '${wanted#picture }' was expected")
+            else
+                echo "ok: $label has its picture $picture"
+            fi
+            continue
+        fi
         if [[ -z "$icon" ]]; then
             problems+=("$label has no icon")
         elif [[ -n "$wanted" && "$icon" != "$wanted" ]]; then
@@ -369,6 +391,9 @@ SECOND=$(mktemp -d)
 DIRS+=("$SECOND")
 # The settings as the first run left them, with the click action changed.
 cp -r "$FIRST/data" "$SECOND/"
+# A dark session: its menus write in near-white, so Rule Mode's drawing comes in that colour.
+mkdir -p "$SECOND/config"
+printf '[Colors:Window]\nForegroundNormal=252,252,252\n' > "$SECOND/config/kdeglobals"
 VERGE=$(echo "$SECOND"/data/*/verge.yaml)
 [[ -f "$VERGE" ]] || fail "no settings file was found under $SECOND/data"
 if grep -q '^tray_event:' "$VERGE"; then
@@ -399,7 +424,7 @@ Open Configuration
 Open Logs
 |
 Exit"
-expect_icons "Dashboard" "window" "${ICONS[@]}"
+expect_icons "Dashboard" "window" "${ICONS[@]}" "Rule Mode" "picture 64x64 #fcfcfc"
 expect_profile "Tray Check Profile"
 expect_menu_without
 

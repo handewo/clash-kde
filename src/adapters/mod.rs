@@ -11,15 +11,15 @@ use crate::main_thread;
 use clash_core::api::mihomo::{STREAM_CLOSED_EVENT, STREAM_MESSAGE_EVENT};
 use clash_core::ports::{
     self, AppControl, Autostart, BoxFuture, Clipboard, DesktopNotifier, EventSink, HotkeyBinding, HotkeyHost, Ports,
-    TrayEntry, TrayHost, TrayIcon, TrayIconKind, TrayItem, TrayItemId, TraySnapshot, WindowHost, WindowOperationResult,
-    WindowState,
+    TrayEntry, TrayEntryIcon, TrayHost, TrayIcon, TrayIconKind, TrayItem, TrayItemId, TraySnapshot, WindowHost,
+    WindowOperationResult, WindowState,
 };
 use clash_core::runtime::AsyncHandler;
 use kde_platform::hotkeys::{GlobalShortcuts, ShortcutSpec};
 use kde_platform::notifier::{Notice, Notifier};
 use kde_platform::tray::{
-    Dispatch, MenuEntry, MenuItem, RadioOption, Tray, TrayEvent, TrayIcon as PlatformTrayIcon, TrayIconVariant,
-    TraySnapshot as PlatformTraySnapshot,
+    Dispatch, MenuEntry, MenuIcon, MenuItem, RadioOption, Tray, TrayEvent, TrayIcon as PlatformTrayIcon,
+    TrayIconVariant, TraySnapshot as PlatformTraySnapshot,
 };
 use serde_json::Value;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -399,11 +399,11 @@ impl KdeTrayHost {
 
 impl TrayHost for KdeTrayHost {
     fn set_snapshot(&self, snapshot: Arc<TraySnapshot>) -> BoxFuture<anyhow::Result<()>> {
-        let mapped = map_snapshot(&snapshot);
         Box::pin(async move {
             let Some(host) = TRAY_HOST.get() else {
                 anyhow::bail!("tray host is not installed");
             };
+            let mapped = map_snapshot(&snapshot).await;
             let mut guard = host.tray.lock().await;
             if let Some(tray) = guard.as_ref() {
                 tray.apply(mapped).await?;
@@ -421,13 +421,16 @@ impl TrayHost for KdeTrayHost {
     }
 }
 
-fn map_snapshot(snapshot: &TraySnapshot) -> PlatformTraySnapshot<TrayItemId> {
+/// `snapshot` as the tray of `kde-platform` shows it. The drawings of the
+/// application's own that its menu asks for are drawn on the Qt thread on the
+/// way, which is why this waits.
+async fn map_snapshot(snapshot: &TraySnapshot) -> PlatformTraySnapshot<TrayItemId> {
     PlatformTraySnapshot {
         title: snapshot.title.clone(),
         tooltip: snapshot.tooltip.clone(),
         label: String::new(),
         icon: snapshot.icon.as_ref().map(map_icon),
-        menu: snapshot.menu.iter().map(map_entry).collect(),
+        menu: map_menu(&snapshot.menu).await,
         menu_on_activate: snapshot.menu_on_activate,
     }
 }
@@ -443,7 +446,59 @@ fn map_icon(icon: &TrayIcon) -> PlatformTrayIcon {
     }
 }
 
-fn map_entry(entry: &TrayEntry) -> MenuEntry<TrayItemId> {
+/// One level of the menu with the pictures the tray shows beside its entries,
+/// each drawing of the application's own asked for in it drawn once.
+async fn map_menu(menu: &[TrayEntry]) -> Vec<MenuEntry<TrayItemId>> {
+    let names = own_drawing_names(menu);
+    let mut drawings = Vec::with_capacity(names.len());
+    for name in names {
+        let drawn = own_drawing(name).await;
+        drawings.push((name, drawn));
+    }
+    menu.iter().map(|entry| map_entry(entry, &drawings)).collect()
+}
+
+/// The names of the drawings of the application's own that the entries ask
+/// for, each once.
+fn own_drawing_names(menu: &[TrayEntry]) -> Vec<&'static str> {
+    fn of(icon: &Option<TrayEntryIcon>) -> Option<&'static str> {
+        match icon {
+            Some(TrayEntryIcon::Own(name)) => Some(name),
+            Some(TrayEntryIcon::Theme(_)) | None => None,
+        }
+    }
+    let mut names: Vec<&'static str> = Vec::new();
+    for entry in menu {
+        match entry {
+            TrayEntry::Separator => {}
+            TrayEntry::Item(TrayItem { icon, children, .. }) => {
+                names.extend(of(icon));
+                if let Some(inside) = children.as_deref() {
+                    names.extend(own_drawing_names(inside));
+                }
+            }
+            TrayEntry::RadioGroup(items) => names.extend(items.iter().filter_map(|item| of(&item.icon))),
+        }
+    }
+    names.sort_unstable();
+    names.dedup();
+    names
+}
+
+/// `drawings` hold what was drawn of each drawing of the application's own
+/// the menu asks for.
+fn map_entry(entry: &TrayEntry, drawings: &[(&'static str, Option<Vec<u8>>)]) -> MenuEntry<TrayItemId> {
+    // An icon of the theme goes by its name, a drawing of the application's own by the pixels
+    // drawn of it: where they could not be drawn, the entry has no picture.
+    let picture = |icon: &Option<TrayEntryIcon>| match icon {
+        Some(TrayEntryIcon::Theme(name)) => Some(MenuIcon::Theme((*name).to_owned())),
+        Some(TrayEntryIcon::Own(name)) => drawings
+            .iter()
+            .find(|(asked, _)| asked == name)
+            .and_then(|(_, drawn)| drawn.clone())
+            .map(MenuIcon::Picture),
+        None => None,
+    };
     match entry {
         TrayEntry::Separator => MenuEntry::Separator,
         TrayEntry::Item(TrayItem {
@@ -458,8 +513,10 @@ fn map_entry(entry: &TrayEntry) -> MenuEntry<TrayItemId> {
             label: label.clone(),
             enabled: *enabled,
             checked: *checked,
-            children: children.as_ref().map(|items| items.iter().map(map_entry).collect()),
-            icon: icon.clone(),
+            children: children
+                .as_deref()
+                .map(|inside| inside.iter().map(|entry| map_entry(entry, drawings)).collect()),
+            icon: picture(icon),
         }),
         TrayEntry::RadioGroup(items) => MenuEntry::RadioGroup {
             options: items
@@ -467,7 +524,7 @@ fn map_entry(entry: &TrayEntry) -> MenuEntry<TrayItemId> {
                 .map(|item| RadioOption {
                     id: item.id.clone(),
                     label: item.label.clone(),
-                    icon: item.icon.clone(),
+                    icon: picture(&item.icon),
                 })
                 .collect(),
             // With none chosen no index matches, so none is switched on.
@@ -477,6 +534,35 @@ fn map_entry(entry: &TrayEntry) -> MenuEntry<TrayItemId> {
                 .unwrap_or(usize::MAX),
         },
     }
+}
+
+/// Pixels on a side for a drawing of the application's own as the tray is
+/// given it: four times the 16 px a menu draws, so that a screen of two or
+/// four times the pixels has it sharp, and a plainer one has it shrunk evenly.
+const OWN_DRAWING_PIXELS: i32 = 64;
+
+/// The drawings of the application's own that the tray shows, by name: where
+/// the binary keeps each, beside the QML that shows it in the window.
+fn own_drawing_file(name: &str) -> Option<&'static str> {
+    match name {
+        "rules" => Some("qml/icons/rules.svg"),
+        _ => None,
+    }
+}
+
+/// A drawing of the application's own as the tray is given it: PNG data,
+/// drawn on the Qt thread in the colour the session's menus write in. `None`
+/// where it cannot be drawn: the name is not one of the application's
+/// drawings, or there is no thread of the window to draw it on.
+async fn own_drawing(name: &str) -> Option<Vec<u8>> {
+    let file = own_drawing_file(name)?;
+    // A path into the resources, without the `qrc` the addresses of the QML engine carry.
+    let resource = format!("{}/{}", super::QML_MODULE_PATH.trim_start_matches("qrc:"), file);
+    tokio::task::spawn_blocking(move || query_qt(move || platform::ffi::ownIconAsPng(&resource, OWN_DRAWING_PIXELS)))
+        .await
+        .ok()
+        .flatten()
+        .filter(|png| !png.is_empty())
 }
 
 // ---------------------------------------------------------------------------
@@ -602,9 +688,10 @@ impl HotkeyHost for KdeHotkeyHost {
 
 #[cfg(test)]
 mod tests {
-    use super::OwnTexts;
-    use clash_core::ports::Texts;
+    use super::{OwnTexts, map_menu, own_drawing_file, own_drawing_names};
+    use clash_core::ports::{Texts, TrayEntry, TrayItem, TrayItemId};
     use clash_core::tray::{OWN_OPEN_CONFIGURATION, OWN_OPEN_LOGS, OWN_RESTART_CORE};
+    use kde_platform::tray::{MenuEntry, MenuIcon};
 
     /// What the tray calls restarting the core and the two folders is the application's own
     /// text, as the user named them on 2026-12-27: there in every language the interface has,
@@ -628,5 +715,99 @@ mod tests {
         // Following the system gives the system's language; a key there is no text under gives none.
         assert!(texts.text("auto", OWN_RESTART_CORE).is_some());
         assert!(texts.text("en", "kde.settings.noSuchKey").is_none());
+    }
+
+    /// A drawing of the application's own is found by its name where the binary
+    /// keeps it, beside the QML that shows it in the window; a name that is not
+    /// one of them gives none.
+    #[test]
+    fn a_drawing_of_the_application_s_own_is_found_by_its_name() {
+        let file = own_drawing_file("rules").unwrap_or_default();
+        assert_eq!(file, "qml/icons/rules.svg");
+        assert!(std::path::Path::new(file).is_file(), "{file}");
+        assert_eq!(own_drawing_file("no-such-drawing"), None);
+    }
+
+    /// An icon of the theme goes to the tray by its name, and an entry without a picture without one,
+    /// through a submenu and a group of radio buttons alike. A drawing of the application's own goes
+    /// as pixels where it can be drawn; no thread of the window exists here, so it cannot, and the
+    /// entry has no picture.
+    #[test]
+    fn an_icon_goes_by_its_name_and_a_drawing_as_pixels_where_it_can_be_drawn() {
+        fn item(id: TrayItemId, icon: Option<clash_core::ports::TrayEntryIcon>) -> TrayEntry {
+            TrayEntry::Item(TrayItem {
+                id,
+                label: std::string::String::new(),
+                enabled: true,
+                checked: None,
+                children: None,
+                icon,
+            })
+        }
+        fn radio(id: TrayItemId, icon: Option<clash_core::ports::TrayEntryIcon>) -> TrayItem {
+            TrayItem {
+                id,
+                label: std::string::String::new(),
+                enabled: true,
+                checked: Some(false),
+                children: None,
+                icon,
+            }
+        }
+        /// The pictures of one level of the menu, an entry by its own and a group by its members.
+        fn pictures(entries: &[MenuEntry<TrayItemId>]) -> Vec<Option<MenuIcon>> {
+            entries
+                .iter()
+                .flat_map(|entry| match entry {
+                    MenuEntry::Separator => Vec::new(),
+                    MenuEntry::Item(item) => vec![item.icon.clone()],
+                    MenuEntry::RadioGroup { options, .. } => options.iter().map(|option| option.icon.clone()).collect(),
+                })
+                .collect()
+        }
+
+        let theme = |name: &str| Some(MenuIcon::Theme(name.to_owned()));
+        let main = vec![
+            item(
+                TrayItemId::Exit,
+                Some(clash_core::ports::TrayEntryIcon::Theme("application-exit")),
+            ),
+            TrayEntry::RadioGroup(vec![
+                radio(
+                    TrayItemId::RuleMode,
+                    Some(clash_core::ports::TrayEntryIcon::Own("rules")),
+                ),
+                radio(
+                    TrayItemId::GlobalMode,
+                    Some(clash_core::ports::TrayEntryIcon::Own("rules")),
+                ),
+                radio(TrayItemId::DirectMode, None),
+            ]),
+            TrayEntry::Item(TrayItem {
+                id: TrayItemId::Profiles,
+                label: std::string::String::new(),
+                enabled: true,
+                checked: None,
+                children: Some(vec![item(
+                    TrayItemId::Profile("one".to_owned()),
+                    Some(clash_core::ports::TrayEntryIcon::Theme("document-new")),
+                )]),
+                icon: Some(clash_core::ports::TrayEntryIcon::Theme("document-multiple")),
+            }),
+        ];
+        // Two entries ask for the same drawing: it is asked for once.
+        assert_eq!(own_drawing_names(&main), ["rules"]);
+
+        let runtime = tokio::runtime::Runtime::new().expect("a runtime for the test");
+        let mapped = runtime.block_on(map_menu(&main));
+        assert_eq!(
+            pictures(&mapped),
+            [theme("application-exit"), None, None, None, theme("document-multiple")]
+        );
+        let [.., MenuEntry::Item(profiles)] = mapped.as_slice() else {
+            unreachable!("the entries were mapped in their order")
+        };
+        let inside = profiles.children.as_deref().unwrap_or_default();
+        assert_eq!(pictures(inside), [theme("document-new")]);
     }
 }

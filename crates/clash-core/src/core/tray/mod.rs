@@ -7,9 +7,10 @@
 // the one for the profiles. The proxy groups are not listed in the tray, and
 // what upstream kept under "More" (restarting the core and the application)
 // and under "Open Directory" (the configuration directory and the log
-// directory) lies in the main menu. Every entry of the main menu has an icon
-// of the desktop's icon theme beside it (`menu_def::MenuIcons`); the profiles
-// in their submenu have none. How it reaches the
+// directory) lies in the main menu. Every entry of the main menu has a picture
+// beside it (`menu_def::MenuIcons`): an icon of the desktop's icon theme or,
+// for Rule Mode, a drawing of the application's own. The profiles in their
+// submenu have none. How it reaches the
 // desktop is not upstream's either: upstream built a toolkit menu on its main
 // thread and found out what was clicked by parsing item ids. Here the tray is
 // one `TraySnapshot` handed to the `tray` port, which reports typed ids back.
@@ -21,7 +22,7 @@ use crate::config::{Config, IProfiles, IVerge};
 use crate::constants::APP_NAME;
 use crate::core::runstate::RUN_STATE;
 use crate::core::tray::menu_def::{MenuIcons, MenuTexts, TrayAction};
-use crate::ports::{TrayEntry, TrayIcon, TrayIconKind, TrayItem, TrayItemId, TraySnapshot, texts, tray};
+use crate::ports::{TrayEntry, TrayEntryIcon, TrayIcon, TrayIconKind, TrayItem, TrayItemId, TraySnapshot, texts, tray};
 use crate::runtime::AsyncHandler;
 use crate::singleton;
 use crate::utils::{dirs, help, window_manager::WindowManager};
@@ -270,7 +271,7 @@ impl Tray {
 fn tray_item(
     id: TrayItemId,
     label: impl Into<std::string::String>,
-    icon: Option<&'static str>,
+    icon: Option<TrayEntryIcon>,
     enabled: bool,
     checked: Option<bool>,
     children: Option<Vec<TrayEntry>>,
@@ -281,12 +282,12 @@ fn tray_item(
         enabled,
         checked,
         children,
-        icon: icon.map(ToOwned::to_owned),
+        icon,
     }
 }
 
 /// A plain entry.
-fn item(id: TrayItemId, label: impl Into<std::string::String>, icon: &'static str) -> TrayEntry {
+fn item(id: TrayItemId, label: impl Into<std::string::String>, icon: TrayEntryIcon) -> TrayEntry {
     TrayEntry::Item(tray_item(id, label, Some(icon), true, None, None))
 }
 
@@ -294,7 +295,7 @@ fn item(id: TrayItemId, label: impl Into<std::string::String>, icon: &'static st
 fn check_item(
     id: TrayItemId,
     label: impl Into<std::string::String>,
-    icon: &'static str,
+    icon: TrayEntryIcon,
     enabled: bool,
     checked: bool,
 ) -> TrayEntry {
@@ -307,7 +308,7 @@ fn bare_check_item(id: TrayItemId, label: impl Into<std::string::String>, checke
 }
 
 /// One entry of a group of which exactly one is chosen; see [`TrayEntry::RadioGroup`].
-fn radio_item(id: TrayItemId, label: impl Into<std::string::String>, icon: &'static str, selected: bool) -> TrayItem {
+fn radio_item(id: TrayItemId, label: impl Into<std::string::String>, icon: TrayEntryIcon, selected: bool) -> TrayItem {
     tray_item(id, label, Some(icon), true, Some(selected), None)
 }
 
@@ -315,7 +316,7 @@ fn radio_item(id: TrayItemId, label: impl Into<std::string::String>, icon: &'sta
 fn submenu(
     id: TrayItemId,
     label: impl Into<std::string::String>,
-    icon: &'static str,
+    icon: TrayEntryIcon,
     children: Vec<TrayEntry>,
 ) -> TrayEntry {
     TrayEntry::Item(tray_item(id, label, Some(icon), true, None, Some(children)))
@@ -557,7 +558,7 @@ fn build_menu(
 mod tests {
     use super::{OwnMenuTexts, TrayMenuOptions, build_menu};
     use crate::config::{IProfiles, IVerge};
-    use crate::ports::{TrayEntry, TrayItem, TrayItemId};
+    use crate::ports::{TrayEntry, TrayEntryIcon, TrayItem, TrayItemId};
     use clash_verge_profile::PrfItem;
 
     fn options(mode: &'static str, system_proxy_enabled: bool) -> TrayMenuOptions<'static> {
@@ -584,17 +585,35 @@ mod tests {
             .collect()
     }
 
-    /// The icon of every entry in the order of the menu; empty for an entry without one and for a line.
-    fn icons(menu: &[TrayEntry]) -> Vec<std::string::String> {
+    /// The picture beside every entry in the order of the menu, as text: a
+    /// theme's icon by its name, a drawing of the application's own as
+    /// `own: its name`; empty for an entry without one and for a line.
+    fn pictures(menu: &[TrayEntry]) -> Vec<std::string::String> {
+        let text = |icon: Option<TrayEntryIcon>| match icon {
+            Some(TrayEntryIcon::Theme(name)) => (*name).to_owned(),
+            Some(TrayEntryIcon::Own(name)) => format!("own: {name}"),
+            None => std::string::String::new(),
+        };
         menu.iter()
             .flat_map(|entry| match entry {
                 TrayEntry::Separator => vec![std::string::String::new()],
-                TrayEntry::RadioGroup(items) => {
-                    items.iter().map(|item| item.icon.clone().unwrap_or_default()).collect()
-                }
-                TrayEntry::Item(item) => vec![item.icon.clone().unwrap_or_default()],
+                TrayEntry::RadioGroup(items) => items.iter().map(|item| text(item.icon)).collect(),
+                TrayEntry::Item(item) => vec![text(item.icon)],
             })
             .collect()
+    }
+
+    /// The picture beside the entry with this id, wherever it lies: on its own
+    /// or among the outbound modes.
+    fn picture_of(menu: &[TrayEntry], id: &TrayItemId) -> Option<TrayEntryIcon> {
+        menu.iter()
+            .flat_map(|entry| match entry {
+                TrayEntry::Item(item) => vec![item],
+                TrayEntry::RadioGroup(items) => items.iter().collect(),
+                TrayEntry::Separator => Vec::new(),
+            })
+            .find(|item| item.id == *id)
+            .and_then(|item| item.icon)
     }
 
     fn entry(menu: &[TrayEntry], id: TrayItemId) -> &TrayItem {
@@ -672,13 +691,14 @@ mod tests {
         assert_eq!(entry(&menu, TrayItemId::TunMode).checked, Some(false));
     }
 
-    /// Every entry of the main menu has an icon of the theme beside it, each
-    /// one of its own but the two folders (which share one); a profile in the
+    /// Every entry of the main menu has a picture beside it, each one of its
+    /// own but the two folders (which share one): Rule Mode a drawing of the
+    /// application's own, the others icons of the theme. A profile in the
     /// Profiles submenu has none.
     #[test]
-    fn every_entry_of_the_main_menu_has_an_icon_and_a_profile_none() {
+    fn every_entry_of_the_main_menu_has_a_picture_and_a_profile_none() {
         let wanted = [
-            "fork",
+            "own: rules",
             "globe",
             "network-wired",
             "",
@@ -716,13 +736,16 @@ mod tests {
             &profiles,
             &OwnMenuTexts::default(),
         );
-        assert_eq!(icons(&menu), wanted);
+        assert_eq!(pictures(&menu), wanted);
         assert!(
-            wanted
-                .iter()
-                .filter(|icon| !icon.is_empty())
-                .all(|icon| !icon.contains("-symbolic")),
-            "the names are the theme's plain ones, which every tray host looks up"
+            wanted.iter().all(|icon| !icon.ends_with("-symbolic")),
+            "the names of the theme are its plain ones, which every tray host looks up"
+        );
+
+        // Rule Mode's is the application's own drawing, the one its sidebar shows for rules.
+        assert_eq!(
+            picture_of(&menu, &TrayItemId::RuleMode),
+            Some(TrayEntryIcon::Own("rules"))
         );
 
         // No two entries of the main menu share an icon but the two folders,
@@ -747,7 +770,7 @@ mod tests {
             .map(|entry| match entry {
                 TrayEntry::Item(TrayItem {
                     label, icon, checked, ..
-                }) => (label.as_str(), icon.as_deref(), *checked),
+                }) => (label.as_str(), *icon, *checked),
                 TrayEntry::RadioGroup(_) | TrayEntry::Separator => ("", None, None),
             })
             .collect();

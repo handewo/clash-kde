@@ -57,6 +57,15 @@ setClipboardText(::rust::Str text);
 void
 setColorScheme(::rust::Str mode, ::rust::Str lightScheme, ::rust::Str darkScheme);
 
+// Renders one of the application's own drawings (`resource`, a file of the
+// binary's resources by its path in them, `/qt/qml/...`, an SVG) as the tray
+// menu is given it: PNG data of `size` by `size` pixels, in the colour the
+// session's menus write in, for no icon theme has a drawing of the
+// application's to look up. Empty where the resources have no such file or
+// nothing is drawn of it.
+::rust::Vec<::std::uint8_t>
+ownIconAsPng(::rust::Str resource, ::std::int32_t size);
+
 // Sets the direction the interface is laid out in: right to left for Arabic
 // and Persian, left to right for every other language. It is taken from the
 // language the interface shows, not left to the process locale: a system

@@ -16,7 +16,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 const BRIDGE_FILES: [&str; 2] = ["src/bridge/backend.rs", "src/bridge/platform.rs"];
-const CPP_FILES: [&str; 2] = ["cpp/color_scheme.cpp", "cpp/platform.cpp"];
+const CPP_FILES: [&str; 3] = ["cpp/color_scheme.cpp", "cpp/platform.cpp", "cpp/tray_icons.cpp"];
 
 fn describe(path: &Path, error: &io::Error) -> String {
     format!("could not read {}: {error}", path.display())
@@ -209,7 +209,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("cargo:rustc-link-search=native={}", kf6_config.link_path.display());
     println!("cargo:rustc-link-lib=dylib=KF6ConfigCore");
 
-    // The application's own icons sit beside its QML, where `AppIcons` finds them.
+    // The application's own icons sit beside its QML, where `AppIcons` finds them, and in the
+    // resources `cpp/tray_icons.cpp` draws them from for the tray.
     let builder = CxxQtBuilder::new_qml_module(
         QmlModule::new("io.github.handewo.clash_kde")
             .depend("QtCore")

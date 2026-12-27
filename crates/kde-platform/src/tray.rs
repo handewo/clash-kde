@@ -29,6 +29,16 @@ pub struct TrayIcon {
     pub custom: Option<Arc<[u8]>>,
 }
 
+/// What is shown beside an entry of the tray menu.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MenuIcon {
+    /// An icon of the desktop's icon theme, by name: the tray host looks it up.
+    Theme(String),
+    /// A picture as PNG data, for what no icon theme has an icon of. The tray
+    /// host draws it as it is, so it comes in the colour the menu writes in.
+    Picture(Vec<u8>),
+}
+
 /// One entry of the tray menu.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MenuItem<Id> {
@@ -39,9 +49,8 @@ pub struct MenuItem<Id> {
     pub checked: Option<bool>,
     /// `Some` for a submenu.
     pub children: Option<Vec<MenuEntry<Id>>>,
-    /// The name of an icon of the desktop's icon theme to show beside the
-    /// entry; `None` for an entry without one.
-    pub icon: Option<String>,
+    /// What is shown beside the entry; `None` for an entry without a picture.
+    pub icon: Option<MenuIcon>,
 }
 
 /// One entry of a choice that is shown as radio buttons.
@@ -49,9 +58,8 @@ pub struct MenuItem<Id> {
 pub struct RadioOption<Id> {
     pub id: Id,
     pub label: String,
-    /// The name of an icon of the desktop's icon theme to show beside the
-    /// entry; `None` for an entry without one.
-    pub icon: Option<String>,
+    /// What is shown beside the entry; `None` for an entry without a picture.
+    pub icon: Option<MenuIcon>,
 }
 
 /// An entry of the tray menu, or a separator between entries.
@@ -360,13 +368,13 @@ fn build_menu<Id: Clone + Send + Sync + 'static, const MENU_ON_ACTIVATE: bool>(
         .map(|entry| match entry {
             MenuEntry::Separator => ksni::MenuItem::Separator,
             MenuEntry::Item(item) => {
-                // The desktop looks the icon up in its own icon theme by the name.
-                let icon_name = item.icon.clone().unwrap_or_default();
+                let (icon_name, icon_data) = icon_parts(item.icon.as_ref());
                 if let Some(children) = item.children.as_ref() {
                     SubMenu {
                         label: item.label.clone(),
                         enabled: item.enabled,
                         icon_name,
+                        icon_data,
                         submenu: build_menu(children),
                         ..Default::default()
                     }
@@ -378,6 +386,7 @@ fn build_menu<Id: Clone + Send + Sync + 'static, const MENU_ON_ACTIVATE: bool>(
                         enabled: item.enabled,
                         checked,
                         icon_name,
+                        icon_data,
                         activate: Box::new(move |tray: &mut TrayImplWith<Id, MENU_ON_ACTIVATE>| {
                             (tray.dispatch)(TrayEvent::MenuItem(id.clone()));
                         }),
@@ -390,6 +399,7 @@ fn build_menu<Id: Clone + Send + Sync + 'static, const MENU_ON_ACTIVATE: bool>(
                         label: item.label.clone(),
                         enabled: item.enabled,
                         icon_name,
+                        icon_data,
                         activate: Box::new(move |tray: &mut TrayImplWith<Id, MENU_ON_ACTIVATE>| {
                             (tray.dispatch)(TrayEvent::MenuItem(id.clone()));
                         }),
@@ -409,10 +419,14 @@ fn build_menu<Id: Clone + Send + Sync + 'static, const MENU_ON_ACTIVATE: bool>(
                     }),
                     options: options
                         .iter()
-                        .map(|option| RadioItem {
-                            label: option.label.clone(),
-                            icon_name: option.icon.clone().unwrap_or_default(),
-                            ..Default::default()
+                        .map(|option| {
+                            let (icon_name, icon_data) = icon_parts(option.icon.as_ref());
+                            RadioItem {
+                                label: option.label.clone(),
+                                icon_name,
+                                icon_data,
+                                ..Default::default()
+                            }
                         })
                         .collect(),
                 }
@@ -420,6 +434,18 @@ fn build_menu<Id: Clone + Send + Sync + 'static, const MENU_ON_ACTIVATE: bool>(
             }
         })
         .collect()
+}
+
+/// What the menu of a StatusNotifierItem carries for the picture of an entry:
+/// the name of an icon of the theme, and image data. One of the two, never
+/// both: a tray host sets the two one after the other, and where it ends with
+/// the name, an empty one leaves the entry without a picture (Plasma does).
+fn icon_parts(icon: Option<&MenuIcon>) -> (String, Vec<u8>) {
+    match icon {
+        None => (String::new(), Vec::new()),
+        Some(MenuIcon::Theme(name)) => (name.clone(), Vec::new()),
+        Some(MenuIcon::Picture(png)) => (String::new(), png.clone()),
+    }
 }
 
 fn resolve_icon_pixmap(icon: Option<&TrayIcon>) -> Vec<ksni::Icon> {
@@ -433,5 +459,71 @@ fn resolve_icon_pixmap(icon: Option<&TrayIcon>) -> Vec<ksni::Icon> {
         TrayIconVariant::Common => built_in.tray.clone(),
         TrayIconVariant::SysProxy => built_in.tray_sysproxy.clone(),
         TrayIconVariant::Tun => built_in.tray_tun.clone(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{MenuEntry, MenuIcon, MenuItem, RadioOption, build_menu};
+
+    /// A menu with an entry of every kind that carries a picture, all with the same `icon`.
+    fn menu(icon: Option<MenuIcon>) -> Vec<MenuEntry<()>> {
+        let entry = |label: &str, checked: Option<bool>, children: Option<Vec<MenuEntry<()>>>| {
+            MenuEntry::Item(MenuItem {
+                id: (),
+                label: label.to_owned(),
+                enabled: true,
+                checked,
+                children,
+                icon: icon.clone(),
+            })
+        };
+        vec![
+            entry("plain", None, None),
+            entry("ticked", Some(true), None),
+            entry("submenu", None, Some(Vec::new())),
+            MenuEntry::RadioGroup {
+                options: vec![RadioOption {
+                    id: (),
+                    label: "one".to_owned(),
+                    icon,
+                }],
+                selected: 0,
+            },
+        ]
+    }
+
+    /// What the menu carries for the picture of each entry in turn: the icon name and the image data.
+    fn carried(menu: &[MenuEntry<()>]) -> Vec<(String, Vec<u8>)> {
+        build_menu::<(), false>(menu)
+            .iter()
+            .map(|entry| match entry {
+                ksni::MenuItem::Standard(item) => (item.icon_name.clone(), item.icon_data.clone()),
+                ksni::MenuItem::Checkmark(item) => (item.icon_name.clone(), item.icon_data.clone()),
+                ksni::MenuItem::SubMenu(item) => (item.icon_name.clone(), item.icon_data.clone()),
+                ksni::MenuItem::RadioGroup(group) => {
+                    let option = group.options.first().expect("the group has its option");
+                    (option.icon_name.clone(), option.icon_data.clone())
+                }
+                ksni::MenuItem::Separator => (String::new(), Vec::new()),
+            })
+            .collect()
+    }
+
+    /// An icon of the theme goes by its name alone and a picture by its data alone, whichever kind of
+    /// entry carries it; an entry without a picture by neither.
+    #[test]
+    fn an_icon_goes_by_its_name_alone_and_a_picture_by_its_data_alone() {
+        let png = vec![137, 80, 78, 71];
+        let same = |pair: (String, Vec<u8>)| vec![pair; 4];
+        assert_eq!(carried(&menu(None)), same((String::new(), Vec::new())));
+        assert_eq!(
+            carried(&menu(Some(MenuIcon::Theme("globe".to_owned())))),
+            same(("globe".to_owned(), Vec::new()))
+        );
+        assert_eq!(
+            carried(&menu(Some(MenuIcon::Picture(png.clone())))),
+            same((String::new(), png))
+        );
     }
 }
