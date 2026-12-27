@@ -13,8 +13,9 @@ import io.github.handewo.clash_kde
 
 /**
  * The GeoData the core keeps beside its configuration (GeoIP, GeoSite, the
- * MMDB and the ASN database): an update, which the core does itself. The
- * dialog says where the core downloads them from.
+ * MMDB and the ASN database): an update, which the core does itself, offered
+ * in the footer beside the Close. The dialog says where the core downloads
+ * them from.
  */
 Kirigami.Dialog {
     id: dialog
@@ -29,11 +30,52 @@ Kirigami.Dialog {
     title: I18n.t("kde.settings.geoData")
     preferredWidth: 480
     padding: Kirigami.Units.largeSpacing
-    standardButtons: Kirigami.Dialog.Close
+
+    // No standard button: the footer is the dialog's own, as the import
+    // dialog's is (CvrImportDialog), for a standard button comes before the
+    // dialog's own action in the row on this desktop, and the Close is to be
+    // the last.
+    standardButtons: Kirigami.Dialog.NoButton
+    customFooterActions: [
+        Kirigami.Action {
+            id: updateAction
+            text: I18n.t("kde.core.updateGeo")
+            icon.name: "download"
+            // The core downloads the files.
+            enabled: !dialog.busy && RunState.coreRunning
+            onTriggered: dialog.update()
+        },
+        Kirigami.Action {
+            id: closeAction
+            text: I18n.t("kde.profiles.close")
+            onTriggered: dialog.close()
+        }
+    ]
 
     /** The address as a link that shows itself. */
     function linkedUrl(url: string): string {
         return "<a href=\"" + url + "\">" + url + "</a>";
+    }
+
+    /**
+     * The footer as the dialog shows it, for the headless self-test (`--smoke`):
+     * its own buttons and the Close, each with its place in the coordinates
+     * of the footer, which lies as wide as the dialog (the dialog grows wider
+     * than its content where the footer needs the room).
+     */
+    function smokeFooter() {
+        const placed = function (button) {
+            if (!button || !button.visible)
+                return null;
+            const at = button.mapToItem(dialog.footer, 0, 0);
+            return { "text": button.text, "x": at.x, "y": at.y, "width": button.width, "height": button.height,
+                "enabled": button.enabled };
+        };
+        return {
+            "width": dialog.footer.width,
+            "own": [placed(dialog.customFooterButton(updateAction))],
+            "close": placed(dialog.customFooterButton(closeAction))
+        };
     }
 
     function loadAndOpen() {
@@ -63,9 +105,10 @@ Kirigami.Dialog {
     /**
      * What the dialog says: where it lies in the window, where it says the
      * GeoData comes from (link included) and whether that note is on show,
-     * and the buttons of its own it offers, with their icons.
+     * and the button of its own it offers in the footer, with its icon.
      */
     function smokeState(): var {
+        const buttons = dialog.customFooterButton(updateAction) ? [dialog.customFooterButton(updateAction)] : [];
         return {
             "open": visible,
             "title": title,
@@ -75,7 +118,8 @@ Kirigami.Dialog {
                 && sourceMessage.width > 0 && sourceMessage.height > 0,
             "noteBottom": sourceMessage.mapToItem(dialog.contentItem, 0, sourceMessage.height).y,
             "contentHeight": dialog.contentItem.height,
-            "buttons": [updateButton.text + "|" + updateButton.icon.name],
+            "footer": dialog.smokeFooter(),
+            "buttons": buttons.map(function (button) { return button.text + "|" + button.icon.name; }),
             "left": dialog.x,
             "top": dialog.y,
             "width": dialog.width,
@@ -105,22 +149,5 @@ Kirigami.Dialog {
             text: dialog.statusMsg
         }
 
-        Kirigami.FormLayout {
-            Layout.fillWidth: true
-
-            RowLayout {
-                Kirigami.FormData.label: I18n.t("kde.core.maintenance") + I18n.colon
-                spacing: Kirigami.Units.smallSpacing
-
-                QQC2.Button {
-                    id: updateButton
-                    text: I18n.t("kde.core.updateGeo")
-                    icon.name: "download"
-                    // The core downloads the files.
-                    enabled: !dialog.busy && RunState.coreRunning
-                    onClicked: dialog.update()
-                }
-            }
-        }
     }
 }

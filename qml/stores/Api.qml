@@ -269,7 +269,6 @@ QtObject {
     function uninstallService(): var { return invoke("uninstall_service", {}); }
     function reinstallService(): var { return invoke("reinstall_service", {}); }
     function repairService(): var { return invoke("repair_service", {}); }
-    function continueWithSidecar(): var { return invoke("continue_with_sidecar", {}); }
     function probeListener(probe: var): var { return invoke("probe_listener", { "probe": probe }); }
     function saveProxyPorts(settings: var): var { return invoke("save_proxy_ports", { "settings": settings }); }
     function getDnsConfigContent(): var { return invoke("get_dns_config_content", {}); }

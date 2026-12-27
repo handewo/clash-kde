@@ -13,8 +13,9 @@ import io.github.handewo.clash_kde
 
 /**
  * The core that runs the proxy, mihomo: which channel is in use (Release or
- * Alpha) and an upgrade to the newest of it. The dialog says where an
- * upgrade takes the core from. The GeoData has a dialog of its own.
+ * Alpha), and an upgrade to the newest of it in the footer beside the Close.
+ * The dialog says where an upgrade takes the core from. The GeoData has a
+ * dialog of its own.
  */
 Kirigami.Dialog {
     id: dialog
@@ -29,11 +30,51 @@ Kirigami.Dialog {
     title: I18n.t("kde.settings.coreConfig")
     preferredWidth: 480
     padding: Kirigami.Units.largeSpacing
-    standardButtons: Kirigami.Dialog.Close
+
+    // No standard button: the footer is the dialog's own, as the import
+    // dialog's is (CvrImportDialog), for a standard button comes before the
+    // dialog's own action in the row on this desktop, and the Close is to be
+    // the last.
+    standardButtons: Kirigami.Dialog.NoButton
+    customFooterActions: [
+        Kirigami.Action {
+            id: upgradeAction
+            text: I18n.t("kde.core.upgrade")
+            icon.name: "system-software-update"
+            enabled: !dialog.busy
+            onTriggered: dialog.upgrade()
+        },
+        Kirigami.Action {
+            id: closeAction
+            text: I18n.t("kde.profiles.close")
+            onTriggered: dialog.close()
+        }
+    ]
 
     /** The address as a link that shows itself. */
     function linkedUrl(url: string): string {
         return "<a href=\"" + url + "\">" + url + "</a>";
+    }
+
+    /**
+     * The footer as the dialog shows it, for the headless self-test (`--smoke`):
+     * its own buttons and the Close, each with its place in the coordinates
+     * of the footer, which lies as wide as the dialog (the dialog grows wider
+     * than its content where the footer needs the room).
+     */
+    function smokeFooter() {
+        const placed = function (button) {
+            if (!button || !button.visible)
+                return null;
+            const at = button.mapToItem(dialog.footer, 0, 0);
+            return { "text": button.text, "x": at.x, "y": at.y, "width": button.width, "height": button.height,
+                "enabled": button.enabled };
+        };
+        return {
+            "width": dialog.footer.width,
+            "own": [placed(dialog.customFooterButton(upgradeAction))],
+            "close": placed(dialog.customFooterButton(closeAction))
+        };
     }
 
     function loadAndOpen() {
@@ -87,10 +128,11 @@ Kirigami.Dialog {
     /**
      * What the dialog says: where it lies in the window, where it says a new
      * core comes from (link included) and whether that note is on show, and
-     * the buttons of its own it offers, with their icons.
+     * the buttons of its own it offers, with their icons, the upgrade among
+     * them from the footer.
      */
     function smokeState(): var {
-        const buttons = [releaseButton, alphaButton, upgradeButton];
+        const buttons = [releaseButton, alphaButton].concat(dialog.customFooterButton(upgradeAction) || []);
         return {
             "open": visible,
             "title": title,
@@ -100,6 +142,7 @@ Kirigami.Dialog {
                 && sourceMessage.width > 0 && sourceMessage.height > 0,
             "noteBottom": sourceMessage.mapToItem(dialog.contentItem, 0, sourceMessage.height).y,
             "contentHeight": dialog.contentItem.height,
+            "footer": dialog.smokeFooter(),
             "buttons": buttons.map(function (button) { return button.text + "|" + button.icon.name; }),
             "left": dialog.x,
             "top": dialog.y,
@@ -160,18 +203,6 @@ Kirigami.Dialog {
                 }
             }
 
-            RowLayout {
-                Kirigami.FormData.label: I18n.t("kde.core.maintenance") + I18n.colon
-                spacing: Kirigami.Units.smallSpacing
-
-                QQC2.Button {
-                    id: upgradeButton
-                    text: I18n.t("kde.core.upgrade")
-                    icon.name: "system-software-update"
-                    enabled: !dialog.busy
-                    onClicked: dialog.upgrade()
-                }
-            }
         }
     }
 }

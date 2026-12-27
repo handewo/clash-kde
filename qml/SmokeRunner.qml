@@ -1262,10 +1262,58 @@ QtObject {
         serviceDialogTimer.start();
     }
 
+    /**
+     * What is wrong with the footer of a dialog as its state tells it: each of
+     * the dialog's own buttons, by the keys in `names`, has to be in the row
+     * of the Close and before it (after it where the application reads from
+     * the right), whole inside the dialog and over no other button.
+     */
+    function _footerProblems(state, names) {
+        const problems = [];
+        const footer = state.footer;
+        if (!footer || !footer.close) {
+            problems.push("no Close in the footer");
+            return problems;
+        }
+        const close = footer.close;
+        const own = footer.own || [];
+        if (own.length !== names.length)
+            problems.push(own.length + " buttons of the dialog's own in the footer where " + names.length + " were expected");
+        let before = null;
+        for (let i = 0; i < names.length && i < own.length; i++) {
+            const wanted = I18n.t(names[i]);
+            const button = own[i];
+            if (!button) {
+                problems.push("no \"" + wanted + "\" in the footer");
+                continue;
+            }
+            if (button.text !== wanted)
+                problems.push("the footer offers \"" + button.text + "\" where \"" + wanted + "\" was expected");
+            if (Math.abs(button.y + button.height / 2 - (close.y + close.height / 2)) > 1)
+                problems.push("\"" + wanted + "\" is not in the row of the Close: y " + Math.round(button.y) + ".."
+                    + Math.round(button.y + button.height) + " against " + Math.round(close.y) + ".." + Math.round(close.y + close.height));
+            if (button.x < -0.5 || button.x + button.width > footer.width + 0.5)
+                problems.push("\"" + wanted + "\" lies outside the dialog: x " + Math.round(button.x) + ".."
+                    + Math.round(button.x + button.width) + " of " + Math.round(footer.width));
+            // Reading on from the Close: a button ends where it begins (from the left) or begins where it ends.
+            const beforeClose = runner.fromTheRight ? button.x >= close.x + close.width - 0.5
+                : button.x + button.width <= close.x + 0.5;
+            if (!beforeClose)
+                problems.push("\"" + wanted + "\" is not beside the Close: x " + Math.round(button.x) + ".."
+                    + Math.round(button.x + button.width) + " against " + Math.round(close.x) + ".." + Math.round(close.x + close.width));
+            if (before && (runner.fromTheRight ? before.x < button.x + button.width - 0.5 : before.x + before.width > button.x + 0.5))
+                problems.push("\"" + wanted + "\" lies over the button before it");
+            before = button;
+        }
+        return problems;
+    }
+
     /** What is wrong with the dialog as `shown` describes it; nothing when all is well. */
     function _serviceDialogProblems(shown) {
         const expected = Backend.serviceReleaseUrl();
-        const problems = [];
+        // The four things to do about the service are the footer's, beside the Close.
+        const problems = runner._footerProblems(shown,
+            ["kde.m4.serviceInstall", "kde.m4.serviceReinstall", "kde.m4.serviceRepair", "kde.m4.serviceUninstall"]);
         if (!shown.open)
             problems.push("closed");
         if (!shown.noteShown)
@@ -1565,8 +1613,8 @@ QtObject {
     /**
      * The Core dialog and the GeoData dialog, opened the way the Settings page
      * opens them: each lies inside the window, says where what it handles is
-     * downloaded from, with the address in it, and offers its own button and
-     * not the other's.
+     * downloaded from, with the address in it, and offers its own button in
+     * the footer beside the Close, and not the other's.
      */
     function _checkSourceDialogs(page) {
         const core = page.smokeCoreDialog();
@@ -1574,7 +1622,7 @@ QtObject {
         const corePath = Backend.smokeDir + "/dialog-core.png";
         const geoPath = Backend.smokeDir + "/dialog-geodata.png";
         const check = function (state, title, url, offered, notOffered) {
-            const problems = runner._dialogInsideProblems(state);
+            const problems = runner._dialogInsideProblems(state).concat(runner._footerProblems(state, [offered]));
             if (state.title !== I18n.t(title))
                 problems.push("the title is " + state.title);
             if (state.url !== url)

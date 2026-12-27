@@ -13,9 +13,9 @@ import io.github.handewo.clash_kde
 
 /**
  * Privileged service (`clash-verge-service`) lifecycle dialog: install,
- * reinstall, force repair, uninstall, or continue with sidecar. It also says
- * what the service is and where clash-kde got it, since it is not this
- * application's.
+ * reinstall, force repair or uninstall, offered in the footer beside the
+ * Close. It also says what the service is and where clash-kde got it, since
+ * it is not this application's.
  */
 Kirigami.Dialog {
     id: dialog
@@ -30,7 +30,44 @@ Kirigami.Dialog {
     title: I18n.t("kde.settings.serviceMode")
     preferredWidth: 500
     padding: Kirigami.Units.largeSpacing
-    standardButtons: Kirigami.Dialog.Close
+
+    // No standard button: the footer is the dialog's own, as the import
+    // dialog's is (CvrImportDialog), for a standard button comes before the
+    // dialog's own actions in the row on this desktop, and the Close is to
+    // be the last. The four actions have no icon: with icons the row was as
+    // wide as the smallest window in the longest languages.
+    standardButtons: Kirigami.Dialog.NoButton
+    customFooterActions: [
+        Kirigami.Action {
+            id: installAction
+            text: I18n.t("kde.m4.serviceInstall")
+            enabled: !dialog.busy && RunState.service === "notInstalled"
+            onTriggered: dialog._run(Api.installService(), text)
+        },
+        Kirigami.Action {
+            id: reinstallAction
+            text: I18n.t("kde.m4.serviceReinstall")
+            enabled: !dialog.busy && RunState.service !== "notInstalled"
+            onTriggered: dialog._run(Api.reinstallService(), text)
+        },
+        Kirigami.Action {
+            id: repairAction
+            text: I18n.t("kde.m4.serviceRepair")
+            enabled: !dialog.busy
+            onTriggered: dialog._run(Api.repairService(), text)
+        },
+        Kirigami.Action {
+            id: uninstallAction
+            text: I18n.t("kde.m4.serviceUninstall")
+            enabled: !dialog.busy && RunState.service !== "notInstalled"
+            onTriggered: dialog._run(Api.uninstallService(), text)
+        },
+        Kirigami.Action {
+            id: closeAction
+            text: I18n.t("kde.profiles.close")
+            onTriggered: dialog.close()
+        }
+    ]
 
     /** The address as a link that shows itself. */
     function linkedUrl(url: string): string {
@@ -51,10 +88,34 @@ Kirigami.Dialog {
             // Where the note ends, counted from the top of what the dialog shows.
             "noteBottom": sourceMessage.mapToItem(dialog.contentItem, 0, sourceMessage.height).y,
             "contentHeight": dialog.contentItem.height,
+            "footer": dialog.smokeFooter(),
             "left": dialog.x,
             "top": dialog.y,
             "width": dialog.width,
             "height": dialog.height
+        };
+    }
+
+    /**
+     * The footer as the dialog shows it, for the headless self-test (`--smoke`):
+     * its own buttons and the Close, each with its place in the coordinates
+     * of the footer, which lies as wide as the dialog (the dialog grows wider
+     * than its content where the footer needs the room).
+     */
+    function smokeFooter() {
+        const placed = function (button) {
+            if (!button || !button.visible)
+                return null;
+            const at = button.mapToItem(dialog.footer, 0, 0);
+            return { "text": button.text, "x": at.x, "y": at.y, "width": button.width, "height": button.height,
+                "enabled": button.enabled };
+        };
+        return {
+            "width": dialog.footer.width,
+            "own": [installAction, reinstallAction, repairAction, uninstallAction].map(function (action) {
+                return placed(dialog.customFooterButton(action));
+            }),
+            "close": placed(dialog.customFooterButton(closeAction))
         };
     }
 
@@ -131,44 +192,5 @@ Kirigami.Dialog {
             }
         }
 
-        Flow {
-            Layout.fillWidth: true
-            spacing: Kirigami.Units.smallSpacing
-
-            QQC2.Button {
-                text: I18n.t("kde.m4.serviceInstall")
-                icon.name: "install"
-                enabled: !dialog.busy && RunState.service === "notInstalled"
-                onClicked: dialog._run(Api.installService(), text)
-            }
-
-            QQC2.Button {
-                text: I18n.t("kde.m4.serviceReinstall")
-                icon.name: "view-refresh"
-                enabled: !dialog.busy && RunState.service !== "notInstalled"
-                onClicked: dialog._run(Api.reinstallService(), text)
-            }
-
-            QQC2.Button {
-                text: I18n.t("kde.m4.serviceRepair")
-                icon.name: "tools-wizard"
-                enabled: !dialog.busy
-                onClicked: dialog._run(Api.repairService(), text)
-            }
-
-            QQC2.Button {
-                text: I18n.t("kde.m4.serviceUninstall")
-                icon.name: "edit-delete"
-                enabled: !dialog.busy && RunState.service !== "notInstalled"
-                onClicked: dialog._run(Api.uninstallService(), text)
-            }
-
-            QQC2.Button {
-                text: I18n.t("kde.m4.serviceSidecar")
-                icon.name: "go-next"
-                enabled: !dialog.busy && RunState.serviceNeedsAttention
-                onClicked: dialog._run(Api.continueWithSidecar(), text)
-            }
-        }
     }
 }
