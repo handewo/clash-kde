@@ -521,5 +521,9 @@
     "mergeSyntaxError": "上書きファイルの構文エラーがあります。変更は取り消されました。",
     "mergeMappingError": "上書きファイルのマッピングエラーがあります。変更は取り消されました。"
   },
+  "tray": {
+    "openConfiguration": "設定ディレクトリを開く",
+    "openLogs": "ログを開く"
+  },
   "sortBy": "並び替え"
 }

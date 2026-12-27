@@ -521,5 +521,9 @@
     "mergeSyntaxError": "覆寫檔語法錯誤，變更已撤銷",
     "mergeMappingError": "覆寫檔對應錯誤，變更已撤銷"
   },
+  "tray": {
+    "openConfiguration": "開啟設定目錄",
+    "openLogs": "開啟日誌"
+  },
   "sortBy": "排序方式"
 }

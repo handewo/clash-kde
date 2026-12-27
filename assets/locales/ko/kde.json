@@ -521,5 +521,9 @@
     "mergeSyntaxError": "병합 파일 구문 오류",
     "mergeMappingError": "병합 파일 매핑 오류"
   },
+  "tray": {
+    "openConfiguration": "구성 디렉터리 열기",
+    "openLogs": "로그 열기"
+  },
   "sortBy": "정렬 기준"
 }

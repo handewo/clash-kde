@@ -521,5 +521,9 @@
     "mergeSyntaxError": "Syntaxfehler in der Überdeckungsdatei. Die Änderungen wurden rückgängig gemacht.",
     "mergeMappingError": "Mappingfehler in der Überdeckungsdatei. Die Änderungen wurden rückgängig gemacht."
   },
+  "tray": {
+    "openConfiguration": "Konfigurationsordner öffnen",
+    "openLogs": "Protokolle öffnen"
+  },
   "sortBy": "Sortieren nach"
 }

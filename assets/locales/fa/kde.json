@@ -521,5 +521,9 @@
     "mergeSyntaxError": "خطای نحوی فایل Merge، تغییرات برگشت داده شد",
     "mergeMappingError": "خطای نگاشت فایل Merge، تغییرات برگشت داده شد"
   },
+  "tray": {
+    "openConfiguration": "باز کردن پوشه پیکربندی",
+    "openLogs": "باز کردن لاگ‌ها"
+  },
   "sortBy": "مرتب‌سازی بر اساس"
 }

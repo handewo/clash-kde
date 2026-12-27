@@ -35,7 +35,7 @@ use tokio::fs;
 
 mod menu_def;
 
-pub use menu_def::OWN_RESTART_CORE;
+pub use menu_def::{OWN_OPEN_CONFIGURATION, OWN_OPEN_LOGS, OWN_RESTART_CORE};
 
 const TRAY_CLICK_DEBOUNCE_MS: u64 = 300;
 
@@ -399,10 +399,10 @@ async fn fill_menu(snapshot: &mut TraySnapshot) {
     let profiles = Config::profiles().await.latest_arc();
 
     let mode = clash.0.get("mode").and_then(|mode| mode.as_str()).unwrap_or("rule");
-    // The application's own text for restarting the core, in the interface's
-    // language: it says it as its Settings do, where the catalogue of Clash
-    // Verge Rev names the core "Clash".
-    let restart_core = texts().text(verge.language.as_deref().unwrap_or("auto"), OWN_RESTART_CORE);
+    // The texts of the application's own for the entries, in the language of
+    // the interface: it says restarting the core as its Settings do, and
+    // calls the two folders "Open Configuration" and "Open Logs".
+    let own = OwnMenuTexts::in_language(verge.language.as_deref().unwrap_or("auto"));
     snapshot.menu = build_menu(
         &TrayMenuOptions {
             mode,
@@ -411,25 +411,58 @@ async fn fill_menu(snapshot: &mut TraySnapshot) {
         },
         &verge,
         &profiles,
-        restart_core,
+        &own,
     );
 }
 
-/// `restart_core` is the application's own text for restarting the core, if
-/// it has one; without one the entry says what Clash Verge Rev's catalogue does.
+/// The texts of the application's own for entries of the menu.
+#[derive(Debug, Default)]
+struct OwnMenuTexts {
+    restart_core: Option<std::string::String>,
+    open_configuration: Option<std::string::String>,
+    open_logs: Option<std::string::String>,
+}
+
+impl OwnMenuTexts {
+    /// Asks for each through the `texts` port in `language`, the one the
+    /// setting names ("auto" follows the system).
+    fn in_language(language: &str) -> Self {
+        Self {
+            restart_core: texts().text(language, OWN_RESTART_CORE),
+            open_configuration: texts().text(language, OWN_OPEN_CONFIGURATION),
+            open_logs: texts().text(language, OWN_OPEN_LOGS),
+        }
+    }
+}
+
+/// `own` holds the application's own texts for the entries, where it has them:
+/// one stands in for the catalogue's. Without one the entry says what Clash
+/// Verge Rev's catalogue does.
 fn build_menu(
     options: &TrayMenuOptions<'_>,
     verge_settings: &IVerge,
     profiles_config: &IProfiles,
-    restart_core: Option<std::string::String>,
+    own: &OwnMenuTexts,
 ) -> Vec<TrayEntry> {
     let current_proxy_mode = options.mode;
     let tun_mode_available = RUN_STATE.state().tun_capable();
 
-    let mut texts = MenuTexts::new();
-    if let Some(text) = restart_core {
-        texts.restart_clash = text.into();
-    }
+    let catalogue = MenuTexts::new();
+    let texts = MenuTexts {
+        restart_clash: own
+            .restart_core
+            .clone()
+            .map_or(catalogue.restart_clash, std::borrow::Cow::Owned),
+        conf_dir: own
+            .open_configuration
+            .clone()
+            .map_or(catalogue.conf_dir, std::borrow::Cow::Owned),
+        logs_dir: own
+            .open_logs
+            .clone()
+            .map_or(catalogue.logs_dir, std::borrow::Cow::Owned),
+        ..catalogue
+    };
     let icons = MenuIcons::new();
 
     let profile_entries: Vec<TrayEntry> = profiles_config
@@ -522,7 +555,7 @@ fn build_menu(
 #[cfg(test)]
 #[allow(clippy::expect_used)]
 mod tests {
-    use super::{TrayMenuOptions, build_menu};
+    use super::{OwnMenuTexts, TrayMenuOptions, build_menu};
     use crate::config::{IProfiles, IVerge};
     use crate::ports::{TrayEntry, TrayItem, TrayItemId};
     use clash_verge_profile::PrfItem;
@@ -609,7 +642,7 @@ mod tests {
             &options("global", true),
             &IVerge::default(),
             &IProfiles::default(),
-            None,
+            &OwnMenuTexts::default(),
         );
         assert_eq!(shape(&menu), wanted);
 
@@ -618,7 +651,12 @@ mod tests {
             tray_event: Some("tray_menu".into()),
             ..Default::default()
         };
-        let menu_with_window = build_menu(&options("rule", false), &verge, &IProfiles::default(), None);
+        let menu_with_window = build_menu(
+            &options("rule", false),
+            &verge,
+            &IProfiles::default(),
+            &OwnMenuTexts::default(),
+        );
         let mut wanted_with_window = vec!["Dashboard".to_owned(), "|".to_owned()];
         wanted_with_window.extend(wanted.iter().map(ToString::to_string));
         assert_eq!(shape(&menu_with_window), wanted_with_window);
@@ -672,7 +710,12 @@ mod tests {
             ]),
             ..Default::default()
         };
-        let menu = build_menu(&options("rule", false), &IVerge::default(), &profiles, None);
+        let menu = build_menu(
+            &options("rule", false),
+            &IVerge::default(),
+            &profiles,
+            &OwnMenuTexts::default(),
+        );
         assert_eq!(icons(&menu), wanted);
         assert!(
             wanted
@@ -711,22 +754,59 @@ mod tests {
         assert_eq!(listed, [("One", None, Some(false)), ("Two", None, Some(false))]);
     }
 
-    /// Restarting the core is said as the application's Settings say it, where
-    /// it has a text of its own for that; without one, as the catalogue does.
+    /// Where the application has a text of its own for an entry, the entry says
+    /// it; without one, what the catalogue does.
     #[test]
-    fn restarting_the_core_is_said_as_the_settings_say_it() {
+    fn an_entry_says_what_the_application_does_where_it_has_a_text_of_its_own() {
         let own = build_menu(
             &options("rule", false),
             &IVerge::default(),
             &IProfiles::default(),
-            Some("Restart Core".to_owned()),
+            &OwnMenuTexts {
+                restart_core: Some("Restart Core".to_owned()),
+                open_configuration: Some("Open Configuration".to_owned()),
+                open_logs: Some("Open Logs".to_owned()),
+            },
         );
-        assert_eq!(entry(&own, TrayItemId::RestartClash).label, "Restart Core");
+        let labels: Vec<_> = [TrayItemId::RestartClash, TrayItemId::ConfDir, TrayItemId::LogsDir]
+            .iter()
+            .map(|id| entry(&own, id.clone()).label.clone())
+            .collect();
+        assert_eq!(labels, ["Restart Core", "Open Configuration", "Open Logs"]);
 
-        let catalogue = build_menu(&options("rule", false), &IVerge::default(), &IProfiles::default(), None);
+        let catalogue = build_menu(
+            &options("rule", false),
+            &IVerge::default(),
+            &IProfiles::default(),
+            &OwnMenuTexts::default(),
+        );
         assert_eq!(
             entry(&catalogue, TrayItemId::RestartClash).label,
             clash_verge_i18n::t!("tray.restartClash")
+        );
+        assert_eq!(
+            entry(&catalogue, TrayItemId::ConfDir).label,
+            clash_verge_i18n::t!("tray.confDir")
+        );
+        assert_eq!(
+            entry(&catalogue, TrayItemId::LogsDir).label,
+            clash_verge_i18n::t!("tray.logsDir")
+        );
+
+        // One of them alone leaves the others to the catalogue.
+        let only = build_menu(
+            &options("rule", false),
+            &IVerge::default(),
+            &IProfiles::default(),
+            &OwnMenuTexts {
+                open_logs: Some("Open Logs".to_owned()),
+                ..Default::default()
+            },
+        );
+        assert_eq!(entry(&only, TrayItemId::LogsDir).label, "Open Logs");
+        assert_eq!(
+            entry(&only, TrayItemId::ConfDir).label,
+            clash_verge_i18n::t!("tray.confDir")
         );
     }
 }

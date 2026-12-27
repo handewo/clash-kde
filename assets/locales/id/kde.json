@@ -521,5 +521,9 @@
     "mergeSyntaxError": "Kesalahan sintaks file merge, perubahan dibatalkan",
     "mergeMappingError": "Kesalahan pemetaan file merge, perubahan dibatalkan"
   },
+  "tray": {
+    "openConfiguration": "Buka Direktori Konfigurasi",
+    "openLogs": "Buka Log"
+  },
   "sortBy": "Urutkan menurut"
 }

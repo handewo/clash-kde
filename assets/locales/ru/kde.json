@@ -521,5 +521,9 @@
     "mergeSyntaxError": "Ошибка синтаксиса Merge File, откат изменений",
     "mergeMappingError": "Ошибка сопоставления в Merge File, откат изменений"
   },
+  "tray": {
+    "openConfiguration": "Открыть каталог конфигурации",
+    "openLogs": "Открыть логи"
+  },
   "sortBy": "Сортировать"
 }

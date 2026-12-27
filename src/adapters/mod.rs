@@ -604,19 +604,27 @@ impl HotkeyHost for KdeHotkeyHost {
 mod tests {
     use super::OwnTexts;
     use clash_core::ports::Texts;
-    use clash_core::tray::OWN_RESTART_CORE;
+    use clash_core::tray::{OWN_OPEN_CONFIGURATION, OWN_OPEN_LOGS, OWN_RESTART_CORE};
 
-    /// What the tray calls restarting the core is the application's own text, as its Settings
-    /// call it: there in every language the interface has, and naming no product.
+    /// What the tray calls restarting the core and the two folders is the application's own
+    /// text, as the user named them on 2026-12-27: there in every language the interface has,
+    /// and naming no product.
     #[test]
-    fn restarting_the_core_is_the_application_s_own_text_in_every_language() {
+    fn restarting_the_core_and_the_two_folders_are_the_application_s_own_texts_in_every_language() {
         let texts = OwnTexts;
         for (code, _) in crate::i18n::LANGUAGES {
-            let text = texts.text(code, OWN_RESTART_CORE).unwrap_or_default();
-            assert!(!text.is_empty() && !text.contains("Clash"), "{code}: {text}");
+            for key in [OWN_RESTART_CORE, OWN_OPEN_CONFIGURATION, OWN_OPEN_LOGS] {
+                let text = texts.text(code, key).unwrap_or_default();
+                assert!(!text.is_empty() && !text.contains("Clash"), "{code} {key}: {text}");
+            }
         }
         assert_eq!(texts.text("en", OWN_RESTART_CORE).as_deref(), Some("Restart Core"));
         assert_eq!(texts.text("zh-TW", OWN_RESTART_CORE).as_deref(), Some("重新啟動內核"));
+        assert_eq!(
+            texts.text("en", OWN_OPEN_CONFIGURATION).as_deref(),
+            Some("Open Configuration")
+        );
+        assert_eq!(texts.text("en", OWN_OPEN_LOGS).as_deref(), Some("Open Logs"));
         // Following the system gives the system's language; a key there is no text under gives none.
         assert!(texts.text("auto", OWN_RESTART_CORE).is_some());
         assert!(texts.text("en", "kde.settings.noSuchKey").is_none());

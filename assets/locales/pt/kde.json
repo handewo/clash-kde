@@ -521,5 +521,9 @@
     "mergeSyntaxError": "Erro de sintaxe no arquivo de mesclagem, alterações revertidas",
     "mergeMappingError": "Erro de mapeamento no arquivo de mesclagem, alterações revertidas"
   },
+  "tray": {
+    "openConfiguration": "Abrir pasta de configuração",
+    "openLogs": "Abrir logs"
+  },
   "sortBy": "Ordenar por"
 }

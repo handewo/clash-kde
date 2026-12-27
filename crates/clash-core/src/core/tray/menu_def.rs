@@ -26,10 +26,15 @@ macro_rules! define_menu {
     };
 }
 
-/// The application's own text for restarting the core (a key of its own
-/// translations): what its Settings call it, where the catalogue of Clash Verge
-/// Rev names the core "Clash" ("Restart Clash Core", "重启 Clash 内核").
+/// Texts of the application's own for entries of the menu, each a key of its
+/// own translations: what its Settings call restarting the core, where the
+/// catalogue of Clash Verge Rev names the core "Clash" ("Restart Clash Core",
+/// "重启 Clash 内核"); and "Open Configuration" and "Open Logs" for the two
+/// folders, where the catalogue names them by what they hold ("Configuration
+/// Directory", "Log Directory").
 pub const OWN_RESTART_CORE: &str = "kde.settings.restartCore";
+pub const OWN_OPEN_CONFIGURATION: &str = "kde.tray.openConfiguration";
+pub const OWN_OPEN_LOGS: &str = "kde.tray.openLogs";
 
 define_menu! {
     dashboard, "tray.dashboard",

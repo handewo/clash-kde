@@ -521,5 +521,9 @@
     "mergeSyntaxError": "覆写文件语法错误，变更已撤销",
     "mergeMappingError": "覆写文件映射错误，变更已撤销"
   },
+  "tray": {
+    "openConfiguration": "打开配置目录",
+    "openLogs": "打开日志"
+  },
   "sortBy": "排序方式"
 }

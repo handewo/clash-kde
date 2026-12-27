@@ -521,5 +521,9 @@
     "mergeSyntaxError": "Merge file syntax error, changes reverted",
     "mergeMappingError": "Merge file mapping error, changes reverted"
   },
+  "tray": {
+    "openConfiguration": "Open Configuration",
+    "openLogs": "Open Logs"
+  },
   "sortBy": "Sort by"
 }
