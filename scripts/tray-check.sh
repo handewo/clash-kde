@@ -208,7 +208,7 @@ ICONS=(
     "Restart Core" "system-reboot"
     "Restart Application" "view-refresh"
     "Configuration Directory" "folder-open"
-    "Log Directory" "folder-text"
+    "Log Directory" "folder-open"
     "Exit" "application-exit"
 )
 

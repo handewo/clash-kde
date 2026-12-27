@@ -52,11 +52,12 @@ define_menu! {
 /// Where the interface has an icon for the same thing, the tray has it too:
 /// the sidebar's Profiles and Logs, Settings' Restart Core, its two folders
 /// and Quit, and the Proxies page's pairing of a direct connection with a
-/// wired port and of proxied traffic with a globe. Rule Mode has the theme's
-/// line that forks, the figure the application's Rules icon draws; TUN Mode
-/// has the theme's VPN, a tunnel the whole system goes through; Restart
-/// Application has the theme's refresh, Restart Clash Core its restart; a
-/// profile has a page.
+/// wired port and of proxied traffic with a globe. The log directory has the
+/// configuration directory's open folder: both open a folder, and they are
+/// told apart by their names. Rule Mode has the theme's line that forks, the
+/// figure the application's Rules icon draws; TUN Mode has the theme's VPN, a
+/// tunnel the whole system goes through; Restart Application has the theme's
+/// refresh, Restart Clash Core its restart; a profile has a page.
 ///
 /// The names are ones Breeze draws at 16 px and at 22 px, the sizes a menu
 /// draws its icons in, with one exception: the proxy's is the icon KDE's own
@@ -93,7 +94,7 @@ impl MenuIcons {
             restart_clash: "system-reboot",
             restart_app: "view-refresh",
             conf_dir: "folder-open",
-            logs_dir: "folder-text",
+            logs_dir: "folder-open",
             exit: "application-exit",
         }
     }

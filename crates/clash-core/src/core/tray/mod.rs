@@ -630,7 +630,8 @@ mod tests {
     }
 
     /// Every entry has an icon of the theme beside it, each main-menu entry
-    /// one of its own, and the profiles in their submenu a page.
+    /// one of its own but the two folders (which share one), and the profiles
+    /// in their submenu a page.
     #[test]
     fn every_entry_has_an_icon() {
         let wanted = [
@@ -647,7 +648,7 @@ mod tests {
             "view-refresh",
             "",
             "folder-open",
-            "folder-text",
+            "folder-open",
             "",
             "application-exit",
         ];
@@ -676,11 +677,19 @@ mod tests {
             "the names are the theme's plain ones, which every tray host looks up"
         );
 
-        // No two entries of the main menu share an icon: they can be told apart by it.
-        let mut own: Vec<_> = wanted.iter().filter(|icon| !icon.is_empty()).collect();
+        // No two entries of the main menu share an icon but the two folders,
+        // which have one by the user's word (2026-12-27): the rest are told
+        // apart by theirs.
+        let all: Vec<_> = wanted.iter().filter(|icon| !icon.is_empty()).collect();
+        let mut own = all.clone();
+        let folder = own
+            .iter()
+            .position(|icon| **icon == "folder-open")
+            .expect("the configuration directory has a folder");
+        own.remove(folder);
         own.sort();
         own.dedup();
-        assert_eq!(own.len(), wanted.iter().filter(|icon| !icon.is_empty()).count());
+        assert_eq!(own.len(), all.len() - 1);
 
         let profiles = entry(&menu, TrayItemId::Profiles);
         let entries = profiles.children.as_deref().expect("the profiles hold a submenu");
