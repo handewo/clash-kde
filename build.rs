@@ -224,6 +224,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .qml_files(qml_files),
     )
     .qrc_resources([
+        "qml/icons/chain.svg",
         "qml/icons/rules.svg",
         "qml/icons/script-logs.svg",
         "qml/icons/script.svg",

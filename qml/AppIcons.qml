@@ -25,4 +25,7 @@ QtObject {
 
     /** A script: the prompt alone, for a profile's menu and for the global script's card. */
     readonly property string script: Qt.resolvedUrl("icons/script.svg").toString()
+
+    /** Chain mode: one proxy through another, an arrow from one node to the next. */
+    readonly property string chain: Qt.resolvedUrl("icons/chain.svg").toString()
 }

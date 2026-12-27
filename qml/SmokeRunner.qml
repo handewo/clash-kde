@@ -84,6 +84,12 @@ QtObject {
         visible: false
     }
 
+    /** The same for the Chain Mode icon, which the Proxies page's toolbar shows. */
+    readonly property Image chainIconProbe: Image {
+        source: AppIcons.chain
+        visible: false
+    }
+
     readonly property Connections _readyWatch: Connections {
         target: Backend
         function onReadyChanged() {
@@ -2251,6 +2257,7 @@ QtObject {
             runner.recordIcon("rulesIconBundled", runner.rulesIconProbe);
             runner.recordIcon("scriptLogsIconBundled", runner.scriptLogsIconProbe);
             runner.recordIcon("scriptIconBundled", runner.scriptIconProbe);
+            runner.recordIcon("chainIconBundled", runner.chainIconProbe);
             const refreshed = I18n.t("kde.proxies.refreshed");
             runner.record("noticeGoesAway", !Notice.items.some(function (item) { return item.text === refreshed; }),
                 Notice.items.map(function (item) { return item.text; }).join(" | ") || "none left");
