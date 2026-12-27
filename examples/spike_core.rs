@@ -263,6 +263,7 @@ async fn run(
             enabled: true,
             checked: None,
             children: None,
+            icon: Some("application-exit".to_owned()),
         })],
         ..Default::default()
     };

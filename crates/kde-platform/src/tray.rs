@@ -39,16 +39,29 @@ pub struct MenuItem<Id> {
     pub checked: Option<bool>,
     /// `Some` for a submenu.
     pub children: Option<Vec<MenuEntry<Id>>>,
+    /// The name of an icon of the desktop's icon theme to show beside the
+    /// entry; `None` for an entry without one.
+    pub icon: Option<String>,
+}
+
+/// One entry of a choice that is shown as radio buttons.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RadioOption<Id> {
+    pub id: Id,
+    pub label: String,
+    /// The name of an icon of the desktop's icon theme to show beside the
+    /// entry; `None` for an entry without one.
+    pub icon: Option<String>,
 }
 
 /// An entry of the tray menu, or a separator between entries.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum MenuEntry<Id> {
     Item(MenuItem<Id>),
-    /// The entries of one choice, shown side by side as radio buttons: the
-    /// id and the label of each, and the index of the one that is chosen.
+    /// The entries of one choice, shown side by side as radio buttons, and
+    /// the index of the one that is chosen.
     RadioGroup {
-        options: Vec<(Id, String)>,
+        options: Vec<RadioOption<Id>>,
         selected: usize,
     },
     Separator,
@@ -347,10 +360,13 @@ fn build_menu<Id: Clone + Send + Sync + 'static, const MENU_ON_ACTIVATE: bool>(
         .map(|entry| match entry {
             MenuEntry::Separator => ksni::MenuItem::Separator,
             MenuEntry::Item(item) => {
+                // The desktop looks the icon up in its own icon theme by the name.
+                let icon_name = item.icon.clone().unwrap_or_default();
                 if let Some(children) = item.children.as_ref() {
                     SubMenu {
                         label: item.label.clone(),
                         enabled: item.enabled,
+                        icon_name,
                         submenu: build_menu(children),
                         ..Default::default()
                     }
@@ -361,6 +377,7 @@ fn build_menu<Id: Clone + Send + Sync + 'static, const MENU_ON_ACTIVATE: bool>(
                         label: item.label.clone(),
                         enabled: item.enabled,
                         checked,
+                        icon_name,
                         activate: Box::new(move |tray: &mut TrayImplWith<Id, MENU_ON_ACTIVATE>| {
                             (tray.dispatch)(TrayEvent::MenuItem(id.clone()));
                         }),
@@ -372,6 +389,7 @@ fn build_menu<Id: Clone + Send + Sync + 'static, const MENU_ON_ACTIVATE: bool>(
                     StandardItem {
                         label: item.label.clone(),
                         enabled: item.enabled,
+                        icon_name,
                         activate: Box::new(move |tray: &mut TrayImplWith<Id, MENU_ON_ACTIVATE>| {
                             (tray.dispatch)(TrayEvent::MenuItem(id.clone()));
                         }),
@@ -381,7 +399,7 @@ fn build_menu<Id: Clone + Send + Sync + 'static, const MENU_ON_ACTIVATE: bool>(
                 }
             }
             MenuEntry::RadioGroup { options, selected } => {
-                let ids: Vec<Id> = options.iter().map(|(id, _)| id.clone()).collect();
+                let ids: Vec<Id> = options.iter().map(|option| option.id.clone()).collect();
                 RadioGroup {
                     selected: *selected,
                     select: Box::new(move |tray: &mut TrayImplWith<Id, MENU_ON_ACTIVATE>, index: usize| {
@@ -391,8 +409,9 @@ fn build_menu<Id: Clone + Send + Sync + 'static, const MENU_ON_ACTIVATE: bool>(
                     }),
                     options: options
                         .iter()
-                        .map(|(_, label)| RadioItem {
-                            label: label.clone(),
+                        .map(|option| RadioItem {
+                            label: option.label.clone(),
+                            icon_name: option.icon.clone().unwrap_or_default(),
                             ..Default::default()
                         })
                         .collect(),

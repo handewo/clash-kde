@@ -7,7 +7,8 @@
 // the one for the profiles. The proxy groups are not listed in the tray, and
 // what upstream kept under "More" (restarting the core and the application)
 // and under "Open Directory" (the configuration directory and the log
-// directory) lies in the main menu. How it reaches the
+// directory) lies in the main menu. Every entry has an icon of the desktop's
+// icon theme beside it (`menu_def::MenuIcons`). How it reaches the
 // desktop is not upstream's either: upstream built a toolkit menu on its main
 // thread and found out what was clicked by parsing item ids. Here the tray is
 // one `TraySnapshot` handed to the `tray` port, which reports typed ids back.
@@ -18,7 +19,7 @@ use super::handle;
 use crate::config::{Config, IProfiles, IVerge};
 use crate::constants::APP_NAME;
 use crate::core::runstate::RUN_STATE;
-use crate::core::tray::menu_def::{MenuTexts, TrayAction};
+use crate::core::tray::menu_def::{MenuIcons, MenuTexts, TrayAction};
 use crate::ports::{TrayEntry, TrayIcon, TrayIconKind, TrayItem, TrayItemId, TraySnapshot, tray};
 use crate::runtime::AsyncHandler;
 use crate::singleton;
@@ -262,48 +263,54 @@ impl Tray {
     }
 }
 
-/// A plain entry.
-fn item(id: TrayItemId, label: impl Into<std::string::String>) -> TrayEntry {
-    TrayEntry::Item(TrayItem {
-        id,
-        label: label.into(),
-        enabled: true,
-        checked: None,
-        children: None,
-    })
-}
-
-/// An entry that can be ticked.
-fn check_item(id: TrayItemId, label: impl Into<std::string::String>, enabled: bool, checked: bool) -> TrayEntry {
-    TrayEntry::Item(TrayItem {
-        id,
-        label: label.into(),
-        enabled,
-        checked: Some(checked),
-        children: None,
-    })
-}
-
-/// One entry of a group of which exactly one is chosen; see [`TrayEntry::RadioGroup`].
-fn radio_item(id: TrayItemId, label: impl Into<std::string::String>, selected: bool) -> TrayItem {
+/// One entry, by what tells it apart.
+fn tray_item(
+    id: TrayItemId,
+    label: impl Into<std::string::String>,
+    icon: &'static str,
+    enabled: bool,
+    checked: Option<bool>,
+    children: Option<Vec<TrayEntry>>,
+) -> TrayItem {
     TrayItem {
         id,
         label: label.into(),
-        enabled: true,
-        checked: Some(selected),
-        children: None,
+        enabled,
+        checked,
+        children,
+        icon: Some(icon.to_owned()),
     }
 }
 
+/// A plain entry.
+fn item(id: TrayItemId, label: impl Into<std::string::String>, icon: &'static str) -> TrayEntry {
+    TrayEntry::Item(tray_item(id, label, icon, true, None, None))
+}
+
+/// An entry that can be ticked.
+fn check_item(
+    id: TrayItemId,
+    label: impl Into<std::string::String>,
+    icon: &'static str,
+    enabled: bool,
+    checked: bool,
+) -> TrayEntry {
+    TrayEntry::Item(tray_item(id, label, icon, enabled, Some(checked), None))
+}
+
+/// One entry of a group of which exactly one is chosen; see [`TrayEntry::RadioGroup`].
+fn radio_item(id: TrayItemId, label: impl Into<std::string::String>, icon: &'static str, selected: bool) -> TrayItem {
+    tray_item(id, label, icon, true, Some(selected), None)
+}
+
 /// An entry that holds other entries.
-fn submenu(id: TrayItemId, label: impl Into<std::string::String>, children: Vec<TrayEntry>) -> TrayEntry {
-    TrayEntry::Item(TrayItem {
-        id,
-        label: label.into(),
-        enabled: true,
-        checked: None,
-        children: Some(children),
-    })
+fn submenu(
+    id: TrayItemId,
+    label: impl Into<std::string::String>,
+    icon: &'static str,
+    children: Vec<TrayEntry>,
+) -> TrayEntry {
+    TrayEntry::Item(tray_item(id, label, icon, true, None, Some(children)))
 }
 
 async fn fill_icon(snapshot: &mut TraySnapshot, verge: &IVerge) {
@@ -400,6 +407,7 @@ fn build_menu(options: &TrayMenuOptions<'_>, verge_settings: &IVerge, profiles_c
     let tun_mode_available = RUN_STATE.state().tun_capable();
 
     let texts = MenuTexts::new();
+    let icons = MenuIcons::new();
 
     let profile_entries: Vec<TrayEntry> = profiles_config
         .profiles_preview()
@@ -409,6 +417,7 @@ fn build_menu(options: &TrayMenuOptions<'_>, verge_settings: &IVerge, profiles_c
             check_item(
                 TrayItemId::Profile(profile.uid.to_string()),
                 profile.name.to_string(),
+                icons.profile,
                 true,
                 profile.is_current,
             )
@@ -418,54 +427,69 @@ fn build_menu(options: &TrayMenuOptions<'_>, verge_settings: &IVerge, profiles_c
     // The outbound modes are one choice of three, so they are radio buttons
     // in the main menu, with the current one chosen.
     let outbound_modes = TrayEntry::RadioGroup(vec![
-        radio_item(TrayItemId::RuleMode, texts.rule_mode, current_proxy_mode == "rule"),
+        radio_item(
+            TrayItemId::RuleMode,
+            texts.rule_mode,
+            icons.rule_mode,
+            current_proxy_mode == "rule",
+        ),
         radio_item(
             TrayItemId::GlobalMode,
             texts.global_mode,
+            icons.global_mode,
             current_proxy_mode == "global",
         ),
         radio_item(
             TrayItemId::DirectMode,
             texts.direct_mode,
+            icons.direct_mode,
             current_proxy_mode == "direct",
         ),
     ]);
 
-    let profiles = submenu(TrayItemId::Profiles, texts.profiles, profile_entries);
+    let profiles = submenu(TrayItemId::Profiles, texts.profiles, icons.profiles, profile_entries);
 
     let system_proxy = check_item(
         TrayItemId::SystemProxy,
         texts.system_proxy,
+        icons.system_proxy,
         true,
         options.system_proxy_enabled,
     );
     let tun_mode = check_item(
         TrayItemId::TunMode,
         texts.tun_mode,
+        icons.tun_mode,
         tun_mode_available,
         options.tun_mode_enabled,
     );
 
-    let quit = item(TrayItemId::Exit, texts.exit);
+    let quit = item(TrayItemId::Exit, texts.exit, icons.exit);
 
     // A click on the icon opens the window, so an entry for the window would
     // say the same thing twice. It is in the menu only when the click is set to
     // do something else: there it is the way to the window from the tray.
     let mut menu: Vec<TrayEntry> = Vec::new();
     if TrayAction::from(verge_settings.tray_event.as_deref().unwrap_or("main_window")) != TrayAction::MainWindow {
-        menu.extend([item(TrayItemId::Dashboard, texts.dashboard), TrayEntry::Separator]);
+        menu.extend([
+            item(TrayItemId::Dashboard, texts.dashboard, icons.dashboard),
+            TrayEntry::Separator,
+        ]);
     }
 
     menu.extend([outbound_modes, TrayEntry::Separator, profiles]);
+    // The switches, the two ways of restarting and the two folders come each
+    // in a group of their own, with a line between the groups.
     menu.extend([
         TrayEntry::Separator,
         system_proxy,
         tun_mode,
         TrayEntry::Separator,
-        item(TrayItemId::RestartClash, texts.restart_clash),
-        item(TrayItemId::RestartApp, texts.restart_app),
-        item(TrayItemId::ConfDir, texts.conf_dir),
-        item(TrayItemId::LogsDir, texts.logs_dir),
+        item(TrayItemId::RestartClash, texts.restart_clash, icons.restart_clash),
+        item(TrayItemId::RestartApp, texts.restart_app, icons.restart_app),
+        TrayEntry::Separator,
+        item(TrayItemId::ConfDir, texts.conf_dir, icons.conf_dir),
+        item(TrayItemId::LogsDir, texts.logs_dir, icons.logs_dir),
         TrayEntry::Separator,
         quit,
     ]);
@@ -479,6 +503,15 @@ mod tests {
     use super::{TrayMenuOptions, build_menu};
     use crate::config::{IProfiles, IVerge};
     use crate::ports::{TrayEntry, TrayItem, TrayItemId};
+    use clash_verge_profile::PrfItem;
+
+    fn options(mode: &'static str, system_proxy_enabled: bool) -> TrayMenuOptions<'static> {
+        TrayMenuOptions {
+            mode,
+            system_proxy_enabled,
+            tun_mode_enabled: false,
+        }
+    }
 
     /// The menu entry by entry: a radio group by its members, an entry by its id
     /// (`+` for a submenu), a line between entries as `|`.
@@ -492,6 +525,19 @@ mod tests {
                     item.id,
                     if item.children.is_some() { "+" } else { "" }
                 )],
+            })
+            .collect()
+    }
+
+    /// The icon of every entry in the order of the menu; empty for an entry without one and for a line.
+    fn icons(menu: &[TrayEntry]) -> Vec<std::string::String> {
+        menu.iter()
+            .flat_map(|entry| match entry {
+                TrayEntry::Separator => vec![std::string::String::new()],
+                TrayEntry::RadioGroup(items) => {
+                    items.iter().map(|item| item.icon.clone().unwrap_or_default()).collect()
+                }
+                TrayEntry::Item(item) => vec![item.icon.clone().unwrap_or_default()],
             })
             .collect()
     }
@@ -515,8 +561,8 @@ mod tests {
 
     /// The menu the user asked for on 2026-12-27: the outbound modes, the
     /// profiles (the one submenu), the two switches, restarting the core and
-    /// the application, the configuration and the log directory, and Exit.
-    /// Nothing under "More", "Open Directory" or the proxies.
+    /// the application, a line, the configuration and the log directory, a
+    /// line, and Exit. Nothing under "More", "Open Directory" or the proxies.
     #[test]
     fn the_menu_has_the_wanted_entries_and_no_submenu_but_the_profiles() {
         let wanted = [
@@ -531,21 +577,13 @@ mod tests {
             "|",
             "RestartClash",
             "RestartApp",
+            "|",
             "ConfDir",
             "LogsDir",
             "|",
             "Exit",
         ];
-        let verge = IVerge::default();
-        let menu = build_menu(
-            &TrayMenuOptions {
-                mode: "global",
-                system_proxy_enabled: true,
-                tun_mode_enabled: false,
-            },
-            &verge,
-            &IProfiles::default(),
-        );
+        let menu = build_menu(&options("global", true), &IVerge::default(), &IProfiles::default());
         assert_eq!(shape(&menu), wanted);
 
         // The entry for the window comes first when a click on the icon does not open it.
@@ -553,15 +591,7 @@ mod tests {
             tray_event: Some("tray_menu".into()),
             ..Default::default()
         };
-        let menu_with_window = build_menu(
-            &TrayMenuOptions {
-                mode: "rule",
-                system_proxy_enabled: false,
-                tun_mode_enabled: false,
-            },
-            &verge,
-            &IProfiles::default(),
-        );
+        let menu_with_window = build_menu(&options("rule", false), &verge, &IProfiles::default());
         let mut wanted_with_window = vec!["Dashboard".to_owned(), "|".to_owned()];
         wanted_with_window.extend(wanted.iter().map(ToString::to_string));
         assert_eq!(shape(&menu_with_window), wanted_with_window);
@@ -575,5 +605,72 @@ mod tests {
         assert_eq!(on, vec![&TrayItemId::GlobalMode]);
         assert_eq!(entry(&menu, TrayItemId::SystemProxy).checked, Some(true));
         assert_eq!(entry(&menu, TrayItemId::TunMode).checked, Some(false));
+    }
+
+    /// Every entry has an icon of the theme beside it, each main-menu entry
+    /// one of its own, and the profiles in their submenu a page.
+    #[test]
+    fn every_entry_has_an_icon() {
+        let wanted = [
+            "fork",
+            "globe",
+            "network-wired",
+            "",
+            "document-multiple",
+            "",
+            "preferences-system-network-proxy",
+            "network-vpn",
+            "",
+            "system-reboot",
+            "view-refresh",
+            "",
+            "folder-open",
+            "folder-text",
+            "",
+            "application-exit",
+        ];
+        let profiles = IProfiles {
+            items: Some(vec![
+                PrfItem {
+                    uid: Some("one".into()),
+                    name: Some("One".into()),
+                    ..Default::default()
+                },
+                PrfItem {
+                    uid: Some("two".into()),
+                    name: Some("Two".into()),
+                    ..Default::default()
+                },
+            ]),
+            ..Default::default()
+        };
+        let menu = build_menu(&options("rule", false), &IVerge::default(), &profiles);
+        assert_eq!(icons(&menu), wanted);
+        assert!(
+            wanted
+                .iter()
+                .filter(|icon| !icon.is_empty())
+                .all(|icon| !icon.contains("-symbolic")),
+            "the names are the theme's plain ones, which every tray host looks up"
+        );
+
+        // No two entries of the main menu share an icon: they can be told apart by it.
+        let mut own: Vec<_> = wanted.iter().filter(|icon| !icon.is_empty()).collect();
+        own.sort();
+        own.dedup();
+        assert_eq!(own.len(), wanted.iter().filter(|icon| !icon.is_empty()).count());
+
+        let profiles = entry(&menu, TrayItemId::Profiles);
+        let entries = profiles.children.as_deref().expect("the profiles hold a submenu");
+        assert_eq!(
+            entries
+                .iter()
+                .map(|entry| match entry {
+                    TrayEntry::Item(item) => item.icon.as_deref(),
+                    TrayEntry::RadioGroup(_) | TrayEntry::Separator => None,
+                })
+                .collect::<Vec<_>>(),
+            vec![Some("document-new"), Some("document-new")]
+        );
     }
 }

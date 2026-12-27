@@ -159,6 +159,9 @@ pub struct TrayItem {
     pub checked: Option<bool>,
     /// `Some` for a submenu.
     pub children: Option<Vec<TrayEntry>>,
+    /// The name of an icon of the desktop's icon theme to show beside the
+    /// entry; `None` for an entry without one.
+    pub icon: Option<String>,
 }
 
 /// An entry of the tray menu, or a line between entries.

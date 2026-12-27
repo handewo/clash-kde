@@ -12,6 +12,9 @@ One line per item, indented by its depth. `type` is what the host shows:
 `state`, `on` or `off`.
 
 With a label as the argument, prints only the id of the item with that label.
+
+With `--icons`, prints one line per entry, `label<TAB>icon` (the entry's
+`icon-name`; both empty for a line between entries), at every depth.
 """
 
 import json
@@ -42,10 +45,31 @@ def walk(node, depth, out):
         walk(child["data"], depth + 1, out)
 
 
+def icon_of(document, wanted: int) -> str:
+    """The `icon-name` of the item with this id, as a tray host reads it."""
+    found = []
+
+    def visit(node) -> None:
+        identifier, properties, children = node
+        if identifier == wanted:
+            found.append(properties.get("icon-name", {}).get("data", ""))
+        for child in children:
+            visit(child["data"])
+
+    visit(document["data"][1])
+    return str(found[0]) if found else ""
+
+
 def main() -> None:
     document = json.load(sys.stdin)
     items = []
     walk(document["data"][1], 0, items)
+
+    if sys.argv[1:] == ["--icons"]:
+        # The reader skips the menu's root item, which carries the entries.
+        for identifier, kind, state, label, enabled, depth in items[1:]:
+            print(f"{label}\t{icon_of(document, identifier)}")
+        return
 
     if len(sys.argv) > 1:
         wanted = sys.argv[1]

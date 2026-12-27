@@ -20,12 +20,15 @@
 #   (the application must keep running), and "Exit" again. The icon is not
 #   activated in this run: that would switch the system proxy of this machine.
 #
-# Both runs read the main menu entry by entry. The outbound modes are radio
-# buttons in it, with the current mode on and no "Outbound Modes" submenu
-# around them; they are not clicked, since that would ask a core to change its
-# mode. After the profiles (the one submenu left) come the switches for the
-# system proxy and TUN mode, then "Restart Clash Core", "Restart Application",
-# "Configuration Directory" and "Log Directory" in the main menu, and "Exit".
+# Both runs read the main menu entry by entry, lines between entries included.
+# The outbound modes are radio buttons in it, with the current mode on and no
+# "Outbound Modes" submenu around them; they are not clicked, since that would
+# ask a core to change its mode. After the profiles (the one submenu left) come
+# the switches for the system proxy and TUN mode, a line, "Restart Clash Core"
+# and "Restart Application", a line, "Configuration Directory" and "Log
+# Directory" in the main menu, a line, and "Exit". Every entry has its icon
+# beside it, the one wanted for it, and one Breeze draws at 16 px or at 22 px,
+# the sizes a menu draws its icons in.
 # Nothing else of the menu Clash Verge Rev has is left: no "Proxies" submenu
 # with the proxy groups, and nothing under "More" or "Open Directory".
 #
@@ -152,11 +155,12 @@ expect_mode() {
         fail "$1 is not a radio button in the main menu that is $2"
 }
 
-# The labels of the entries of the main menu, one a line. The reader indents by
-# depth, and the first depth is the menu's own root item: the entries lie one in.
+# The labels of the entries of the main menu, one a line, and `|` for a line between
+# entries. The reader indents by depth, and the first depth is the menu's own root
+# item: the entries lie one in.
 main_labels() {
-    layout | scripts/tray-menu.py | grep -E "^  id=[0-9]+ type=[a-z]+ state=[a-z]* label='.+' enabled=(True|False)$" |
-        sed -E "s/^  id=[0-9]+ type=[a-z]+ state=[a-z]* label='(.*)' enabled=(True|False)$/\1/"
+    layout | scripts/tray-menu.py | grep -E "^  id=[0-9]+ type=[a-z]+ state=[a-z]* label='.*' enabled=(True|False)$" |
+        sed -E "s/^  id=[0-9]+ type=separator .*/|/; s/^  id=[0-9]+ type=[a-z]+ state=[a-z]* label='(.*)' enabled=(True|False)$/\1/"
 }
 
 # An entry of the main menu.
@@ -185,6 +189,53 @@ expect_no_entry() {
         fail "a '$1' entry is still in the menu"
     fi
     echo "ok: no $1 entry"
+}
+
+# Whether Breeze, the icon theme of the desktops this application is made for, draws the
+# icon at 16 px or at 22 px: the sizes a menu draws its icons in.
+icon_in_theme() {
+    find /usr/share/icons/breeze \( -path '*/16/*.svg' -o -path '*/22/*.svg' \) -name "$1.svg" -print -quit 2>/dev/null | grep -q .
+}
+
+# The icons of the main menu's entries, by label and icon in turn.
+ICONS=(
+    "Rule Mode" "fork"
+    "Global Mode" "globe"
+    "Direct Mode" "network-wired"
+    "Profiles" "document-multiple"
+    "System Proxy" "preferences-system-network-proxy"
+    "TUN Mode" "network-vpn"
+    "Restart Clash Core" "system-reboot"
+    "Restart Application" "view-refresh"
+    "Configuration Directory" "folder-open"
+    "Log Directory" "folder-text"
+    "Exit" "application-exit"
+)
+
+# Every entry shows an icon beside it. The arguments name the icon wanted for an entry, as
+# label and icon in turn; an entry not named (a profile in its submenu) may have any icon
+# the theme draws.
+expect_icons() {
+    local expected=("$@") label icon wanted i problems=()
+    while IFS=$'\t' read -r label icon; do
+        [[ -n "$label" ]] || continue
+        wanted=""
+        for ((i = 0; i < ${#expected[@]}; i += 2)); do
+            [[ "${expected[$i]}" == "$label" ]] && wanted="${expected[$((i + 1))]}"
+        done
+        if [[ -z "$icon" ]]; then
+            problems+=("$label has no icon")
+        elif [[ -n "$wanted" && "$icon" != "$wanted" ]]; then
+            problems+=("$label has the icon $icon, not $wanted")
+        elif ! icon_in_theme "$icon"; then
+            problems+=("$label has the icon $icon, which Breeze does not draw at 16 or 22 px")
+        else
+            echo "ok: $label has the icon $icon"
+        fi
+    done < <(layout | scripts/tray-menu.py --icons)
+    if [[ ${#problems[@]} -gt 0 ]]; then
+        fail "${problems[*]}; "
+    fi
 }
 
 # What is gone from the menu at the user's word: the proxies, and the rest of what the submenus held.
@@ -252,14 +303,20 @@ done
 expect_main_menu "Rule Mode
 Global Mode
 Direct Mode
+|
 Profiles
+|
 System Proxy
 TUN Mode
+|
 Restart Clash Core
 Restart Application
+|
 Configuration Directory
 Log Directory
+|
 Exit"
+expect_icons "${ICONS[@]}"
 expect_menu_without
 
 busctl --user call "$ITEM" /StatusNotifierItem "$INTERFACE" Activate -- ii 0 0 > /dev/null ||
@@ -295,17 +352,24 @@ DASHBOARD=$(menu_id "Dashboard") || fail "no Dashboard item although the click d
 echo "ok: a Dashboard item while the click does not open the window"
 expect_outbound_modes
 expect_main_menu "Dashboard
+|
 Rule Mode
 Global Mode
 Direct Mode
+|
 Profiles
+|
 System Proxy
 TUN Mode
+|
 Restart Clash Core
 Restart Application
+|
 Configuration Directory
 Log Directory
+|
 Exit"
+expect_icons "Dashboard" "window" "${ICONS[@]}"
 expect_menu_without
 
 click "$DASHBOARD" > /dev/null || fail "the Dashboard click was rejected"

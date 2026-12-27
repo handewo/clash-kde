@@ -18,7 +18,7 @@ use clash_core::runtime::AsyncHandler;
 use kde_platform::hotkeys::{GlobalShortcuts, ShortcutSpec};
 use kde_platform::notifier::{Notice, Notifier};
 use kde_platform::tray::{
-    Dispatch, MenuEntry, MenuItem, Tray, TrayEvent, TrayIcon as PlatformTrayIcon, TrayIconVariant,
+    Dispatch, MenuEntry, MenuItem, RadioOption, Tray, TrayEvent, TrayIcon as PlatformTrayIcon, TrayIconVariant,
     TraySnapshot as PlatformTraySnapshot,
 };
 use serde_json::Value;
@@ -434,15 +434,24 @@ fn map_entry(entry: &TrayEntry) -> MenuEntry<TrayItemId> {
             enabled,
             checked,
             children,
+            icon,
         }) => MenuEntry::Item(MenuItem {
             id: id.clone(),
             label: label.clone(),
             enabled: *enabled,
             checked: *checked,
             children: children.as_ref().map(|items| items.iter().map(map_entry).collect()),
+            icon: icon.clone(),
         }),
         TrayEntry::RadioGroup(items) => MenuEntry::RadioGroup {
-            options: items.iter().map(|item| (item.id.clone(), item.label.clone())).collect(),
+            options: items
+                .iter()
+                .map(|item| RadioOption {
+                    id: item.id.clone(),
+                    label: item.label.clone(),
+                    icon: item.icon.clone(),
+                })
+                .collect(),
             // With none chosen no index matches, so none is switched on.
             selected: items
                 .iter()
