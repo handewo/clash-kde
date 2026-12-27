@@ -20,7 +20,7 @@ use crate::config::{Config, IProfiles, IVerge};
 use crate::constants::APP_NAME;
 use crate::core::runstate::RUN_STATE;
 use crate::core::tray::menu_def::{MenuIcons, MenuTexts, TrayAction};
-use crate::ports::{TrayEntry, TrayIcon, TrayIconKind, TrayItem, TrayItemId, TraySnapshot, tray};
+use crate::ports::{TrayEntry, TrayIcon, TrayIconKind, TrayItem, TrayItemId, TraySnapshot, texts, tray};
 use crate::runtime::AsyncHandler;
 use crate::singleton;
 use crate::utils::{dirs, help, window_manager::WindowManager};
@@ -33,6 +33,8 @@ use std::time::Duration;
 use tokio::fs;
 
 mod menu_def;
+
+pub use menu_def::OWN_RESTART_CORE;
 
 const TRAY_CLICK_DEBOUNCE_MS: u64 = 300;
 
@@ -391,6 +393,10 @@ async fn fill_menu(snapshot: &mut TraySnapshot) {
     let profiles = Config::profiles().await.latest_arc();
 
     let mode = clash.0.get("mode").and_then(|mode| mode.as_str()).unwrap_or("rule");
+    // The application's own text for restarting the core, in the interface's
+    // language: it says it as its Settings do, where the catalogue of Clash
+    // Verge Rev names the core "Clash".
+    let restart_core = texts().text(verge.language.as_deref().unwrap_or("auto"), OWN_RESTART_CORE);
     snapshot.menu = build_menu(
         &TrayMenuOptions {
             mode,
@@ -399,14 +405,25 @@ async fn fill_menu(snapshot: &mut TraySnapshot) {
         },
         &verge,
         &profiles,
+        restart_core,
     );
 }
 
-fn build_menu(options: &TrayMenuOptions<'_>, verge_settings: &IVerge, profiles_config: &IProfiles) -> Vec<TrayEntry> {
+/// `restart_core` is the application's own text for restarting the core, if
+/// it has one; without one the entry says what Clash Verge Rev's catalogue does.
+fn build_menu(
+    options: &TrayMenuOptions<'_>,
+    verge_settings: &IVerge,
+    profiles_config: &IProfiles,
+    restart_core: Option<std::string::String>,
+) -> Vec<TrayEntry> {
     let current_proxy_mode = options.mode;
     let tun_mode_available = RUN_STATE.state().tun_capable();
 
-    let texts = MenuTexts::new();
+    let mut texts = MenuTexts::new();
+    if let Some(text) = restart_core {
+        texts.restart_clash = text.into();
+    }
     let icons = MenuIcons::new();
 
     let profile_entries: Vec<TrayEntry> = profiles_config
@@ -583,7 +600,12 @@ mod tests {
             "|",
             "Exit",
         ];
-        let menu = build_menu(&options("global", true), &IVerge::default(), &IProfiles::default());
+        let menu = build_menu(
+            &options("global", true),
+            &IVerge::default(),
+            &IProfiles::default(),
+            None,
+        );
         assert_eq!(shape(&menu), wanted);
 
         // The entry for the window comes first when a click on the icon does not open it.
@@ -591,7 +613,7 @@ mod tests {
             tray_event: Some("tray_menu".into()),
             ..Default::default()
         };
-        let menu_with_window = build_menu(&options("rule", false), &verge, &IProfiles::default());
+        let menu_with_window = build_menu(&options("rule", false), &verge, &IProfiles::default(), None);
         let mut wanted_with_window = vec!["Dashboard".to_owned(), "|".to_owned()];
         wanted_with_window.extend(wanted.iter().map(ToString::to_string));
         assert_eq!(shape(&menu_with_window), wanted_with_window);
@@ -644,7 +666,7 @@ mod tests {
             ]),
             ..Default::default()
         };
-        let menu = build_menu(&options("rule", false), &IVerge::default(), &profiles);
+        let menu = build_menu(&options("rule", false), &IVerge::default(), &profiles, None);
         assert_eq!(icons(&menu), wanted);
         assert!(
             wanted
@@ -671,6 +693,25 @@ mod tests {
                 })
                 .collect::<Vec<_>>(),
             vec![Some("document-new"), Some("document-new")]
+        );
+    }
+
+    /// Restarting the core is said as the application's Settings say it, where
+    /// it has a text of its own for that; without one, as the catalogue does.
+    #[test]
+    fn restarting_the_core_is_said_as_the_settings_say_it() {
+        let own = build_menu(
+            &options("rule", false),
+            &IVerge::default(),
+            &IProfiles::default(),
+            Some("Restart Core".to_owned()),
+        );
+        assert_eq!(entry(&own, TrayItemId::RestartClash).label, "Restart Core");
+
+        let catalogue = build_menu(&options("rule", false), &IVerge::default(), &IProfiles::default(), None);
+        assert_eq!(
+            entry(&catalogue, TrayItemId::RestartClash).label,
+            clash_verge_i18n::t!("tray.restartClash")
         );
     }
 }

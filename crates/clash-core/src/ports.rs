@@ -87,6 +87,14 @@ pub trait Clipboard: Send + Sync + 'static {
     fn set_text(&self, text: String) -> anyhow::Result<()>;
 }
 
+/// Texts of the application's own for what the backend shows outside the window.
+pub trait Texts: Send + Sync + 'static {
+    /// The text under `key`, a key of the application's own translations, in
+    /// the language its setting names (`language`; "auto" follows the system);
+    /// `None` where there is none.
+    fn text(&self, language: &str, key: &str) -> Option<String>;
+}
+
 /// Starting with the session.
 pub trait Autostart: Send + Sync + 'static {
     fn set_enabled(&self, enabled: bool) -> anyhow::Result<()>;
@@ -204,6 +212,7 @@ pub struct Ports {
     app: Option<Arc<dyn AppControl>>,
     notifier: Option<Arc<dyn DesktopNotifier>>,
     clipboard: Option<Arc<dyn Clipboard>>,
+    texts: Option<Arc<dyn Texts>>,
     autostart: Option<Arc<dyn Autostart>>,
     hotkeys: Option<Arc<dyn HotkeyHost>>,
 }
@@ -218,6 +227,7 @@ impl Ports {
             app: None,
             notifier: None,
             clipboard: None,
+            texts: None,
             autostart: None,
             hotkeys: None,
         }
@@ -260,6 +270,12 @@ impl Ports {
     }
 
     #[must_use]
+    pub fn texts(mut self, texts: Arc<dyn Texts>) -> Self {
+        self.texts = Some(texts);
+        self
+    }
+
+    #[must_use]
     pub fn autostart(mut self, autostart: Arc<dyn Autostart>) -> Self {
         self.autostart = Some(autostart);
         self
@@ -285,6 +301,7 @@ struct NoopWindow;
 struct NoopApp;
 struct NoopNotifier;
 struct NoopClipboard;
+struct NoopTexts;
 struct NoopAutostart;
 struct NoopHotkeys;
 
@@ -338,6 +355,12 @@ impl Clipboard for NoopClipboard {
     }
 }
 
+impl Texts for NoopTexts {
+    fn text(&self, _language: &str, _key: &str) -> Option<String> {
+        None
+    }
+}
+
 impl Autostart for NoopAutostart {
     fn set_enabled(&self, _enabled: bool) -> anyhow::Result<()> {
         Err(not_installed("autostart"))
@@ -373,6 +396,7 @@ port!(events, events, EventSink, NoopEvents);
 port!(window, window, WindowHost, NoopWindow);
 port!(app, app, AppControl, NoopApp);
 port!(notifier, notifier, DesktopNotifier, NoopNotifier);
+port!(texts, texts, Texts, NoopTexts);
 port!(clipboard, clipboard, Clipboard, NoopClipboard);
 port!(autostart, autostart, Autostart, NoopAutostart);
 port!(hotkeys, hotkeys, HotkeyHost, NoopHotkeys);

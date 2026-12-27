@@ -54,10 +54,28 @@ pub fn install(smoke: bool) {
         .tray(tray)
         .notifier(Arc::new(KdeNotifier::default()))
         .clipboard(Arc::new(QtClipboard))
+        .texts(Arc::new(OwnTexts))
         .autostart(Arc::new(XdgAutostart { dry_run: smoke }))
         .hotkeys(hotkeys);
 
     let _ = ports::install(ports);
+}
+
+/// Texts of the application's own for what it shows outside the window, from
+/// the translations the window shows.
+struct OwnTexts;
+
+impl ports::Texts for OwnTexts {
+    fn text(&self, language: &str, key: &str) -> Option<String> {
+        // Looked up as the window's `I18n.t` does: part by part into the bundle of the language.
+        let bundle: Value =
+            serde_json::from_str(crate::i18n::locale_json(crate::i18n::normalize_locale(language))).ok()?;
+        let mut at = &bundle;
+        for part in key.split('.') {
+            at = at.get(part)?;
+        }
+        at.as_str().filter(|text| !text.is_empty()).map(ToOwned::to_owned)
+    }
 }
 
 /// Flushes any backend events that were emitted before the `Backend` QML
@@ -579,5 +597,28 @@ impl HotkeyHost for KdeHotkeyHost {
             shortcuts.sync(&specs).await?;
             Ok(())
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::OwnTexts;
+    use clash_core::ports::Texts;
+    use clash_core::tray::OWN_RESTART_CORE;
+
+    /// What the tray calls restarting the core is the application's own text, as its Settings
+    /// call it: there in every language the interface has, and naming no product.
+    #[test]
+    fn restarting_the_core_is_the_application_s_own_text_in_every_language() {
+        let texts = OwnTexts;
+        for (code, _) in crate::i18n::LANGUAGES {
+            let text = texts.text(code, OWN_RESTART_CORE).unwrap_or_default();
+            assert!(!text.is_empty() && !text.contains("Clash"), "{code}: {text}");
+        }
+        assert_eq!(texts.text("en", OWN_RESTART_CORE).as_deref(), Some("Restart Core"));
+        assert_eq!(texts.text("zh-TW", OWN_RESTART_CORE).as_deref(), Some("重新啟動內核"));
+        // Following the system gives the system's language; a key there is no text under gives none.
+        assert!(texts.text("auto", OWN_RESTART_CORE).is_some());
+        assert!(texts.text("en", "kde.settings.noSuchKey").is_none());
     }
 }

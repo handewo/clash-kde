@@ -24,7 +24,7 @@
 # The outbound modes are radio buttons in it, with the current mode on and no
 # "Outbound Modes" submenu around them; they are not clicked, since that would
 # ask a core to change its mode. After the profiles (the one submenu left) come
-# the switches for the system proxy and TUN mode, a line, "Restart Clash Core"
+# the switches for the system proxy and TUN mode, a line, "Restart Core"
 # and "Restart Application", a line, "Configuration Directory" and "Log
 # Directory" in the main menu, a line, and "Exit". Every entry has its icon
 # beside it, the one wanted for it, and one Breeze draws at 16 px or at 22 px,
@@ -205,7 +205,7 @@ ICONS=(
     "Profiles" "document-multiple"
     "System Proxy" "preferences-system-network-proxy"
     "TUN Mode" "network-vpn"
-    "Restart Clash Core" "system-reboot"
+    "Restart Core" "system-reboot"
     "Restart Application" "view-refresh"
     "Configuration Directory" "folder-open"
     "Log Directory" "folder-text"
@@ -297,7 +297,7 @@ if menu_id "Dashboard" > /dev/null 2>&1; then
 fi
 echo "ok: no Dashboard item while a click on the icon opens the window"
 
-for label in "Restart Clash Core" "Restart Application" "Configuration Directory" "Log Directory"; do
+for label in "Restart Core" "Restart Application" "Configuration Directory" "Log Directory"; do
     expect_main_entry "$label"
 done
 expect_main_menu "Rule Mode
@@ -309,7 +309,7 @@ Profiles
 System Proxy
 TUN Mode
 |
-Restart Clash Core
+Restart Core
 Restart Application
 |
 Configuration Directory
@@ -362,7 +362,7 @@ Profiles
 System Proxy
 TUN Mode
 |
-Restart Clash Core
+Restart Core
 Restart Application
 |
 Configuration Directory

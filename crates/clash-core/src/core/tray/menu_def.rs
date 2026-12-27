@@ -26,6 +26,11 @@ macro_rules! define_menu {
     };
 }
 
+/// The application's own text for restarting the core (a key of its own
+/// translations): what its Settings call it, where the catalogue of Clash Verge
+/// Rev names the core "Clash" ("Restart Clash Core", "重启 Clash 内核").
+pub const OWN_RESTART_CORE: &str = "kde.settings.restartCore";
+
 define_menu! {
     dashboard, "tray.dashboard",
     rule_mode, "tray.ruleMode",
