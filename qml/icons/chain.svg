@@ -1,9 +1,9 @@
 <!-- SPDX-FileCopyrightText: 2026 clash-kde contributors -->
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
-<!-- Chain mode: one proxy through another. Two nodes and an arrow from the one to the other, the
-     way the chain is written on the page (its nodes, with arrows between). Breeze's link is a
-     chain too, but it is the glyph of a hyperlink everywhere else. Drawn on the 16 grid Breeze
-     draws its 16 px icons on. -->
+<!-- Chain mode: three nodes on a line, one joined to the next. The user chose this drawing from a
+     sheet of candidates (D, 2026-12-27) over two nodes with an arrow between them and over
+     Breeze's link, a chain of two links that is the glyph of a hyperlink everywhere else.
+     Drawn on the 16 grid Breeze draws its 16 px icons on. -->
 <svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
     <style type="text/css" id="current-color-scheme">
         .ColorScheme-Text {
@@ -11,9 +11,10 @@
         }
     </style>
     <g class="ColorScheme-Text" fill="currentColor">
-        <path d="M1 6v4h4V6H1zm1 1h2v2H2V7z"/>
-        <path d="M6 8h2v1H6z"/>
-        <path d="M7 6v4l3-2z"/>
-        <path d="M11 6v4h4V6h-4zm1 1h2v2h-2V7z"/>
+        <path d="M1 6h3v3H1z"/>
+        <path d="M6 6h3v3H6z"/>
+        <path d="M11 6h3v3h-3z"/>
+        <path d="M4 7h2v1H4z"/>
+        <path d="M9 7h2v1H9z"/>
     </g>
 </svg>
