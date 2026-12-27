@@ -1,9 +1,13 @@
 // Ported from Clash Verge Rev, `src-tauri/src/core/tray/mod.rs` (GPL-3.0-only).
 //
-// What the tray shows and what its entries do is upstream's, with two
-// changes of this app's own, both in `build_menu`: the entry for the window
-// is left out when a click on the icon opens it, and the outbound modes are
-// radio buttons in the main menu instead of a submenu. How it reaches the
+// What the tray shows and what its entries do is upstream's, with changes
+// of this app's own, all in `build_menu`: the entry for the window is
+// left out when a click on the icon opens it; the outbound modes are radio
+// buttons in the main menu instead of a submenu; and the only submenu left is
+// the one for the profiles. The proxy groups are not listed in the tray, and
+// what upstream kept under "More" (restarting the core and the application)
+// and under "Open Directory" (the configuration directory and the log
+// directory) lies in the main menu. How it reaches the
 // desktop is not upstream's either: upstream built a toolkit menu on its main
 // thread and found out what was clicked by parsing item ids. Here the tray is
 // one `TraySnapshot` handed to the `tray` port, which reports typed ids back.
@@ -22,10 +26,7 @@ use crate::utils::{dirs, help, window_manager::WindowManager};
 use crate::{Type, feat, logging, logging_error};
 use anyhow::Result;
 use clash_verge_limiter::{Limiter, SystemClock, SystemLimiter};
-use mihomo_client::models::Proxies;
-use mihomo_client::models::Proxy;
 use parking_lot::RwLock;
-use std::collections::HashMap;
 use std::sync::{Arc, LazyLock};
 use std::time::Duration;
 use tokio::fs;
@@ -33,9 +34,6 @@ use tokio::fs;
 mod menu_def;
 
 const TRAY_CLICK_DEBOUNCE_MS: u64 = 300;
-
-/// How long the core gets to answer when the menu lists its proxy groups.
-const PROXY_FETCH_TIMEOUT: Duration = Duration::from_millis(1000);
 
 /// The application's version as the tooltip shows it: `1.2.3`, or `1.2.3+4`
 /// for a build with metadata (upstream kept only the first part of it).
@@ -52,7 +50,6 @@ struct TrayMenuOptions<'a> {
     mode: &'a str,
     system_proxy_enabled: bool,
     tun_mode_enabled: bool,
-    include_proxy_groups: bool,
 }
 
 pub struct Tray {
@@ -92,7 +89,7 @@ impl Tray {
         fill_icon(&mut snapshot, &verge).await;
         fill_click(&mut snapshot, &verge);
         fill_tooltip(&mut snapshot).await;
-        fill_menu(&mut snapshot, true).await;
+        fill_menu(&mut snapshot).await;
 
         match self.publish(snapshot).await {
             Ok(()) => logging!(info, Type::Tray, "System tray created successfully"),
@@ -122,12 +119,8 @@ impl Tray {
             logging!(debug, Type::Tray, "应用正在退出，跳过托盘菜单更新");
             return Ok(());
         }
-        self.update_menu_internal(true).await
-    }
-
-    async fn update_menu_internal(&self, include_proxy_groups: bool) -> Result<()> {
         let mut snapshot = self.snapshot.read().clone();
-        fill_menu(&mut snapshot, include_proxy_groups).await;
+        fill_menu(&mut snapshot).await;
         self.publish(snapshot).await?;
         logging!(debug, Type::Tray, "托盘菜单更新成功");
         Ok(())
@@ -155,8 +148,7 @@ impl Tray {
         self.publish(snapshot).await
     }
 
-    /// Brings the icon, the tooltip and the menu without its proxy groups up
-    /// to date, in one step.
+    /// Brings the icon, the tooltip and the menu up to date, in one step.
     pub async fn update_part(&self) -> Result<()> {
         if handle::Handle::global().is_exiting() {
             logging!(debug, Type::Tray, "应用正在退出，跳过托盘局部更新");
@@ -164,7 +156,7 @@ impl Tray {
         }
         let verge = Config::verge().await.data_arc();
         let mut snapshot = self.snapshot.read().clone();
-        fill_menu(&mut snapshot, false).await;
+        fill_menu(&mut snapshot).await;
         fill_icon(&mut snapshot, &verge).await;
         fill_tooltip(&mut snapshot).await;
         self.publish(snapshot).await
@@ -236,34 +228,11 @@ impl Tray {
                 TrayItemId::TunMode => {
                     feat::toggle_tun_mode(None).await;
                 }
-                TrayItemId::CloseAllConnections => {
-                    if let Err(err) = handle::Handle::mihomo().close_all_connections().await {
-                        logging!(error, Type::Tray, "Failed to close all connections from tray: {err}");
-                    }
-                }
-                TrayItemId::CopyEnv => {
-                    if let Err(err) = feat::copy_clash_env().await {
-                        logging!(
-                            error,
-                            Type::Tray,
-                            "Failed to copy proxy environment variables from tray: {err:#}"
-                        );
-                    }
-                }
                 TrayItemId::ConfDir => {
                     logging_error!(Type::Tray, help::open_app_dir());
                 }
-                TrayItemId::CoreDir => {
-                    logging_error!(Type::Tray, help::open_core_dir());
-                }
                 TrayItemId::LogsDir => {
                     logging_error!(Type::Tray, help::open_logs_dir());
-                }
-                TrayItemId::AppLog => {
-                    logging_error!(Type::Tray, help::open_app_latest_log());
-                }
-                TrayItemId::CoreLog => {
-                    logging_error!(Type::Tray, help::open_core_latest_log().await);
                 }
                 TrayItemId::RestartClash => feat::restart_clash_core().await,
                 TrayItemId::RestartApp => feat::restart_app().await,
@@ -273,18 +242,8 @@ impl Tray {
                 TrayItemId::Profile(profile_index) => {
                     feat::toggle_proxy_profile(profile_index.into()).await;
                 }
-                TrayItemId::Proxy { group, node } => {
-                    if let Err(err) = feat::switch_proxy_node(&group, &node, false).await {
-                        logging!(error, Type::Tray, "Failed to switch proxy: {err:#}");
-                    }
-                }
-                // Entries that only hold others are never reported.
-                TrayItemId::Profiles
-                | TrayItemId::Proxies
-                | TrayItemId::ProxyGroup(_)
-                | TrayItemId::OpenDir
-                | TrayItemId::More
-                | TrayItemId::Version => {}
+                // The entry that only holds others is never reported.
+                TrayItemId::Profiles => {}
             }
         });
     }
@@ -419,42 +378,7 @@ async fn fill_tooltip(snapshot: &mut TraySnapshot) {
     );
 }
 
-async fn fill_menu(snapshot: &mut TraySnapshot, include_proxy_groups: bool) {
-    let fetch_proxy_groups = include_proxy_groups
-        && Config::verge()
-            .await
-            .latest_arc()
-            .tray_proxy_groups_display_mode
-            .as_deref()
-            != Some("disable");
-
-    // TODO: should update tray menu again when it was timeout error
-    let (proxy_nodes_data, runtime_proxy_groups_order) = if fetch_proxy_groups {
-        let proxy_nodes_data = tokio::time::timeout(PROXY_FETCH_TIMEOUT, handle::Handle::mihomo().get_proxies())
-            .await
-            .map_or(None, |res| res.ok());
-
-        let runtime = Config::runtime().await.latest_arc();
-        let runtime_proxy_groups_order = runtime.config.as_ref().map(|config| {
-            config
-                .get("proxy-groups")
-                .and_then(|groups| groups.as_sequence())
-                .map_or_default(|groups| {
-                    groups
-                        .iter()
-                        .filter_map(|group| group.get("name"))
-                        .filter_map(|name| name.as_str())
-                        .enumerate()
-                        .map(|(index, name)| (name.into(), index))
-                        .collect::<HashMap<std::string::String, usize>>()
-                })
-        });
-
-        (proxy_nodes_data, runtime_proxy_groups_order)
-    } else {
-        (None, None)
-    };
-
+async fn fill_menu(snapshot: &mut TraySnapshot) {
     let clash = Config::clash().await.latest_arc();
     let verge = Config::verge().await.latest_arc();
     let profiles = Config::profiles().await.latest_arc();
@@ -465,33 +389,15 @@ async fn fill_menu(snapshot: &mut TraySnapshot, include_proxy_groups: bool) {
             mode,
             system_proxy_enabled: verge.enable_system_proxy.unwrap_or(false),
             tun_mode_enabled: verge.enable_tun_mode.unwrap_or(false),
-            include_proxy_groups,
         },
         &verge,
         &profiles,
-        runtime_proxy_groups_order.as_ref(),
-        proxy_nodes_data.as_ref(),
     );
 }
 
-fn build_menu(
-    options: &TrayMenuOptions<'_>,
-    verge_settings: &IVerge,
-    profiles_config: &IProfiles,
-    proxy_group_order_map: Option<&HashMap<std::string::String, usize>>,
-    proxy_nodes_data: Option<&Proxies>,
-) -> Vec<TrayEntry> {
+fn build_menu(options: &TrayMenuOptions<'_>, verge_settings: &IVerge, profiles_config: &IProfiles) -> Vec<TrayEntry> {
     let current_proxy_mode = options.mode;
     let tun_mode_available = RUN_STATE.state().tun_capable();
-
-    let tray_proxy_groups_display_mode = verge_settings
-        .tray_proxy_groups_display_mode
-        .as_deref()
-        .unwrap_or("default");
-    let include_proxy_groups =
-        options.include_proxy_groups && verge_settings.tray_proxy_groups_display_mode.as_deref() != Some("disable");
-
-    let version = crate::platform_info::app_version();
 
     let texts = MenuTexts::new();
 
@@ -527,19 +433,6 @@ fn build_menu(
 
     let profiles = submenu(TrayItemId::Profiles, texts.profiles, profile_entries);
 
-    let proxy_groups = if include_proxy_groups {
-        proxy_group_entries(proxy_nodes_data, current_proxy_mode, proxy_group_order_map)
-    } else {
-        Vec::new()
-    };
-    let proxy_entries: Vec<TrayEntry> = match tray_proxy_groups_display_mode {
-        // One submenu that holds the groups.
-        "default" if !proxy_groups.is_empty() => vec![submenu(TrayItemId::Proxies, texts.proxies, proxy_groups)],
-        // The groups where the submenu would be.
-        "inline" => proxy_groups,
-        _ => Vec::new(),
-    };
-
     let system_proxy = check_item(
         TrayItemId::SystemProxy,
         texts.system_proxy,
@@ -553,30 +446,6 @@ fn build_menu(
         options.tun_mode_enabled,
     );
 
-    let open_dir = submenu(
-        TrayItemId::OpenDir,
-        texts.open_dir,
-        vec![
-            item(TrayItemId::ConfDir, texts.conf_dir),
-            item(TrayItemId::CoreDir, texts.core_dir),
-            item(TrayItemId::LogsDir, texts.logs_dir),
-            item(TrayItemId::AppLog, texts.app_log),
-            item(TrayItemId::CoreLog, texts.core_log),
-        ],
-    );
-
-    let more = submenu(
-        TrayItemId::More,
-        texts.more,
-        vec![
-            item(TrayItemId::CopyEnv, texts.copy_env),
-            item(TrayItemId::CloseAllConnections, texts.close_all_connections),
-            item(TrayItemId::RestartClash, texts.restart_clash),
-            item(TrayItemId::RestartApp, texts.restart_app),
-            item(TrayItemId::Version, format!("{} {version}", texts.verge_version)),
-        ],
-    );
-
     let quit = item(TrayItemId::Exit, texts.exit);
 
     // A click on the icon opens the window, so an entry for the window would
@@ -588,14 +457,15 @@ fn build_menu(
     }
 
     menu.extend([outbound_modes, TrayEntry::Separator, profiles]);
-    menu.extend(proxy_entries);
     menu.extend([
         TrayEntry::Separator,
         system_proxy,
         tun_mode,
         TrayEntry::Separator,
-        open_dir,
-        more,
+        item(TrayItemId::RestartClash, texts.restart_clash),
+        item(TrayItemId::RestartApp, texts.restart_app),
+        item(TrayItemId::ConfDir, texts.conf_dir),
+        item(TrayItemId::LogsDir, texts.logs_dir),
         TrayEntry::Separator,
         quit,
     ]);
@@ -603,99 +473,107 @@ fn build_menu(
     menu
 }
 
-/// One submenu per proxy group, in the order of the running configuration.
-fn proxy_group_entries(
-    proxy_nodes_data: Option<&Proxies>,
-    proxy_mode: &str,
-    proxy_group_order_map: Option<&HashMap<std::string::String, usize>>,
-) -> Vec<TrayEntry> {
-    let mut submenus: Vec<(std::string::String, usize, TrayEntry)> = Vec::new();
+#[cfg(test)]
+#[allow(clippy::expect_used)]
+mod tests {
+    use super::{TrayMenuOptions, build_menu};
+    use crate::config::{IProfiles, IVerge};
+    use crate::ports::{TrayEntry, TrayItem, TrayItemId};
 
-    // TODO: 应用启动时，内核还未启动完全，无法获取代理节点信息
-    if let Some(proxy_nodes_data) = proxy_nodes_data {
-        for (group_name, group_data) in proxy_nodes_data.proxies.iter() {
-            let should_show = match proxy_mode {
-                "global" => group_name == "GLOBAL",
-                _ => group_name != "GLOBAL",
-            } && !group_data.hidden.unwrap_or_default();
+    /// The menu entry by entry: a radio group by its members, an entry by its id
+    /// (`+` for a submenu), a line between entries as `|`.
+    fn shape(menu: &[TrayEntry]) -> Vec<std::string::String> {
+        menu.iter()
+            .flat_map(|entry| match entry {
+                TrayEntry::Separator => vec!["|".to_owned()],
+                TrayEntry::RadioGroup(items) => items.iter().map(|item| format!("{:?}", item.id)).collect(),
+                TrayEntry::Item(item) => vec![format!(
+                    "{:?}{}",
+                    item.id,
+                    if item.children.is_some() { "+" } else { "" }
+                )],
+            })
+            .collect()
+    }
 
-            if !should_show {
-                continue;
-            }
+    fn entry(menu: &[TrayEntry], id: TrayItemId) -> &TrayItem {
+        menu.iter()
+            .find_map(|entry| match entry {
+                TrayEntry::Item(item) if item.id == id => Some(item),
+                _ => None,
+            })
+            .expect("the entry is in the menu")
+    }
 
-            let Some(all_proxies) = group_data.all.as_ref() else {
-                continue;
-            };
-
-            let now_proxy = group_data.now.as_deref().unwrap_or_default();
-
-            let group_entries: Vec<TrayEntry> = all_proxies
-                .iter()
-                .map(|proxy_str| {
-                    TrayEntry::Item(ticked_proxy_item(
-                        proxy_nodes_data,
-                        group_name,
-                        proxy_str,
-                        *proxy_str == now_proxy,
-                    ))
-                })
-                .collect();
-
-            if group_entries.is_empty() {
-                continue;
-            }
-
-            let insertion_index = submenus.len();
-            submenus.push((
-                group_name.clone(),
-                insertion_index,
-                submenu(
-                    TrayItemId::ProxyGroup(group_name.clone()),
-                    group_name.clone(),
-                    group_entries,
-                ),
-            ));
-        }
-
-        if let Some(order_map) = proxy_group_order_map {
-            submenus.sort_by(|(name_a, original_index_a, _), (name_b, original_index_b, _)| {
-                match (order_map.get(name_a), order_map.get(name_b)) {
-                    (Some(index_a), Some(index_b)) => index_a.cmp(index_b),
-                    (Some(_), None) => std::cmp::Ordering::Less,
-                    (None, Some(_)) => std::cmp::Ordering::Greater,
-                    (None, None) => original_index_a.cmp(original_index_b),
-                }
-            });
+    /// The members of the radio group at `index` of the menu; none when another entry lies there.
+    fn radio_group(menu: &[TrayEntry], index: usize) -> &[TrayItem] {
+        match &menu[index] {
+            TrayEntry::RadioGroup(items) => items,
+            _ => &[],
         }
     }
 
-    submenus.into_iter().map(|(_, _, entry)| entry).collect()
-}
+    /// The menu the user asked for on 2026-12-27: the outbound modes, the
+    /// profiles (the one submenu), the two switches, restarting the core and
+    /// the application, the configuration and the log directory, and Exit.
+    /// Nothing under "More", "Open Directory" or the proxies.
+    #[test]
+    fn the_menu_has_the_wanted_entries_and_no_submenu_but_the_profiles() {
+        let wanted = [
+            "RuleMode",
+            "GlobalMode",
+            "DirectMode",
+            "|",
+            "Profiles+",
+            "|",
+            "SystemProxy",
+            "TunMode",
+            "|",
+            "RestartClash",
+            "RestartApp",
+            "ConfDir",
+            "LogsDir",
+            "|",
+            "Exit",
+        ];
+        let verge = IVerge::default();
+        let menu = build_menu(
+            &TrayMenuOptions {
+                mode: "global",
+                system_proxy_enabled: true,
+                tun_mode_enabled: false,
+            },
+            &verge,
+            &IProfiles::default(),
+        );
+        assert_eq!(shape(&menu), wanted);
 
-/// A proxy of a group: its name, then its delay.
-fn ticked_proxy_item(proxy_nodes_data: &Proxies, group: &str, proxy: &str, is_selected: bool) -> TrayItem {
-    let delay_text = proxy_nodes_data.proxies.get(proxy).and_then(delay_of).map_or_else(
-        || "-ms".into(),
-        |delay| match delay {
-            0 => "-ms".into(),
-            delay if delay >= 10000 => "-ms".into(),
-            _ => format!("{delay}ms"),
-        },
-    );
+        // The entry for the window comes first when a click on the icon does not open it.
+        let verge = IVerge {
+            tray_event: Some("tray_menu".into()),
+            ..Default::default()
+        };
+        let menu_with_window = build_menu(
+            &TrayMenuOptions {
+                mode: "rule",
+                system_proxy_enabled: false,
+                tun_mode_enabled: false,
+            },
+            &verge,
+            &IProfiles::default(),
+        );
+        let mut wanted_with_window = vec!["Dashboard".to_owned(), "|".to_owned()];
+        wanted_with_window.extend(wanted.iter().map(ToString::to_string));
+        assert_eq!(shape(&menu_with_window), wanted_with_window);
 
-    TrayItem {
-        id: TrayItemId::Proxy {
-            group: group.to_owned(),
-            node: proxy.to_owned(),
-        },
-        label: format!("{proxy}   | {delay_text}"),
-        enabled: true,
-        checked: Some(is_selected),
-        children: None,
+        // The switches and the modes show the state they were given.
+        let on: Vec<_> = radio_group(&menu, 0)
+            .iter()
+            .filter(|item| item.checked == Some(true))
+            .map(|item| &item.id)
+            .collect();
+        assert_eq!(on, vec![&TrayItemId::GlobalMode]);
+        assert_eq!(entry(&menu, TrayItemId::SystemProxy).checked, Some(true));
+        assert_eq!(entry(&menu, TrayItemId::TunMode).checked, Some(false));
     }
-}
-
-/// The delay of the latest measurement of a proxy.
-fn delay_of(proxy: &Proxy) -> Option<u16> {
-    proxy.history.last().map(|history| history.delay)
 }

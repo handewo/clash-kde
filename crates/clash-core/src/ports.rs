@@ -134,31 +134,19 @@ pub enum TrayItemId {
     DirectMode,
     SystemProxy,
     TunMode,
-    CloseAllConnections,
-    CopyEnv,
+    /// Open the configuration directory.
     ConfDir,
-    CoreDir,
+    /// Open the log directory.
     LogsDir,
-    AppLog,
-    CoreLog,
+    /// Restart the core.
     RestartClash,
+    /// Restart the application.
     RestartApp,
     Exit,
     /// Make the profile with this uid the active one.
     Profile(String),
-    /// Use `node` in `group`.
-    Proxy {
-        group: String,
-        node: String,
-    },
-
-    // Entries that only hold others; they are never reported back.
+    /// The profiles submenu. An entry that only holds others; it is never reported back.
     Profiles,
-    Proxies,
-    ProxyGroup(String),
-    OpenDir,
-    More,
-    Version,
 }
 
 /// One entry of the tray menu.

@@ -136,7 +136,7 @@ verge_registry! {
     webdav_username => NoEffect;
     webdav_password => NoEffect;
     enable_tray_speed => [TrayTooltip];
-    tray_proxy_groups_display_mode => [TrayMenu];
+    tray_proxy_groups_display_mode => NoEffect;
     enable_auto_light_weight_mode => [Lightweight];
     auto_light_weight_minutes => NoEffect;
     enable_hover_jump_navigator => NoEffect;

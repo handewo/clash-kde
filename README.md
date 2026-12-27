@@ -39,8 +39,10 @@ Licensed under **GPL-3.0-only** (see `LICENSE` and `NOTICE`).
   one-click **Import from Clash Verge Rev** (which restarts the application to
   put the imported profiles and settings in force).
 - **First-class KDE integration**:
-  - **StatusNotifierItem tray** (`ksni`) with dynamic submenus, state badges,
-    custom PNG/ICO icons, and optional live transfer speed text.
+  - **StatusNotifierItem tray** (`ksni`) with radio buttons for the outbound
+    modes, a submenu for the profiles, entries for restarting and for the
+    configuration and log directories, state badges, custom PNG/ICO icons,
+    and optional live transfer speed text.
   - **Wayland + X11 Global Shortcuts** via `org.kde.kglobalaccel`.
   - **Session D-Bus Control API** (`io.github.handewo.clash_kde`) + **`clash-kde-ctl`** CLI.
   - **Plasma 6 Panel Widget (Plasmoid)** (`packaging/plasmoid/io.github.handewo.clash_kde.applet`).

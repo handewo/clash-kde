@@ -12,17 +12,22 @@
 #
 # - With the click action at its default, where a click on the icon opens the
 #   window. The menu has no "Dashboard" entry then, since it would say the
-#   same thing twice. The icon is activated, a menu entry is clicked (the
-#   application must keep running both times) and "Exit" is clicked (it must
-#   exit with 0).
+#   same thing twice. The icon is activated, the "Profiles" entry is clicked
+#   (it only holds others, so it does nothing; the application must keep
+#   running both times) and "Exit" is clicked (it must exit with 0).
 # - With the click action set to toggle the system proxy, where the click does
 #   not open the window. The menu has the "Dashboard" entry, which is clicked
 #   (the application must keep running), and "Exit" again. The icon is not
 #   activated in this run: that would switch the system proxy of this machine.
 #
-# Both runs look for the outbound modes: radio buttons in the main menu, with
-# the current mode on and no "Outbound Modes" submenu around them. They are
-# not clicked, since that would ask a core to change its mode.
+# Both runs read the main menu entry by entry. The outbound modes are radio
+# buttons in it, with the current mode on and no "Outbound Modes" submenu
+# around them; they are not clicked, since that would ask a core to change its
+# mode. After the profiles (the one submenu left) come the switches for the
+# system proxy and TUN mode, then "Restart Clash Core", "Restart Application",
+# "Configuration Directory" and "Log Directory" in the main menu, and "Exit".
+# Nothing else of the menu Clash Verge Rev has is left: no "Proxies" submenu
+# with the proxy groups, and nothing under "More" or "Open Directory".
 #
 # Runs on a session bus of its own (dbus-run-session with
 # dbus-check-session.conf), so an instance that is running in the session keeps
@@ -147,6 +152,50 @@ expect_mode() {
         fail "$1 is not a radio button in the main menu that is $2"
 }
 
+# The labels of the entries of the main menu, one a line. The reader indents by
+# depth, and the first depth is the menu's own root item: the entries lie one in.
+main_labels() {
+    layout | scripts/tray-menu.py | grep -E "^  id=[0-9]+ type=[a-z]+ state=[a-z]* label='.+' enabled=(True|False)$" |
+        sed -E "s/^  id=[0-9]+ type=[a-z]+ state=[a-z]* label='(.*)' enabled=(True|False)$/\1/"
+}
+
+# An entry of the main menu.
+expect_main_entry() {
+    layout | scripts/tray-menu.py | grep -qE "^  id=[0-9]+ type=standard state=[a-z]* label='$1' enabled=True$" ||
+        fail "$1 is not an entry of the main menu"
+    echo "ok: $1 is an entry of the main menu"
+}
+
+# The main menu, entry by entry, in the order given (several lines).
+expect_main_menu() {
+    local expected=$1 actual
+    actual=$(main_labels)
+    if [[ "$actual" != "$expected" ]]; then
+        fail "the main menu is
+$actual
+where this was expected:
+$expected"
+    fi
+    echo "ok: the main menu has the wanted entries in the wanted order"
+}
+
+# No entry with that label anywhere in the menu, at any depth.
+expect_no_entry() {
+    if layout | scripts/tray-menu.py | grep -qF "label='$1'"; then
+        fail "a '$1' entry is still in the menu"
+    fi
+    echo "ok: no $1 entry"
+}
+
+# What is gone from the menu at the user's word: the proxies, and the rest of what the submenus held.
+expect_menu_without() {
+    local label
+    for label in "Proxies" "More" "Open Directory" "Copy Environment Variables" "Close All Connections" \
+            "Verge Version" "Core Directory" "Application Log" "Core Log"; do
+        expect_no_entry "$label"
+    done
+}
+
 # The outbound modes are one choice of three: radio buttons in the main menu,
 # the current one on, and no "Outbound Modes" submenu around them any more.
 expect_outbound_modes() {
@@ -197,14 +246,30 @@ if menu_id "Dashboard" > /dev/null 2>&1; then
 fi
 echo "ok: no Dashboard item while a click on the icon opens the window"
 
+for label in "Restart Clash Core" "Restart Application" "Configuration Directory" "Log Directory"; do
+    expect_main_entry "$label"
+done
+expect_main_menu "Rule Mode
+Global Mode
+Direct Mode
+Profiles
+System Proxy
+TUN Mode
+Restart Clash Core
+Restart Application
+Configuration Directory
+Log Directory
+Exit"
+expect_menu_without
+
 busctl --user call "$ITEM" /StatusNotifierItem "$INTERFACE" Activate -- ii 0 0 > /dev/null ||
     fail "Activate was rejected"
 alive || fail "the application exited on Activate"
 echo "ok: Activate did not end the application"
 
-# The entry of a submenu does nothing when it is chosen, which makes it a
-# harmless one to click.
-click "$(menu_id "Open Directory")" > /dev/null || fail "the click on a menu entry was rejected"
+# An entry that only holds a submenu does nothing when it is chosen, which
+# makes it a harmless one to click. "Profiles" is the one left.
+click "$(menu_id "Profiles")" > /dev/null || fail "the click on a menu entry was rejected"
 alive || fail "the application exited on a click on a menu entry"
 echo "ok: a click on a menu entry did not end the application"
 
@@ -229,6 +294,19 @@ start_app "$SCENARIO" "$SECOND"
 DASHBOARD=$(menu_id "Dashboard") || fail "no Dashboard item although the click does not open the window"
 echo "ok: a Dashboard item while the click does not open the window"
 expect_outbound_modes
+expect_main_menu "Dashboard
+Rule Mode
+Global Mode
+Direct Mode
+Profiles
+System Proxy
+TUN Mode
+Restart Clash Core
+Restart Application
+Configuration Directory
+Log Directory
+Exit"
+expect_menu_without
 
 click "$DASHBOARD" > /dev/null || fail "the Dashboard click was rejected"
 alive || fail "the application exited on Dashboard"
