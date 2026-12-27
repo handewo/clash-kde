@@ -7,8 +7,9 @@
 // the one for the profiles. The proxy groups are not listed in the tray, and
 // what upstream kept under "More" (restarting the core and the application)
 // and under "Open Directory" (the configuration directory and the log
-// directory) lies in the main menu. Every entry has an icon of the desktop's
-// icon theme beside it (`menu_def::MenuIcons`). How it reaches the
+// directory) lies in the main menu. Every entry of the main menu has an icon
+// of the desktop's icon theme beside it (`menu_def::MenuIcons`); the profiles
+// in their submenu have none. How it reaches the
 // desktop is not upstream's either: upstream built a toolkit menu on its main
 // thread and found out what was clicked by parsing item ids. Here the tray is
 // one `TraySnapshot` handed to the `tray` port, which reports typed ids back.
@@ -269,7 +270,7 @@ impl Tray {
 fn tray_item(
     id: TrayItemId,
     label: impl Into<std::string::String>,
-    icon: &'static str,
+    icon: Option<&'static str>,
     enabled: bool,
     checked: Option<bool>,
     children: Option<Vec<TrayEntry>>,
@@ -280,13 +281,13 @@ fn tray_item(
         enabled,
         checked,
         children,
-        icon: Some(icon.to_owned()),
+        icon: icon.map(ToOwned::to_owned),
     }
 }
 
 /// A plain entry.
 fn item(id: TrayItemId, label: impl Into<std::string::String>, icon: &'static str) -> TrayEntry {
-    TrayEntry::Item(tray_item(id, label, icon, true, None, None))
+    TrayEntry::Item(tray_item(id, label, Some(icon), true, None, None))
 }
 
 /// An entry that can be ticked.
@@ -297,12 +298,17 @@ fn check_item(
     enabled: bool,
     checked: bool,
 ) -> TrayEntry {
-    TrayEntry::Item(tray_item(id, label, icon, enabled, Some(checked), None))
+    TrayEntry::Item(tray_item(id, label, Some(icon), enabled, Some(checked), None))
+}
+
+/// An entry that can be ticked and has no icon beside it.
+fn bare_check_item(id: TrayItemId, label: impl Into<std::string::String>, checked: bool) -> TrayEntry {
+    TrayEntry::Item(tray_item(id, label, None, true, Some(checked), None))
 }
 
 /// One entry of a group of which exactly one is chosen; see [`TrayEntry::RadioGroup`].
 fn radio_item(id: TrayItemId, label: impl Into<std::string::String>, icon: &'static str, selected: bool) -> TrayItem {
-    tray_item(id, label, icon, true, Some(selected), None)
+    tray_item(id, label, Some(icon), true, Some(selected), None)
 }
 
 /// An entry that holds other entries.
@@ -312,7 +318,7 @@ fn submenu(
     icon: &'static str,
     children: Vec<TrayEntry>,
 ) -> TrayEntry {
-    TrayEntry::Item(tray_item(id, label, icon, true, None, Some(children)))
+    TrayEntry::Item(tray_item(id, label, Some(icon), true, None, Some(children)))
 }
 
 async fn fill_icon(snapshot: &mut TraySnapshot, verge: &IVerge) {
@@ -430,12 +436,11 @@ fn build_menu(
         .profiles_preview()
         .unwrap_or_default()
         .into_iter()
+        // No icon beside a profile: they are told apart by their names.
         .map(|profile| {
-            check_item(
+            bare_check_item(
                 TrayItemId::Profile(profile.uid.to_string()),
                 profile.name.to_string(),
-                icons.profile,
-                true,
                 profile.is_current,
             )
         })
@@ -629,11 +634,11 @@ mod tests {
         assert_eq!(entry(&menu, TrayItemId::TunMode).checked, Some(false));
     }
 
-    /// Every entry has an icon of the theme beside it, each main-menu entry
-    /// one of its own but the two folders (which share one), and the profiles
-    /// in their submenu a page.
+    /// Every entry of the main menu has an icon of the theme beside it, each
+    /// one of its own but the two folders (which share one); a profile in the
+    /// Profiles submenu has none.
     #[test]
-    fn every_entry_has_an_icon() {
+    fn every_entry_of_the_main_menu_has_an_icon_and_a_profile_none() {
         let wanted = [
             "fork",
             "globe",
@@ -691,18 +696,19 @@ mod tests {
         own.dedup();
         assert_eq!(own.len(), all.len() - 1);
 
+        // A profile in the submenu has none: it is told apart by its name, and keeps its state.
         let profiles = entry(&menu, TrayItemId::Profiles);
         let entries = profiles.children.as_deref().expect("the profiles hold a submenu");
-        assert_eq!(
-            entries
-                .iter()
-                .map(|entry| match entry {
-                    TrayEntry::Item(item) => item.icon.as_deref(),
-                    TrayEntry::RadioGroup(_) | TrayEntry::Separator => None,
-                })
-                .collect::<Vec<_>>(),
-            vec![Some("document-new"), Some("document-new")]
-        );
+        let listed: Vec<_> = entries
+            .iter()
+            .map(|entry| match entry {
+                TrayEntry::Item(TrayItem {
+                    label, icon, checked, ..
+                }) => (label.as_str(), icon.as_deref(), *checked),
+                TrayEntry::RadioGroup(_) | TrayEntry::Separator => ("", None, None),
+            })
+            .collect();
+        assert_eq!(listed, [("One", None, Some(false)), ("Two", None, Some(false))]);
     }
 
     /// Restarting the core is said as the application's Settings say it, where

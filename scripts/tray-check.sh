@@ -26,11 +26,14 @@
 # ask a core to change its mode. After the profiles (the one submenu left) come
 # the switches for the system proxy and TUN mode, a line, "Restart Core"
 # and "Restart Application", a line, "Configuration Directory" and "Log
-# Directory" in the main menu, a line, and "Exit". Every entry has its icon
-# beside it, the one wanted for it, and one Breeze draws at 16 px or at 22 px,
-# the sizes a menu draws its icons in.
+# Directory" in the main menu, a line, and "Exit". Every entry of the main
+# menu has its icon beside it, the one wanted for it, and one Breeze draws at
+# 16 px or at 22 px, the sizes a menu draws its icons in; an entry inside the
+# Profiles submenu (a profile) has none.
 # Nothing else of the menu Clash Verge Rev has is left: no "Proxies" submenu
 # with the proxy groups, and nothing under "More" or "Open Directory".
+# A profile is written into the application's list before it starts, so that
+# the Profiles submenu has an entry to read.
 #
 # Runs on a session bus of its own (dbus-run-session with
 # dbus-check-session.conf), so an instance that is running in the session keeps
@@ -163,6 +166,13 @@ main_labels() {
         sed -E "s/^  id=[0-9]+ type=separator .*/|/; s/^  id=[0-9]+ type=[a-z]+ state=[a-z]* label='(.*)' enabled=(True|False)$/\1/"
 }
 
+# An entry inside the Profiles submenu.
+expect_profile() {
+    layout | scripts/tray-menu.py | grep -qE "^    id=[0-9]+ type=checkbox state=[a-z]+ label='$1' enabled=True$" ||
+        fail "$1 is not an entry of the Profiles submenu"
+    echo "ok: $1 is an entry of the Profiles submenu"
+}
+
 # An entry of the main menu.
 expect_main_entry() {
     layout | scripts/tray-menu.py | grep -qE "^  id=[0-9]+ type=standard state=[a-z]* label='$1' enabled=True$" ||
@@ -212,13 +222,19 @@ ICONS=(
     "Exit" "application-exit"
 )
 
-# Every entry shows an icon beside it. The arguments name the icon wanted for an entry, as
-# label and icon in turn; an entry not named (a profile in its submenu) may have any icon
-# the theme draws.
+# Every entry of the main menu shows an icon beside it. The arguments name the icon wanted for an
+# entry, as label and icon in turn; an entry of the main menu not named may have any icon the theme
+# draws. An entry inside a submenu (a profile) has none.
 expect_icons() {
-    local expected=("$@") label icon wanted i problems=()
-    while IFS=$'\t' read -r label icon; do
+    local expected=("$@") label depth icon wanted i problems=() inside=0
+    # The fields are separated by ASCII 31 (the reader says why): a tab would leave no empty field.
+    while IFS=$'\x1f' read -r label depth icon; do
         [[ -n "$label" ]] || continue
+        if [[ "$depth" != 1 ]]; then
+            inside=$((inside + 1))
+            [[ -z "$icon" ]] || problems+=("$label has the icon $icon inside its submenu")
+            continue
+        fi
         wanted=""
         for ((i = 0; i < ${#expected[@]}; i += 2)); do
             [[ "${expected[$i]}" == "$label" ]] && wanted="${expected[$((i + 1))]}"
@@ -236,6 +252,7 @@ expect_icons() {
     if [[ ${#problems[@]} -gt 0 ]]; then
         fail "${problems[*]}; "
     fi
+    echo "ok: $inside of $inside entries inside a submenu have no icon"
 }
 
 # What is gone from the menu at the user's word: the proxies, and the rest of what the submenus held.
@@ -279,6 +296,18 @@ expect_exit() {
 
 FIRST=$(mktemp -d)
 DIRS+=("$FIRST")
+# A profile for the Profiles submenu to list: the application reads the list from its own directory
+# under the data directory it is given (a debug build keeps it under the id with `.dev`).
+PROFILES="$FIRST/data/io.github.handewo.clash-kde.dev/profiles.yaml"
+mkdir -p "$(dirname "$PROFILES")"
+cat > "$PROFILES" <<'YAML'
+current: null
+items:
+  - uid: tray-check-profile
+    type: local
+    name: Tray Check Profile
+    file: tray-check-profile.yaml
+YAML
 start_app "click opens the window" "$FIRST"
 
 expect_property Id "io.github.handewo.clash-kde.tray"
@@ -317,6 +346,7 @@ Log Directory
 |
 Exit"
 expect_icons "${ICONS[@]}"
+expect_profile "Tray Check Profile"
 expect_menu_without
 
 busctl --user call "$ITEM" /StatusNotifierItem "$INTERFACE" Activate -- ii 0 0 > /dev/null ||
@@ -370,6 +400,7 @@ Log Directory
 |
 Exit"
 expect_icons "Dashboard" "window" "${ICONS[@]}"
+expect_profile "Tray Check Profile"
 expect_menu_without
 
 click "$DASHBOARD" > /dev/null || fail "the Dashboard click was rejected"

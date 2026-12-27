@@ -13,8 +13,10 @@ One line per item, indented by its depth. `type` is what the host shows:
 
 With a label as the argument, prints only the id of the item with that label.
 
-With `--icons`, prints one line per entry, `label<TAB>icon` (the entry's
-`icon-name`; both empty for a line between entries), at every depth.
+With `--icons`, prints one line per entry at every depth, its label, depth
+(1 for the main menu) and `icon-name`, separated by ASCII 31: the label and
+the icon are empty for a line between entries. The separator is not a space
+to a shell, so an empty first field stays empty when a script reads the line.
 """
 
 import json
@@ -68,7 +70,7 @@ def main() -> None:
     if sys.argv[1:] == ["--icons"]:
         # The reader skips the menu's root item, which carries the entries.
         for identifier, kind, state, label, enabled, depth in items[1:]:
-            print(f"{label}\t{icon_of(document, identifier)}")
+            print("\x1f".join((label, str(depth), icon_of(document, identifier))))
         return
 
     if len(sys.argv) > 1:

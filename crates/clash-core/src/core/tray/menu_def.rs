@@ -50,14 +50,16 @@ define_menu! {
 /// icon theme.
 ///
 /// Where the interface has an icon for the same thing, the tray has it too:
-/// the sidebar's Profiles and Logs, Settings' Restart Core, its two folders
-/// and Quit, and the Proxies page's pairing of a direct connection with a
-/// wired port and of proxied traffic with a globe. The log directory has the
+/// the sidebar's Profiles, Settings' Restart Core, its two folders and Quit,
+/// and the Proxies page's pairing of a direct connection with a wired port
+/// and of proxied traffic with a globe. The log directory has the
 /// configuration directory's open folder: both open a folder, and they are
 /// told apart by their names. Rule Mode has the theme's line that forks, the
 /// figure the application's Rules icon draws; TUN Mode has the theme's VPN, a
 /// tunnel the whole system goes through; Restart Application has the theme's
-/// refresh, Restart Clash Core its restart; a profile has a page.
+/// refresh, Restart Clash Core its restart. A profile in the Profiles submenu
+/// has none: told apart by their names, a page beside each of them would say
+/// the same of all.
 ///
 /// The names are ones Breeze draws at 16 px and at 22 px, the sizes a menu
 /// draws its icons in, with one exception: the proxy's is the icon KDE's own
@@ -69,7 +71,6 @@ pub struct MenuIcons {
     pub global_mode: &'static str,
     pub direct_mode: &'static str,
     pub profiles: &'static str,
-    pub profile: &'static str,
     pub system_proxy: &'static str,
     pub tun_mode: &'static str,
     pub restart_clash: &'static str,
@@ -87,8 +88,6 @@ impl MenuIcons {
             global_mode: "globe",
             direct_mode: "network-wired",
             profiles: "document-multiple",
-            // A page with nothing on it: that is what the theme draws for this name.
-            profile: "document-new",
             system_proxy: "preferences-system-network-proxy",
             tun_mode: "network-vpn",
             restart_clash: "system-reboot",
