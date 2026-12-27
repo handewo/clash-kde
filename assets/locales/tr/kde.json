@@ -248,8 +248,7 @@
     "appVersion": "Uygulama Sürümü",
     "privilegedService": "Ayrıcalıklı Hizmet",
     "restartCore": "Çekirdeği Yeniden Başlat",
-    "openAppDir": "Veri Klasörünü Aç",
-    "openLogsDir": "Günlük Klasörünü Aç",
+    "openConfiguration": "Yapılandırma Dizinini Aç",
     "exportDiag": "Tanılamayı Kopyala",
     "quitApp": "Clash KDE'den Çık",
     "advancedSection": "Gelişmiş ve Diğerleri",
@@ -522,7 +521,6 @@
     "mergeMappingError": "Birleştirme dosyası eşleme hatası, değişiklikler geri alındı"
   },
   "tray": {
-    "openConfiguration": "Yapılandırma Dizinini Aç",
     "openLogs": "Günlükleri Aç"
   },
   "sortBy": "Şuna göre sırala"

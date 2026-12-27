@@ -248,8 +248,7 @@
     "appVersion": "Application Version",
     "privilegedService": "Privileged Service",
     "restartCore": "Restart Core",
-    "openAppDir": "Open Data Folder",
-    "openLogsDir": "Open Logs Folder",
+    "openConfiguration": "Open Configuration",
     "exportDiag": "Copy Diagnostics",
     "quitApp": "Quit Clash KDE",
     "advancedSection": "Advanced & Parity",
@@ -522,7 +521,6 @@
     "mergeMappingError": "Merge file mapping error, changes reverted"
   },
   "tray": {
-    "openConfiguration": "Open Configuration",
     "openLogs": "Open Logs"
   },
   "sortBy": "Sort by"

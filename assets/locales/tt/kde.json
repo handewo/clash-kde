@@ -248,8 +248,7 @@
     "appVersion": "Кушымта версиясе",
     "privilegedService": "Аерым хокуклы хезмәт",
     "restartCore": "Ядроны яңадан башлау",
-    "openAppDir": "Мәгълүмат папкасын ачу",
-    "openLogsDir": "Логлар папкасын ачу",
+    "openConfiguration": "Конфигурация каталогын ачу",
     "exportDiag": "Диагностиканы күчерү",
     "quitApp": "Clash KDE-дан чыгу",
     "advancedSection": "Киңәйтелгән һәм өстәмә",
@@ -522,7 +521,6 @@
     "mergeMappingError": "Merge файлын тур килтерү хатасы, үзгәрешләр кире кайтарылды"
   },
   "tray": {
-    "openConfiguration": "Конфигурация каталогын ачу",
     "openLogs": "Логларны ачу"
   },
   "sortBy": "Сортлау принцибы"

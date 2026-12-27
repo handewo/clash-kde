@@ -248,8 +248,7 @@
     "appVersion": "应用版本",
     "privilegedService": "系统服务状态",
     "restartCore": "重启核心",
-    "openAppDir": "打开配置目录",
-    "openLogsDir": "打开日志目录",
+    "openConfiguration": "打开配置目录",
     "exportDiag": "复制诊断信息",
     "quitApp": "退出 Clash KDE",
     "advancedSection": "高级与完整功能",
@@ -522,7 +521,6 @@
     "mergeMappingError": "覆写文件映射错误，变更已撤销"
   },
   "tray": {
-    "openConfiguration": "打开配置目录",
     "openLogs": "打开日志"
   },
   "sortBy": "排序方式"

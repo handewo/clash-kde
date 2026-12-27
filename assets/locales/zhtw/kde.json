@@ -248,8 +248,7 @@
     "appVersion": "應用程式版本",
     "privilegedService": "系統服務",
     "restartCore": "重新啟動內核",
-    "openAppDir": "開啟資料目錄",
-    "openLogsDir": "開啟日誌目錄",
+    "openConfiguration": "開啟設定目錄",
     "exportDiag": "複製診斷資訊",
     "quitApp": "結束 Clash KDE",
     "advancedSection": "進階與完整功能",
@@ -522,7 +521,6 @@
     "mergeMappingError": "覆寫檔對應錯誤，變更已撤銷"
   },
   "tray": {
-    "openConfiguration": "開啟設定目錄",
     "openLogs": "開啟日誌"
   },
   "sortBy": "排序方式"

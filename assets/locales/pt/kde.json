@@ -248,8 +248,7 @@
     "appVersion": "Versão do aplicativo",
     "privilegedService": "Serviço privilegiado",
     "restartCore": "Reiniciar núcleo",
-    "openAppDir": "Abrir pasta de dados",
-    "openLogsDir": "Abrir pasta de logs",
+    "openConfiguration": "Abrir pasta de configuração",
     "exportDiag": "Copiar diagnóstico",
     "quitApp": "Sair do Clash KDE",
     "advancedSection": "Avançado e outros recursos",
@@ -522,7 +521,6 @@
     "mergeMappingError": "Erro de mapeamento no arquivo de mesclagem, alterações revertidas"
   },
   "tray": {
-    "openConfiguration": "Abrir pasta de configuração",
     "openLogs": "Abrir logs"
   },
   "sortBy": "Ordenar por"

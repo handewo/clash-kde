@@ -248,8 +248,7 @@
     "appVersion": "애플리케이션 버전",
     "privilegedService": "특권 서비스",
     "restartCore": "코어 재시작",
-    "openAppDir": "데이터 폴더 열기",
-    "openLogsDir": "로그 폴더 열기",
+    "openConfiguration": "구성 디렉터리 열기",
     "exportDiag": "진단 정보 복사",
     "quitApp": "Clash KDE 종료",
     "advancedSection": "고급 및 기타 기능",
@@ -522,7 +521,6 @@
     "mergeMappingError": "병합 파일 매핑 오류"
   },
   "tray": {
-    "openConfiguration": "구성 디렉터리 열기",
     "openLogs": "로그 열기"
   },
   "sortBy": "정렬 기준"

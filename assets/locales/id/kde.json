@@ -248,8 +248,7 @@
     "appVersion": "Versi Aplikasi",
     "privilegedService": "Layanan Istimewa",
     "restartCore": "Mulai Ulang Inti",
-    "openAppDir": "Buka Folder Data",
-    "openLogsDir": "Buka Folder Log",
+    "openConfiguration": "Buka Direktori Konfigurasi",
     "exportDiag": "Salin Diagnostik",
     "quitApp": "Keluar dari Clash KDE",
     "advancedSection": "Lanjutan & Lainnya",
@@ -522,7 +521,6 @@
     "mergeMappingError": "Kesalahan pemetaan file merge, perubahan dibatalkan"
   },
   "tray": {
-    "openConfiguration": "Buka Direktori Konfigurasi",
     "openLogs": "Buka Log"
   },
   "sortBy": "Urutkan menurut"

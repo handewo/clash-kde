@@ -248,8 +248,7 @@
     "appVersion": "Anwendungsversion",
     "privilegedService": "Privilegierter Dienst",
     "restartCore": "Kern neu starten",
-    "openAppDir": "Datenordner öffnen",
-    "openLogsDir": "Protokollordner öffnen",
+    "openConfiguration": "Konfigurationsordner öffnen",
     "exportDiag": "Diagnoseinformationen kopieren",
     "quitApp": "Clash KDE beenden",
     "advancedSection": "Erweitert & weitere Funktionen",
@@ -522,7 +521,6 @@
     "mergeMappingError": "Mappingfehler in der Überdeckungsdatei. Die Änderungen wurden rückgängig gemacht."
   },
   "tray": {
-    "openConfiguration": "Konfigurationsordner öffnen",
     "openLogs": "Protokolle öffnen"
   },
   "sortBy": "Sortieren nach"

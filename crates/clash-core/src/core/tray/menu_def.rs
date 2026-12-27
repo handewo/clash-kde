@@ -34,7 +34,7 @@ macro_rules! define_menu {
 /// folders, where the catalogue names them by what they hold ("Configuration
 /// Directory", "Log Directory").
 pub const OWN_RESTART_CORE: &str = "kde.settings.restartCore";
-pub const OWN_OPEN_CONFIGURATION: &str = "kde.tray.openConfiguration";
+pub const OWN_OPEN_CONFIGURATION: &str = "kde.settings.openConfiguration";
 pub const OWN_OPEN_LOGS: &str = "kde.tray.openLogs";
 
 define_menu! {

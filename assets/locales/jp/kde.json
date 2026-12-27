@@ -248,8 +248,7 @@
     "appVersion": "アプリのバージョン",
     "privilegedService": "特権サービス",
     "restartCore": "コアを再起動",
-    "openAppDir": "データフォルダーを開く",
-    "openLogsDir": "ログのフォルダーを開く",
+    "openConfiguration": "設定ディレクトリを開く",
     "exportDiag": "診断情報をコピー",
     "quitApp": "Clash KDE を終了",
     "advancedSection": "詳細設定",
@@ -522,7 +521,6 @@
     "mergeMappingError": "上書きファイルのマッピングエラーがあります。変更は取り消されました。"
   },
   "tray": {
-    "openConfiguration": "設定ディレクトリを開く",
     "openLogs": "ログを開く"
   },
   "sortBy": "並び替え"

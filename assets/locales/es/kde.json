@@ -248,8 +248,7 @@
     "appVersion": "Versión de la aplicación",
     "privilegedService": "Servicio privilegiado",
     "restartCore": "Reiniciar núcleo",
-    "openAppDir": "Abrir carpeta de datos",
-    "openLogsDir": "Abrir carpeta de registros",
+    "openConfiguration": "Abrir carpeta de configuración",
     "exportDiag": "Copiar diagnóstico",
     "quitApp": "Salir de Clash KDE",
     "advancedSection": "Avanzado y otras funciones",
@@ -522,7 +521,6 @@
     "mergeMappingError": "Error de mapeo en el archivo de sobrescritura. Los cambios se han deshecho"
   },
   "tray": {
-    "openConfiguration": "Abrir carpeta de configuración",
     "openLogs": "Abrir registros"
   },
   "sortBy": "Ordenar por"

@@ -248,8 +248,7 @@
     "appVersion": "Версия приложения",
     "privilegedService": "Привилегированная служба",
     "restartCore": "Перезапустить ядро",
-    "openAppDir": "Открыть папку данных",
-    "openLogsDir": "Открыть папку логов",
+    "openConfiguration": "Открыть каталог конфигурации",
     "exportDiag": "Копировать диагностику",
     "quitApp": "Выйти из Clash KDE",
     "advancedSection": "Дополнительно и прочее",
@@ -522,7 +521,6 @@
     "mergeMappingError": "Ошибка сопоставления в Merge File, откат изменений"
   },
   "tray": {
-    "openConfiguration": "Открыть каталог конфигурации",
     "openLogs": "Открыть логи"
   },
   "sortBy": "Сортировать"

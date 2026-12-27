@@ -705,17 +705,19 @@ FormCard.FormCardPage {
 
             FormCard.FormDelegateSeparator {}
 
+            // The application's own directory, where its configuration lies;
+            // the tray's "Open Configuration" opens it too.
             FormCard.FormButtonDelegate {
-                text: I18n.t("kde.settings.openAppDir")
+                text: I18n.t("kde.settings.openConfiguration")
                 icon.name: "folder-open"
                 onClicked: Api.openAppDir().catch(function () {})
             }
 
-
             FormCard.FormDelegateSeparator {}
 
+            // The Logs page's button for the same folder has this name.
             FormCard.FormButtonDelegate {
-                text: I18n.t("kde.settings.openLogsDir")
+                text: I18n.t("kde.logs.openFolder")
                 icon.name: "folder-open"
                 onClicked: Api.openLogsDir().catch(function () {})
             }

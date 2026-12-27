@@ -248,8 +248,7 @@
     "appVersion": "إصدار التطبيق",
     "privilegedService": "خدمة النظام",
     "restartCore": "إعادة تشغيل النواة",
-    "openAppDir": "فتح مجلد البيانات",
-    "openLogsDir": "فتح مجلد السجلات",
+    "openConfiguration": "فتح مجلد الإعدادات",
     "exportDiag": "نسخ التشخيصات",
     "quitApp": "إنهاء Clash KDE",
     "advancedSection": "متقدم وميزات إضافية",
@@ -522,7 +521,6 @@
     "mergeMappingError": "خطأ في تعيين ملف الدمج، تم التراجع عن التغييرات"
   },
   "tray": {
-    "openConfiguration": "فتح مجلد الإعدادات",
     "openLogs": "فتح السجلات"
   },
   "sortBy": "ترتيب حسب"
