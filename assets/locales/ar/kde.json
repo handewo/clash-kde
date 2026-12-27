@@ -213,7 +213,7 @@
     "autoLaunchDesc": "إنشاء مدخل بدء تلقائي وفق XDG لهذه الجلسة",
     "silentStart": "بدء صامت",
     "silentStartDesc": "البدء مصغّرًا في منطقة الإشعارات دون فتح النافذة",
-    "clashSection": "نواة Clash",
+    "clashSection": "النواة",
     "allowLan": "السماح بالشبكة المحلية",
     "allowLanDesc": "السماح باتصالات من أجهزة أخرى على الشبكة المحلية",
     "ipv6": "IPv6",

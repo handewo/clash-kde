@@ -213,7 +213,7 @@
     "autoLaunchDesc": "Bu oturum için bir XDG otomatik başlatma girdisi oluştur",
     "silentStart": "Sessiz Başlatma",
     "silentStartDesc": "Pencereyi açmadan sistem tepsisinde küçültülmüş olarak başla",
-    "clashSection": "Clash Çekirdeği",
+    "clashSection": "Çekirdek",
     "allowLan": "LAN'a İzin Ver",
     "allowLanDesc": "Yerel ağdaki diğer cihazlardan bağlantılara izin ver",
     "ipv6": "IPv6",

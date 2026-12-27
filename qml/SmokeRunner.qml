@@ -1471,7 +1471,7 @@ QtObject {
 
     /**
      * How the Settings page lies: in a window of the usual size its cards are
-     * in two columns, System and Clash Core at the left and Application and
+     * in two columns, System and Core at the left and Application and
      * Status & About at the right, both starting at the same height; in the
      * smallest window they come one under the other, in that order. The rows
      * are what they should be, with their icons: the Core and the GeoData are

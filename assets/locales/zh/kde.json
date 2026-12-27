@@ -213,7 +213,7 @@
     "autoLaunchDesc": "为当前桌面会话创建 XDG 自动启动项",
     "silentStart": "静默启动",
     "silentStartDesc": "启动时直接最小化到系统托盘，不显示主窗口",
-    "clashSection": "Clash 核心",
+    "clashSection": "核心",
     "allowLan": "允许局域网连接",
     "allowLanDesc": "允许局域网内其他设备通过本机代理",
     "ipv6": "启用 IPv6",

@@ -16,7 +16,7 @@ import io.github.handewo.clash_kde
  * Settings page built on Kirigami Addons `FormCard`, in two columns where the
  * page is wide enough for both and in one otherwise:
  * - System (system proxy, TUN, privileged service, autostart, silent start)
- * - Clash Core (allow LAN, IPv6, unified delay, process names, log level, ports, DNS overwrite, core, GeoData, controller/CORS/WebUI, interfaces, tunnels)
+ * - Core (allow LAN, IPv6, unified delay, process names, log level, ports, DNS overwrite, core, GeoData, controller/CORS/WebUI, interfaces, tunnels)
  * - Application (language, theme mode, start page, hotkeys, backup/WebDAV, CVR import, copy env)
  * - Status & About (core version, running mode, listen address, uptime, rule count, restart core, folders, diagnostics, quit)
  */
@@ -305,7 +305,7 @@ FormCard.FormCardPage {
     }
 
     // The cards in two columns where the page is wide enough for both: System
-    // and Clash Core at the left, Application and Status & About at the right.
+    // and Core at the left, Application and Status & About at the right.
     // In a narrower window they come one under the other, in that order.
     GridLayout {
         id: columns
@@ -399,7 +399,7 @@ FormCard.FormCardPage {
             }
         }
 
-        // ---- Clash Core ----
+        // ---- Core ----
         FormCard.FormHeader {
             title: I18n.t("kde.settings.clashSection")
         }

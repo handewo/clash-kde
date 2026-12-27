@@ -213,7 +213,7 @@
     "autoLaunchDesc": "為目前的桌面工作階段建立 XDG 自動啟動項目",
     "silentStart": "靜默啟動",
     "silentStartDesc": "啟動時直接最小化到系統匣，不顯示主視窗",
-    "clashSection": "Clash 內核",
+    "clashSection": "內核",
     "allowLan": "允許區域網路連線",
     "allowLanDesc": "允許區域網路中的其他裝置透過本機代理連線",
     "ipv6": "IPv6",

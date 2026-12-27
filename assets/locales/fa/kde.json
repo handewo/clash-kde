@@ -213,7 +213,7 @@
     "autoLaunchDesc": "ساخت یک مدخل خودکار XDG برای این نشست",
     "silentStart": "اجرای بی‌صدا",
     "silentStartDesc": "اجرا به صورت کوچک‌شده در سینی سیستم، بدون باز کردن پنجره",
-    "clashSection": "هسته Clash",
+    "clashSection": "هسته",
     "allowLan": "اجازه LAN",
     "allowLanDesc": "اجازه اتصال از دیگر دستگاه‌های شبکه محلی",
     "ipv6": "IPv6",

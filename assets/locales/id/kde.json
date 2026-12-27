@@ -213,7 +213,7 @@
     "autoLaunchDesc": "Buat entri autostart XDG untuk sesi ini",
     "silentStart": "Mulai Senyap",
     "silentStartDesc": "Mulai termeminimalkan di baki sistem tanpa membuka jendela",
-    "clashSection": "Inti Clash",
+    "clashSection": "Inti",
     "allowLan": "Izinkan LAN",
     "allowLanDesc": "Izinkan koneksi dari perangkat lain di jaringan lokal",
     "ipv6": "IPv6",

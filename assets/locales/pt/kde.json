@@ -213,7 +213,7 @@
     "autoLaunchDesc": "Criar uma entrada de inicialização automática do XDG para esta sessão",
     "silentStart": "Início silencioso",
     "silentStartDesc": "Iniciar minimizado na bandeja do sistema sem abrir a janela",
-    "clashSection": "Núcleo do Clash",
+    "clashSection": "Núcleo",
     "allowLan": "Permitir LAN",
     "allowLanDesc": "Permitir conexões de outros dispositivos na rede local",
     "ipv6": "IPv6",

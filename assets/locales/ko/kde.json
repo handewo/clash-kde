@@ -213,7 +213,7 @@
     "autoLaunchDesc": "이 세션용 XDG 자동 시작 항목을 만듭니다",
     "silentStart": "백그라운드 시작",
     "silentStartDesc": "창을 열지 않고 시스템 트레이에 최소화된 상태로 시작합니다",
-    "clashSection": "Clash 코어",
+    "clashSection": "코어",
     "allowLan": "LAN 허용",
     "allowLanDesc": "로컬 네트워크의 다른 기기에서 오는 연결을 허용합니다",
     "ipv6": "IPv6",
