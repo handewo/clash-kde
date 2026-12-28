@@ -248,6 +248,7 @@
     "appVersion": "Versi Aplikasi",
     "privilegedService": "Layanan Istimewa",
     "restartCore": "Mulai Ulang Inti",
+    "restartApp": "Mulai Ulang Aplikasi",
     "openConfiguration": "Buka Direktori Konfigurasi",
     "openLogs": "Buka Log",
     "exportDiag": "Salin Diagnostik",

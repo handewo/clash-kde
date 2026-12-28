@@ -248,6 +248,7 @@
     "appVersion": "アプリのバージョン",
     "privilegedService": "特権サービス",
     "restartCore": "コアを再起動",
+    "restartApp": "アプリケーションを再起動",
     "openConfiguration": "設定ディレクトリを開く",
     "openLogs": "ログを開く",
     "exportDiag": "診断情報をコピー",

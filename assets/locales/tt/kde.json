@@ -248,6 +248,7 @@
     "appVersion": "Кушымта версиясе",
     "privilegedService": "Аерым хокуклы хезмәт",
     "restartCore": "Ядроны яңадан башлау",
+    "restartApp": "Кушымтаны кабат җибәрү",
     "openConfiguration": "Конфигурация каталогын ачу",
     "openLogs": "Логларны ачу",
     "exportDiag": "Диагностиканы күчерү",

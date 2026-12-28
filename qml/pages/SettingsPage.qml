@@ -18,7 +18,7 @@ import io.github.handewo.clash_kde
  * - System (system proxy, TUN, privileged service, autostart, silent start)
  * - Core (allow LAN, IPv6, unified delay, process names, log level, ports, DNS overwrite, core, GeoData, controller/CORS/WebUI, interfaces, tunnels)
  * - Application (language, theme mode, start page, hotkeys, backup/WebDAV, CVR import, copy env)
- * - Status & About (core version, running mode, listen address, uptime, rule count, restart core, folders, diagnostics, quit)
+ * - Status & About (core version, running mode, listen address, uptime, rule count, restart core, restart application, folders, diagnostics, quit)
  */
 FormCard.FormCardPage {
     id: page
@@ -700,6 +700,18 @@ FormCard.FormCardPage {
                     Notice.success(I18n.t("kde.settings.restartCore"), "");
                 }, function (err) {
                     Notice.error(I18n.t("kde.settings.restartCore"), (err && err.detail) ? String(err.detail) : "");
+                })
+            }
+
+            FormCard.FormDelegateSeparator {}
+
+            // What the tray's entry of this name does: the core is stopped,
+            // the application starts again as it was, and this one ends.
+            FormCard.FormButtonDelegate {
+                text: I18n.t("kde.settings.restartApp")
+                icon.name: "view-refresh"
+                onClicked: Api.restartApp().then(null, function (err) {
+                    Notice.error(I18n.t("kde.settings.restartApp"), (err && err.detail) ? String(err.detail) : "");
                 })
             }
 

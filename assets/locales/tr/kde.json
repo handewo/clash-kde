@@ -248,6 +248,7 @@
     "appVersion": "Uygulama Sürümü",
     "privilegedService": "Ayrıcalıklı Hizmet",
     "restartCore": "Çekirdeği Yeniden Başlat",
+    "restartApp": "Uygulamayı Yeniden Başlat",
     "openConfiguration": "Yapılandırma Dizinini Aç",
     "openLogs": "Günlükleri Aç",
     "exportDiag": "Tanılamayı Kopyala",

@@ -248,6 +248,7 @@
     "appVersion": "Application Version",
     "privilegedService": "Privileged Service",
     "restartCore": "Restart Core",
+    "restartApp": "Restart Application",
     "openConfiguration": "Open Configuration",
     "openLogs": "Open Logs",
     "exportDiag": "Copy Diagnostics",

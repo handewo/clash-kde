@@ -248,6 +248,7 @@
     "appVersion": "نسخه برنامه",
     "privilegedService": "سرویس دسترسی ویژه",
     "restartCore": "راه‌اندازی مجدد هسته",
+    "restartApp": "راه‌اندازی مجدد برنامه",
     "openConfiguration": "باز کردن پوشه پیکربندی",
     "openLogs": "باز کردن لاگ‌ها",
     "exportDiag": "کپی اطلاعات تشخیصی",

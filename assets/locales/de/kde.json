@@ -248,6 +248,7 @@
     "appVersion": "Anwendungsversion",
     "privilegedService": "Privilegierter Dienst",
     "restartCore": "Kern neu starten",
+    "restartApp": "Anwendung neu starten",
     "openConfiguration": "Konfigurationsordner öffnen",
     "openLogs": "Protokolle öffnen",
     "exportDiag": "Diagnoseinformationen kopieren",

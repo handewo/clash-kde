@@ -248,6 +248,7 @@
     "appVersion": "Versión de la aplicación",
     "privilegedService": "Servicio privilegiado",
     "restartCore": "Reiniciar núcleo",
+    "restartApp": "Reiniciar aplicación",
     "openConfiguration": "Abrir carpeta de configuración",
     "openLogs": "Abrir registros",
     "exportDiag": "Copiar diagnóstico",

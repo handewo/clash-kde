@@ -248,6 +248,7 @@
     "appVersion": "應用程式版本",
     "privilegedService": "系統服務",
     "restartCore": "重新啟動內核",
+    "restartApp": "重新啟動應用程式",
     "openConfiguration": "開啟設定目錄",
     "openLogs": "開啟日誌",
     "exportDiag": "複製診斷資訊",

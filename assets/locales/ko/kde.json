@@ -248,6 +248,7 @@
     "appVersion": "애플리케이션 버전",
     "privilegedService": "특권 서비스",
     "restartCore": "코어 재시작",
+    "restartApp": "애플리케이션 재시작",
     "openConfiguration": "구성 디렉터리 열기",
     "openLogs": "로그 열기",
     "exportDiag": "진단 정보 복사",

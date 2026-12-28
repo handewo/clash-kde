@@ -248,6 +248,7 @@
     "appVersion": "应用版本",
     "privilegedService": "系统服务状态",
     "restartCore": "重启核心",
+    "restartApp": "重启应用",
     "openConfiguration": "打开配置目录",
     "openLogs": "打开日志",
     "exportDiag": "复制诊断信息",

@@ -248,6 +248,7 @@
     "appVersion": "إصدار التطبيق",
     "privilegedService": "خدمة النظام",
     "restartCore": "إعادة تشغيل النواة",
+    "restartApp": "إعادة تشغيل التطبيق",
     "openConfiguration": "فتح مجلد الإعدادات",
     "openLogs": "فتح السجلات",
     "exportDiag": "نسخ التشخيصات",
