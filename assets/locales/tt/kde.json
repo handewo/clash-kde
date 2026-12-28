@@ -249,6 +249,7 @@
     "privilegedService": "Аерым хокуклы хезмәт",
     "restartCore": "Ядроны яңадан башлау",
     "openConfiguration": "Конфигурация каталогын ачу",
+    "openLogs": "Логларны ачу",
     "exportDiag": "Диагностиканы күчерү",
     "quitApp": "Clash KDE-дан чыгу",
     "advancedSection": "Киңәйтелгән һәм өстәмә",
@@ -517,9 +518,6 @@
     "yamlMappingError": "YAML тур килтерү хатасы, үзгәрешләр кире кайтарылды",
     "mergeSyntaxError": "Merge файлы синтаксик хатасы, үзгәрешләр кире кайтарылды",
     "mergeMappingError": "Merge файлын тур килтерү хатасы, үзгәрешләр кире кайтарылды"
-  },
-  "tray": {
-    "openLogs": "Логларны ачу"
   },
   "sortBy": "Сортлау принцибы"
 }

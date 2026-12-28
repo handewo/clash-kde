@@ -249,6 +249,7 @@
     "privilegedService": "Привилегированная служба",
     "restartCore": "Перезапустить ядро",
     "openConfiguration": "Открыть каталог конфигурации",
+    "openLogs": "Открыть логи",
     "exportDiag": "Копировать диагностику",
     "quitApp": "Выйти из Clash KDE",
     "advancedSection": "Дополнительно и прочее",
@@ -517,9 +518,6 @@
     "yamlMappingError": "Ошибка сопоставления YAML, откат изменений",
     "mergeSyntaxError": "Ошибка синтаксиса Merge File, откат изменений",
     "mergeMappingError": "Ошибка сопоставления в Merge File, откат изменений"
-  },
-  "tray": {
-    "openLogs": "Открыть логи"
   },
   "sortBy": "Сортировать"
 }

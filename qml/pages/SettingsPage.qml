@@ -715,9 +715,9 @@ FormCard.FormCardPage {
 
             FormCard.FormDelegateSeparator {}
 
-            // The Logs page's button for the same folder has this name.
+            // As the tray names its entry for the same folder.
             FormCard.FormButtonDelegate {
-                text: I18n.t("kde.logs.openFolder")
+                text: I18n.t("kde.settings.openLogs")
                 icon.name: "folder-open"
                 onClicked: Api.openLogsDir().catch(function () {})
             }

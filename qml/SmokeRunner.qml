@@ -1566,7 +1566,7 @@ QtObject {
             problems.push("the columns do not lie one under the other: " + lp.join(",") + " and " + rp.join(","));
         }
         // The rows the page must and must not have.
-        for (const name of ["kde.settings.coreConfig", "kde.settings.geoData", "kde.settings.openConfiguration", "kde.logs.openFolder"]) {
+        for (const name of ["kde.settings.coreConfig", "kde.settings.geoData", "kde.settings.openConfiguration", "kde.settings.openLogs"]) {
             if (!has(name))
                 problems.push("no row " + name);
         }
@@ -1576,7 +1576,7 @@ QtObject {
         const status = right[1] ? right[1].rows : [];
         const statusWanted = [I18n.t("kde.settings.coreVersion"), I18n.t("kde.settings.runningMode"), I18n.t("kde.settings.listenAddress"),
             I18n.t("kde.settings.uptime"), I18n.t("kde.settings.rulesLoaded"), I18n.t("kde.settings.appVersion"),
-            I18n.t("kde.settings.restartCore"), I18n.t("kde.settings.openConfiguration"), I18n.t("kde.logs.openFolder"),
+            I18n.t("kde.settings.restartCore"), I18n.t("kde.settings.openConfiguration"), I18n.t("kde.settings.openLogs"),
             I18n.t("kde.settings.exportDiag"), I18n.t("kde.settings.quitApp")];
         if (status.join("\n") !== statusWanted.join("\n"))
             problems.push("Status & About has " + status.length + " rows: " + status.join(", "));

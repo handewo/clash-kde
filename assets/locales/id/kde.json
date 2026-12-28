@@ -249,6 +249,7 @@
     "privilegedService": "Layanan Istimewa",
     "restartCore": "Mulai Ulang Inti",
     "openConfiguration": "Buka Direktori Konfigurasi",
+    "openLogs": "Buka Log",
     "exportDiag": "Salin Diagnostik",
     "quitApp": "Keluar dari Clash KDE",
     "advancedSection": "Lanjutan & Lainnya",
@@ -517,9 +518,6 @@
     "yamlMappingError": "Kesalahan pemetaan YAML, perubahan dibatalkan",
     "mergeSyntaxError": "Kesalahan sintaks file merge, perubahan dibatalkan",
     "mergeMappingError": "Kesalahan pemetaan file merge, perubahan dibatalkan"
-  },
-  "tray": {
-    "openLogs": "Buka Log"
   },
   "sortBy": "Urutkan menurut"
 }

@@ -249,6 +249,7 @@
     "privilegedService": "特権サービス",
     "restartCore": "コアを再起動",
     "openConfiguration": "設定ディレクトリを開く",
+    "openLogs": "ログを開く",
     "exportDiag": "診断情報をコピー",
     "quitApp": "Clash KDE を終了",
     "advancedSection": "詳細設定",
@@ -517,9 +518,6 @@
     "yamlMappingError": "YAMLマッピングエラーがあります。変更は取り消されました。",
     "mergeSyntaxError": "上書きファイルの構文エラーがあります。変更は取り消されました。",
     "mergeMappingError": "上書きファイルのマッピングエラーがあります。変更は取り消されました。"
-  },
-  "tray": {
-    "openLogs": "ログを開く"
   },
   "sortBy": "並び替え"
 }

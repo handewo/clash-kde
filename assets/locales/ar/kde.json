@@ -249,6 +249,7 @@
     "privilegedService": "خدمة النظام",
     "restartCore": "إعادة تشغيل النواة",
     "openConfiguration": "فتح مجلد الإعدادات",
+    "openLogs": "فتح السجلات",
     "exportDiag": "نسخ التشخيصات",
     "quitApp": "إنهاء Clash KDE",
     "advancedSection": "متقدم وميزات إضافية",
@@ -517,9 +518,6 @@
     "yamlMappingError": "خطأ في تعيين YAML، تم التراجع عن التغييرات",
     "mergeSyntaxError": "خطأ في بناء جملة ملف الدمج، تم التراجع عن التغييرات",
     "mergeMappingError": "خطأ في تعيين ملف الدمج، تم التراجع عن التغييرات"
-  },
-  "tray": {
-    "openLogs": "فتح السجلات"
   },
   "sortBy": "ترتيب حسب"
 }

@@ -249,6 +249,7 @@
     "privilegedService": "Servicio privilegiado",
     "restartCore": "Reiniciar núcleo",
     "openConfiguration": "Abrir carpeta de configuración",
+    "openLogs": "Abrir registros",
     "exportDiag": "Copiar diagnóstico",
     "quitApp": "Salir de Clash KDE",
     "advancedSection": "Avanzado y otras funciones",
@@ -517,9 +518,6 @@
     "yamlMappingError": "Error de mapeo YAML. Los cambios se han deshecho",
     "mergeSyntaxError": "Error de sintaxis en el archivo de sobrescritura. Los cambios se han deshecho",
     "mergeMappingError": "Error de mapeo en el archivo de sobrescritura. Los cambios se han deshecho"
-  },
-  "tray": {
-    "openLogs": "Abrir registros"
   },
   "sortBy": "Ordenar por"
 }

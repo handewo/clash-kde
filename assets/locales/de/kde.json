@@ -249,6 +249,7 @@
     "privilegedService": "Privilegierter Dienst",
     "restartCore": "Kern neu starten",
     "openConfiguration": "Konfigurationsordner öffnen",
+    "openLogs": "Protokolle öffnen",
     "exportDiag": "Diagnoseinformationen kopieren",
     "quitApp": "Clash KDE beenden",
     "advancedSection": "Erweitert & weitere Funktionen",
@@ -517,9 +518,6 @@
     "yamlMappingError": "YAML-Mappingfehler. Die Änderungen wurden rückgängig gemacht.",
     "mergeSyntaxError": "Syntaxfehler in der Überdeckungsdatei. Die Änderungen wurden rückgängig gemacht.",
     "mergeMappingError": "Mappingfehler in der Überdeckungsdatei. Die Änderungen wurden rückgängig gemacht."
-  },
-  "tray": {
-    "openLogs": "Protokolle öffnen"
   },
   "sortBy": "Sortieren nach"
 }

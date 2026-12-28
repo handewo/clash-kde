@@ -249,6 +249,7 @@
     "privilegedService": "سرویس دسترسی ویژه",
     "restartCore": "راه‌اندازی مجدد هسته",
     "openConfiguration": "باز کردن پوشه پیکربندی",
+    "openLogs": "باز کردن لاگ‌ها",
     "exportDiag": "کپی اطلاعات تشخیصی",
     "quitApp": "خروج از Clash KDE",
     "advancedSection": "پیشرفته و قابلیت‌های بیشتر",
@@ -517,9 +518,6 @@
     "yamlMappingError": "خطای نگاشت YAML، تغییرات برگشت داده شد",
     "mergeSyntaxError": "خطای نحوی فایل Merge، تغییرات برگشت داده شد",
     "mergeMappingError": "خطای نگاشت فایل Merge، تغییرات برگشت داده شد"
-  },
-  "tray": {
-    "openLogs": "باز کردن لاگ‌ها"
   },
   "sortBy": "مرتب‌سازی بر اساس"
 }

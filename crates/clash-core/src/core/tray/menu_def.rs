@@ -35,7 +35,7 @@ macro_rules! define_menu {
 /// Directory", "Log Directory").
 pub const OWN_RESTART_CORE: &str = "kde.settings.restartCore";
 pub const OWN_OPEN_CONFIGURATION: &str = "kde.settings.openConfiguration";
-pub const OWN_OPEN_LOGS: &str = "kde.tray.openLogs";
+pub const OWN_OPEN_LOGS: &str = "kde.settings.openLogs";
 
 define_menu! {
     dashboard, "tray.dashboard",
