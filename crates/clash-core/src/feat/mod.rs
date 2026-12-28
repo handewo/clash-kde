@@ -7,6 +7,7 @@ mod core_upgrade;
 mod dns;
 mod effects;
 mod executor;
+pub(crate) mod geodata;
 mod icon;
 mod listener;
 mod profile;

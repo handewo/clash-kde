@@ -13,9 +13,11 @@ import io.github.handewo.clash_kde
 
 /**
  * The GeoData the core keeps beside its configuration (GeoIP, GeoSite, the
- * MMDB and the ASN database): an update, which the core does itself, offered
- * in the footer beside the Close. The dialog says where the core downloads
- * them from.
+ * MMDB and the ASN database): an update, offered in the footer beside the
+ * Close. The application brings back first a database missing from the data
+ * directory, for the core exits when its update comes to open one that is
+ * gone; then the core updates the ones the running configuration uses. The
+ * dialog says where both download them from.
  */
 Kirigami.Dialog {
     id: dialog
@@ -24,7 +26,7 @@ Kirigami.Dialog {
     property string statusMsg: ""
     property bool statusError: false
 
-    /** The release on GitHub from where the core downloads its GeoData. */
+    /** The release on GitHub from where the GeoData is downloaded. */
     readonly property string releaseUrl: Backend.geodataUrl()
 
     title: I18n.t("kde.settings.geoData")
@@ -41,7 +43,7 @@ Kirigami.Dialog {
             id: updateAction
             text: I18n.t("kde.core.updateGeo")
             icon.name: "download"
-            // The core downloads the files.
+            // A database that is missing is brought back; then the core updates.
             enabled: !dialog.busy && RunState.coreRunning
             onTriggered: dialog.update()
         },

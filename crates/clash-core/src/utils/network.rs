@@ -37,7 +37,7 @@ impl HttpResponse {
     }
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ProxyType {
     None,
     Localhost,

@@ -75,6 +75,11 @@ pub async fn mihomo_get_rule_providers() -> CmdResult<RuleProviders> {
 }
 
 pub async fn mihomo_update_geo() -> CmdResult<()> {
+    // The core updates only the databases the running configuration has loaded, and it exits
+    // when its update comes to open one that is gone: what the application ships is brought back first.
+    crate::feat::geodata::restore_missing()
+        .await
+        .map_err(|error| crate::command_error::proxy_aware_error(&error))?;
     Handle::mihomo().update_geo().await.map_err(failure)
 }
 
