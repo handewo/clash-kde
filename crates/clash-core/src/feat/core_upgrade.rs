@@ -69,19 +69,11 @@ impl std::fmt::Display for PasswordNotGiven {
 
 impl std::error::Error for PasswordNotGiven {}
 
-/// What the release has for the core in use: its file, the version installed and the newest one.
-struct LookedUp {
-    core: tristr::alias::String,
-    target: PathBuf,
-    installed: std::string::String,
-    latest: std::string::String,
-    proxy: ProxyType,
-}
-
-/// Asks the installed core and the release for their versions.
-async fn look_up() -> Result<LookedUp> {
+pub async fn upgrade_core(force: bool) -> Result<CoreUpgradeReport> {
+    let _serialized = UPGRADE_LOCK.lock().await;
     let core = Config::verge().await.latest_arc().get_valid_clash_core();
     tracing::Span::current().record("core", tracing::field::display(&core));
+    let alpha = core.ends_with("-alpha");
     let target = managed_core_path(&core)?;
 
     // A core already broken by the in-place updater cannot report a version; upgrading is the repair.
@@ -90,72 +82,26 @@ async fn look_up() -> Result<LookedUp> {
         std::string::String::new()
     });
 
-    let (proxy, latest) = resolve_latest_version(core.ends_with("-alpha")).await?;
+    let (proxy, latest) = resolve_latest_version(alpha).await?;
     let span = tracing::Span::current();
     span.record("from", tracing::field::display(&installed));
     span.record("to", tracing::field::display(&latest));
     logging!(debug, Type::Core, "core upgrade: latest version resolved via {proxy:?}");
-    Ok(LookedUp {
-        core,
-        target,
-        installed,
-        latest,
-        proxy,
-    })
-}
 
-/// Whether the release has a newer core, and which file an upgrade replaces.
-#[derive(Debug, serde::Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct CoreUpgradeCheck {
-    /// The core an upgrade replaces: the file beside the application's executable.
-    pub path: std::string::String,
-    /// The version installed; empty when the core could not say.
-    pub installed: std::string::String,
-    /// The newest version of the release.
-    pub latest: std::string::String,
-    /// Whether the core installed is the newest one.
-    pub up_to_date: bool,
-}
-
-/// What "Upgrade core" asks before anything else: whether the release has a newer core.
-pub async fn check_core_upgrade() -> Result<CoreUpgradeCheck> {
-    let _serialized = UPGRADE_LOCK.lock().await;
-    let found = look_up().await?;
-    Ok(CoreUpgradeCheck {
-        path: found.target.to_string_lossy().into_owned(),
-        up_to_date: found.installed == found.latest,
-        installed: found.installed,
-        latest: found.latest,
-    })
-}
-
-pub async fn upgrade_core(force: bool) -> Result<CoreUpgradeReport> {
-    let _serialized = UPGRADE_LOCK.lock().await;
-    let found = look_up().await?;
-
-    if !force && found.installed == found.latest {
+    if !force && installed == latest {
         return Ok(CoreUpgradeReport { upgraded: false });
     }
 
-    let package = download_package(found.proxy, found.core.ends_with("-alpha"), &found.latest).await?;
+    let package = download_package(proxy, alpha, &latest).await?;
 
     // Decided before anything can crash: after a failed restart the mode reads NotRunning, which
     // says nothing about whether this upgrade went through the Service.
     let service_mode = matches!(*CoreManager::global().get_running_mode(), RunningMode::Service);
 
-    match stage(
-        &found.target,
-        &staging_folder()?,
-        &package,
-        &found.latest,
-        &found.installed,
-    )? {
-        Staged::Beside(staged) => {
-            upgrade_beside(staged, &found.target, &found.core, &found.installed, service_mode).await
-        }
+    match stage(&target, &staging_folder()?, &package, &latest, &installed)? {
+        Staged::Beside(staged) => upgrade_beside(staged, &target, &core, &installed, service_mode).await,
         #[cfg(target_os = "linux")]
-        Staged::Administrators(staged) => upgrade_by_administrator(&staged, &found.target, service_mode).await,
+        Staged::Administrators(staged) => upgrade_by_administrator(&staged, &target, service_mode).await,
     }?;
     Ok(CoreUpgradeReport { upgraded: true })
 }

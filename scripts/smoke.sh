@@ -31,12 +31,7 @@
 # The Settings page lies in two columns in a window of the usual size and in
 # one in the smallest, with its rows and their icons as wanted and no text cut
 # off; the Core and the GeoData dialogs are captured (dialog-core.png,
-# dialog-geodata.png) and checked on what they say about their sources. In the
-# Core dialog "Upgrade core" is checked on what it does once the release has
-# answered (the release and the file browser are replaced by stand-ins, so
-# nothing is downloaded and no window is opened): nothing for a core that is up
-# to date, and for a newer core the folder of the installed core in the
-# system's file browser first, the upgrade after it. Last,
+# dialog-geodata.png) and checked on what they say about their sources. Last,
 # the import from Clash Verge Rev is checked as its dialog does it: the dialog
 # finds nothing where a run keeps to its own folders and finds a stand-in for an
 # installation when pointed at it (dialog-cvr-import.png); the import copies the

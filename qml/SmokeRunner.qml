@@ -1643,33 +1643,6 @@ QtObject {
             const result = check(core.smokeState(), "kde.settings.coreConfig", "https://github.com/MetaCubeX/mihomo/releases", "kde.core.upgrade", "kde.core.updateGeo");
             runner.record("dialog:core", result.problems.length === 0 && Backend.captureWindow(corePath),
                 (result.problems.length === 0 ? "open, its note and " + result.buttons : result.problems.join("; ")) + " | " + corePath);
-            // "Upgrade core" asks the release first. Only when it has a newer core does the
-            // folder of the installed core open in the system's file browser, and the upgrade
-            // starts after that. The release is not asked here and no browser is opened: both
-            // are replaced by stand-ins.
-            const calls = [];
-            const openFolder = core.openFolder;
-            const startUpgrade = core.startUpgrade;
-            const folderProblems = [];
-            try {
-                core.openFolder = function () { calls.push("folder"); };
-                core.startUpgrade = function () { calls.push("upgrade"); };
-                core.afterCheck({ "upToDate": true });
-                if (calls.length !== 0)
-                    folderProblems.push("a core that is up to date made " + calls.join(","));
-                if (core.statusMsg !== I18n.t("kde.core.upToDate"))
-                    folderProblems.push("does not say the core is up to date: " + core.statusMsg);
-                core.afterCheck({ "upToDate": false, "path": "/usr/lib64/clash-kde/verge-mihomo" });
-                if (calls.join(",") !== "folder,upgrade")
-                    folderProblems.push("a newer core made " + calls.join(",") + " instead of folder,upgrade");
-                if (core.busy)
-                    folderProblems.push("left the dialog busy");
-            } finally {
-                core.openFolder = openFolder;
-                core.startUpgrade = startUpgrade;
-            }
-            runner.record("dialog:coreFolder", folderProblems.length === 0,
-                (folderProblems.length === 0 ? "the folder first and the upgrade after it, nothing for a core that is up to date" : folderProblems.join("; ")));
             core.close();
             geo.loadAndOpen();
             return runner._editorWait();
