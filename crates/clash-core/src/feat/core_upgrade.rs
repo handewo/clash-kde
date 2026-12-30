@@ -1067,6 +1067,21 @@ mod tests {
         result.err().expect("the step failed")
     }
 
+    /// The step, asked again when a stand-in is busy for a moment. The tests run side by side: a
+    /// process another thread starts while this one writes a stand-in inherits the file, still
+    /// open for writing, until it starts its own program, and the stand-in cannot be started in
+    /// that instant (`is_busy_for_a_moment`). A step that failed so has put everything back.
+    fn install(executable: &Path, installer: &Path, request: &CoreInstall) -> anyhow::Result<()> {
+        use super::is_busy_for_a_moment;
+
+        let mut result = install_core(executable, installer, request);
+        while result.as_ref().is_err_and(is_busy_for_a_moment) {
+            std::thread::sleep(std::time::Duration::from_millis(100));
+            result = install_core(executable, installer, request);
+        }
+        result
+    }
+
     fn request(name: &str, file: &Path, digest: &str, approved: bool, gid: u32) -> CoreInstall {
         CoreInstall {
             name: name.to_owned(),
@@ -1308,7 +1323,7 @@ mod tests {
         let bytes = core("v9.9.9");
         let (tree, executable, target) = tree(&core("v1.0.0"));
         let (_waiting, file) = waiting(&bytes);
-        install_core(
+        install(
             &executable,
             &tree.path().join("no-installer"),
             &request("verge-mihomo", &file, &digest_of_bytes(&bytes), false, 1001),
@@ -1330,7 +1345,7 @@ mod tests {
         let old = core("v1.0.0");
         let (tree, executable, target) = tree(&old);
         let (_waiting, file) = waiting(&core("v9.9.9"));
-        let error = install_core(
+        let error = install(
             &executable,
             &tree.path().join("no-installer"),
             &request(
@@ -1358,7 +1373,7 @@ mod tests {
         // A link to the waiting file: it is not followed, so the administrator reads what was looked at.
         let link = waiting.path().join("link");
         std::os::unix::fs::symlink(&file, &link).expect("the link is made");
-        let error = install_core(
+        let error = install(
             &executable,
             &tree.path().join("no-installer"),
             &request("verge-mihomo", &link, &digest, false, 1001),
@@ -1366,7 +1381,7 @@ mod tests {
         .expect_err("it is refused");
         assert!(format!("{error:#}").contains("symbolic links"), "{error:#}");
         // A folder.
-        let error = install_core(
+        let error = install(
             &executable,
             &tree.path().join("no-installer"),
             &request("verge-mihomo", waiting.path(), &digest, false, 1001),
@@ -1374,7 +1389,7 @@ mod tests {
         .expect_err("it is refused");
         assert!(format!("{error:#}").contains("is not an ordinary file"), "{error:#}");
         // A file that is not a core of the application is never replaced.
-        let error = install_core(
+        let error = install(
             &executable,
             &tree.path().join("no-installer"),
             &request("clash-kde", &file, &digest, false, 1001),
@@ -1385,7 +1400,7 @@ mod tests {
             "{error:#}"
         );
         // A digest that is no digest.
-        let error = install_core(
+        let error = install(
             &executable,
             &tree.path().join("no-installer"),
             &request("verge-mihomo", &file, "abc", false, 1001),
@@ -1407,7 +1422,7 @@ mod tests {
         let installer = installer(tree.path(), "exit 0");
         assert_eq!(service_installer_beside(&executable), installer);
 
-        install_core(
+        install(
             &executable,
             &installer,
             &request("verge-mihomo", &file, &digest, true, 4242),
@@ -1440,7 +1455,7 @@ mod tests {
         let (_waiting, file) = waiting(&bytes);
         let installer = installer(tree.path(), "echo 'refused by the stand-in' >&2; exit 1");
 
-        let error = install_core(
+        let error = install(
             &executable,
             &installer,
             &request("verge-mihomo", &file, &digest_of_bytes(&bytes), true, 4242),
@@ -1472,7 +1487,7 @@ mod tests {
         let (_waiting, file) = waiting(&bytes);
         let installer = installer(folder.path(), "exit 1");
 
-        install_core(
+        install(
             &executable,
             &installer,
             &request("verge-mihomo-alpha", &file, &digest_of_bytes(&bytes), true, 4242),
