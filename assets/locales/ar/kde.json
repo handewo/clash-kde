@@ -438,7 +438,8 @@
     "upToDate": "النواة محدّثة بالفعل",
     "updateGeo": "تحديث البيانات الجغرافية",
     "geoUpdated": "تم تحديث GeoIP / GeoSite",
-    "changeFailed": "تعذّر تبديل النواة"
+    "changeFailed": "تعذّر تبديل النواة",
+    "passwordNotGiven": "لم تُدخل كلمة مرور المسؤول، لذلك بقيت النواة كما هي."
   },
   "extctrl": {
     "tcpController": "وحدة تحكم TCP",

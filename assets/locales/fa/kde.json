@@ -438,7 +438,8 @@
     "upToDate": "هسته هم‌اکنون به‌روز است",
     "updateGeo": "به‌روزرسانی GeoData",
     "geoUpdated": "GeoIP / GeoSite به‌روزرسانی شد",
-    "changeFailed": "تعویض هسته ناموفق بود"
+    "changeFailed": "تعویض هسته ناموفق بود",
+    "passwordNotGiven": "گذرواژهٔ مدیر وارد نشد، بنابراین هسته بدون تغییر ماند."
   },
   "extctrl": {
     "tcpController": "کنترل‌کننده TCP",

@@ -32,4 +32,20 @@
     </defaults>
     <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/clash-kde/clash-verge-service-uninstall</annotate>
   </action>
+
+  <!-- The RPM recipe writes its library directory in place of /usr/lib/clash-kde when it
+       installs this file. -->
+  <action id="io.github.handewo.clash-kde.core.install">
+    <description>Install a Clash KDE core beside the application</description>
+    <description xml:lang="zh_CN">将 Clash KDE 内核安装到应用程序旁</description>
+    <message>Authentication is required to update the Clash KDE core</message>
+    <message xml:lang="zh_CN">更新 Clash KDE 内核需要管理员认证</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/clash-kde/clash-kde</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">--install-core</annotate>
+  </action>
 </policyconfig>

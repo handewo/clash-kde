@@ -438,7 +438,8 @@
     "upToDate": "Ядро инде иң соңгы версиядә",
     "updateGeo": "GeoData-ны яңарту",
     "geoUpdated": "GeoIP / GeoSite яңартылды",
-    "changeFailed": "Ядроны алыштырып булмады"
+    "changeFailed": "Ядроны алыштырып булмады",
+    "passwordNotGiven": "Администраторның серкүзе кертелмәде, шуңа күрә ядро үзгәрешсіз калды."
   },
   "extctrl": {
     "tcpController": "TCP контроллеры",

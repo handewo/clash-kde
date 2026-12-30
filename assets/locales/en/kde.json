@@ -438,7 +438,8 @@
     "upToDate": "Core is already up to date",
     "updateGeo": "Update GeoData",
     "geoUpdated": "GeoIP / GeoSite updated",
-    "changeFailed": "Failed to switch core"
+    "changeFailed": "Failed to switch core",
+    "passwordNotGiven": "The administrator's password was not entered, so the core was left as it is."
   },
   "extctrl": {
     "tcpController": "TCP controller",

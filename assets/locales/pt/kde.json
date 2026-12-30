@@ -438,7 +438,8 @@
     "upToDate": "O núcleo já está atualizado",
     "updateGeo": "Atualizar GeoData",
     "geoUpdated": "GeoIP / GeoSite atualizados",
-    "changeFailed": "Falha ao trocar o núcleo"
+    "changeFailed": "Falha ao trocar o núcleo",
+    "passwordNotGiven": "A senha do administrador não foi informada, por isso o núcleo ficou como estava."
   },
   "extctrl": {
     "tcpController": "Controlador TCP",

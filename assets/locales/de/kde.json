@@ -438,7 +438,8 @@
     "upToDate": "Der Kern ist bereits auf dem neuesten Stand",
     "updateGeo": "Geo-Daten aktualisieren",
     "geoUpdated": "GeoIP / GeoSite aktualisiert",
-    "changeFailed": "Der Kern konnte nicht gewechselt werden"
+    "changeFailed": "Der Kern konnte nicht gewechselt werden",
+    "passwordNotGiven": "Das Passwort des Administrators wurde nicht eingegeben, der Kern blieb daher unverändert."
   },
   "extctrl": {
     "tcpController": "TCP-Controller",

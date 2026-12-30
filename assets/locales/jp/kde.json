@@ -438,7 +438,8 @@
     "upToDate": "コアはすでに最新です",
     "updateGeo": "GeoData を更新",
     "geoUpdated": "GeoIP / GeoSite を更新しました",
-    "changeFailed": "コアの切り替えに失敗しました"
+    "changeFailed": "コアの切り替えに失敗しました",
+    "passwordNotGiven": "管理者のパスワードが入力されなかったため、コアは変更されませんでした。"
   },
   "extctrl": {
     "tcpController": "TCP コントローラー",

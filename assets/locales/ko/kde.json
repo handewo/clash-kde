@@ -438,7 +438,8 @@
     "upToDate": "코어가 이미 최신 버전입니다",
     "updateGeo": "GeoData 업데이트",
     "geoUpdated": "GeoIP / GeoSite를 업데이트했습니다",
-    "changeFailed": "코어 전환에 실패했습니다"
+    "changeFailed": "코어 전환에 실패했습니다",
+    "passwordNotGiven": "관리자 비밀번호가 입력되지 않아 코어를 그대로 두었습니다."
   },
   "extctrl": {
     "tcpController": "TCP 컨트롤러",

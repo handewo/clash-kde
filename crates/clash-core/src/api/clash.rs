@@ -88,8 +88,21 @@ pub async fn restart_core() -> CmdResult {
 }
 
 /// Replaces the managed core binary atomically instead of letting mihomo overwrite itself.
+///
+/// Where the folder of the core is the administrator's, the desktop is asked for the password;
+/// when it is not given the failure carries a code of its own, for the window to say so in its
+/// own words.
 pub async fn upgrade_clash_core(force: bool) -> CmdResult<feat::CoreUpgradeReport> {
-    let report = feat::upgrade_core(force).await.with_error_code("CORE_UPGRADE_FAILED")?;
+    let report = match feat::upgrade_core(force).await {
+        Ok(report) => report,
+        Err(error) if error.is::<feat::PasswordNotGiven>() => {
+            return Err(coded_error(
+                "CORE_UPGRADE_PASSWORD_NOT_GIVEN",
+                format_args!("{error:#}"),
+            ));
+        }
+        Err(error) => return Err(coded_error("CORE_UPGRADE_FAILED", format_args!("{error:#}"))),
+    };
     if report.upgraded {
         handle::Handle::refresh_clash();
     }

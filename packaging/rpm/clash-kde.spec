@@ -94,8 +94,12 @@ install -Dm644 packaging/linux/io.github.handewo.clash-kde.desktop \
     %{buildroot}%{_datadir}/applications/io.github.handewo.clash-kde.desktop
 install -Dm644 packaging/linux/io.github.handewo.clash-kde.metainfo.xml \
     %{buildroot}%{_datadir}/metainfo/io.github.handewo.clash-kde.metainfo.xml
-install -Dm644 packaging/polkit/io.github.handewo.clash-kde.service.policy \
-    %{buildroot}%{_datadir}/polkit-1/actions/io.github.handewo.clash-kde.service.policy
+# The actions of the policy name the application's folder, which is the library
+# directory's: /usr/lib64 on this architecture where the file says /usr/lib.
+install -d %{buildroot}%{_datadir}/polkit-1/actions
+sed 's#/usr/lib/clash-kde#%{_libdir}/clash-kde#g' packaging/polkit/io.github.handewo.clash-kde.service.policy \
+    > %{buildroot}%{_datadir}/polkit-1/actions/io.github.handewo.clash-kde.service.policy
+chmod 644 %{buildroot}%{_datadir}/polkit-1/actions/io.github.handewo.clash-kde.service.policy
 
 for icon in assets/icons/clash-kde-*.png; do
     size="$(basename "$icon" .png)"

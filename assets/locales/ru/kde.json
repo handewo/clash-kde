@@ -438,7 +438,8 @@
     "upToDate": "Ядро уже обновлено",
     "updateGeo": "Обновить геоданные",
     "geoUpdated": "GeoIP / GeoSite обновлены",
-    "changeFailed": "Не удалось переключить ядро"
+    "changeFailed": "Не удалось переключить ядро",
+    "passwordNotGiven": "Пароль администратора не был введён, поэтому ядро осталось прежним."
   },
   "extctrl": {
     "tcpController": "TCP-контроллер",

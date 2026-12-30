@@ -438,7 +438,8 @@
     "upToDate": "內核已是最新版本",
     "updateGeo": "更新 GeoData",
     "geoUpdated": "GeoIP / GeoSite 已更新",
-    "changeFailed": "切換內核失敗"
+    "changeFailed": "切換內核失敗",
+    "passwordNotGiven": "未輸入管理員密碼，內核保持不變。"
   },
   "extctrl": {
     "tcpController": "TCP 控制器",

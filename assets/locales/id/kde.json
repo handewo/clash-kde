@@ -438,7 +438,8 @@
     "upToDate": "Inti sudah versi terbaru",
     "updateGeo": "Perbarui GeoData",
     "geoUpdated": "GeoIP / GeoSite diperbarui",
-    "changeFailed": "Gagal mengalihkan inti"
+    "changeFailed": "Gagal mengalihkan inti",
+    "passwordNotGiven": "Kata sandi administrator tidak dimasukkan, sehingga inti dibiarkan apa adanya."
   },
   "extctrl": {
     "tcpController": "Pengendali TCP",

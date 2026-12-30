@@ -119,7 +119,11 @@ Kirigami.Dialog {
         }, function (err) {
             busy = false;
             statusError = true;
-            statusMsg = (err && err.detail) ? String(err.detail) : "";
+            // Where the folder of the core is the administrator's, the desktop asks for the
+            // password; when it is not given the core stays as it is.
+            statusMsg = (err && err.code === "CORE_UPGRADE_PASSWORD_NOT_GIVEN")
+                ? I18n.t("kde.core.passwordNotGiven")
+                : ((err && err.detail) ? String(err.detail) : "");
         });
     }
 

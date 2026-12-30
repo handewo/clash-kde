@@ -438,7 +438,8 @@
     "upToDate": "Çekirdek zaten güncel",
     "updateGeo": "GeoData'yı Güncelle",
     "geoUpdated": "GeoIP / GeoSite güncellendi",
-    "changeFailed": "Çekirdek değiştirilemedi"
+    "changeFailed": "Çekirdek değiştirilemedi",
+    "passwordNotGiven": "Yönetici parolası girilmediği için çekirdek olduğu gibi bırakıldı."
   },
   "extctrl": {
     "tcpController": "TCP denetleyici",

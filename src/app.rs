@@ -21,10 +21,6 @@ const EXIT_USAGE: u8 = 2;
 
 /// Starts the application and returns the process exit code.
 pub fn run() -> ExitCode {
-    // Has to come first: the environment can only be changed while the
-    // process is still single-threaded.
-    kde_platform::env::normalise_desktop_environment();
-
     let command = match cli::parse(std::env::args_os().skip(1)) {
         Ok(command) => command,
         Err(error) => {
@@ -33,12 +29,24 @@ pub fn run() -> ExitCode {
         }
     };
 
+    // The privileged step of a core upgrade runs as the administrator, with nothing of the
+    // application set up: no environment of the desktop, no runtime, no Qt.
+    if let Command::InstallCore(options) = &command {
+        return install_core(options);
+    }
+
+    // Has to come before anything else that follows: the environment can only be changed
+    // while the process is still single-threaded.
+    kde_platform::env::normalise_desktop_environment();
+
     let (is_smoke, start_core, mock_mihomo, explicit_data_dir, deep_link) = match &command {
         Command::Help => {
             println!("{}", cli::usage());
             return ExitCode::SUCCESS;
         }
         Command::Notify(notice) => return notify(notice),
+        // Answered above, before anything was set up.
+        Command::InstallCore(_) => unreachable!("the privileged step was answered above"),
         Command::Smoke(options) => {
             smoke::install(options);
             (true, false, true, options.data_dir.clone(), None)
@@ -76,6 +84,34 @@ pub fn run() -> ExitCode {
         let _ = std::fs::remove_dir_all(&temp_root);
     }
     exit_code
+}
+
+/// Puts a new core beside the application (`clash_core::feat::install_core`): the body of
+/// `--install-core`. The application that asked for it shows the reason it prints; the exit
+/// code says whether the core was put in place.
+fn install_core(options: &cli::InstallCoreOptions) -> ExitCode {
+    let executable = match std::env::current_exe() {
+        Ok(executable) => executable,
+        Err(error) => {
+            eprintln!("clash-kde: could not locate the application's executable: {error}");
+            return ExitCode::FAILURE;
+        }
+    };
+    let request = clash_core::feat::CoreInstall {
+        name: options.core.clone(),
+        file: options.file.clone(),
+        digest: options.sha256.clone(),
+        approved: options.approved,
+        gid: options.gid.unwrap_or(0),
+    };
+    let installer = clash_core::feat::service_installer_beside(&executable);
+    match clash_core::feat::install_core(&executable, &installer, &request) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("clash-kde: the core was not put in place: {error:#}");
+            ExitCode::FAILURE
+        }
+    }
 }
 
 fn run_application(is_smoke: bool, start_core: bool, mock_mihomo: bool, deep_link: Option<String>) -> ExitCode {
