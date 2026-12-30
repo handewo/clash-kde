@@ -109,6 +109,12 @@ pub async fn upgrade_clash_core(force: bool) -> CmdResult<feat::CoreUpgradeRepor
     Ok(report)
 }
 
+/// Asks the release whether it has a newer core than the one installed: what "Upgrade core"
+/// asks before it opens the folder of the core and starts.
+pub async fn check_core_upgrade() -> CmdResult<feat::CoreUpgradeCheck> {
+    feat::check_core_upgrade().await.with_error_code("CORE_UPGRADE_FAILED")
+}
+
 pub async fn test_delay(url: std::string::String) -> CmdResult<u32> {
     let url: String = url.into();
     let result = match feat::test_delay(url).await {

@@ -19,6 +19,7 @@ use serde_json::Value;
 pub const COMMANDS: &[&str] = &[
     "apply_dns_config",
     "change_clash_core",
+    "check_core_upgrade",
     "check_media_unlock",
     "check_media_unlock_item",
     "continue_with_sidecar",
@@ -159,6 +160,7 @@ fn start(name: &str, args: Value) -> BoxFuture<CmdResult<Value>> {
             let args: Args = parse(args)?;
             finish(crate::api::clash::change_clash_core(args.clash_core).await)
         }),
+        "check_core_upgrade" => Box::pin(async move { finish(crate::api::clash::check_core_upgrade().await) }),
         "check_media_unlock" => Box::pin(async move {
             let _ = args;
             from_string_error(crate::api::media_unlock::check_media_unlock().await)

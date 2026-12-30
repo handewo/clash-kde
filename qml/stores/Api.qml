@@ -260,6 +260,7 @@ QtObject {
     function getAppDir(): var { return invoke("get_app_dir", {}); }
     function openAppDir(): var { return invoke("open_app_dir", {}); }
     function openLogsDir(): var { return invoke("open_logs_dir", {}); }
+    function openCoreDir(): var { return invoke("open_core_dir", {}); }
     function exportDiagnosticInfo(): var { return invoke("export_diagnostic_info", {}); }
     function exitApp(): var { return invoke("exit_app", {}); }
     function restartApp(): var { return invoke("restart_app", {}); }
@@ -287,6 +288,7 @@ QtObject {
         });
     }
     function changeClashCore(coreName: string): var { return invoke("change_clash_core", { "clash_core": coreName }); }
+    function checkCoreUpgrade(): var { return invoke("check_core_upgrade", {}); }
     function upgradeClashCore(force: bool): var { return invoke("upgrade_clash_core", { "force": force }); }
     function getNetworkInterfacesInfo(): var { return invoke("get_network_interfaces_info", {}); }
 

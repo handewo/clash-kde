@@ -14,8 +14,10 @@ import io.github.handewo.clash_kde
 /**
  * The core that runs the proxy, mihomo: which channel is in use (Release or
  * Alpha), and an upgrade to the newest of it in the footer beside the Close.
- * The dialog says where an upgrade takes the core from. The GeoData has a
- * dialog of its own.
+ * The dialog says where an upgrade takes the core from. An upgrade first asks
+ * the release; only when it has a newer core does the folder of the installed
+ * core open in the system's file browser, where the file is about to change,
+ * and the upgrade starts after that. The GeoData has a dialog of its own.
  */
 Kirigami.Dialog {
     id: dialog
@@ -23,6 +25,21 @@ Kirigami.Dialog {
     property bool busy: false
     property string statusMsg: ""
     property bool statusError: false
+
+    /**
+     * Opens the folder of the installed core in the system's file browser, where
+     * the file is about to change. A property, so that the self-test can stand
+     * in for it: no browser is opened in a run.
+     */
+    property var openFolder: function () {
+        // A folder that cannot be shown is not the upgrade's failure.
+        Api.openCoreDir().catch(function () {});
+    }
+
+    /** The upgrade itself; a property for the self-test to stand in for, as `openFolder` is. */
+    property var startUpgrade: function () {
+        dialog.runUpgrade();
+    }
 
     /** The core's releases on GitHub, from where an upgrade takes a new core. */
     readonly property string releaseUrl: Backend.coreReleaseUrl()
@@ -106,12 +123,44 @@ Kirigami.Dialog {
         });
     }
 
+    /** "Upgrade core": the release is asked first whether it has a newer core. */
     function upgrade() {
         if (busy)
             return;
         busy = true;
         statusMsg = "";
-        Api.upgradeClashCore(false).then(function (report) {
+        Api.checkCoreUpgrade().then(function (check) {
+            dialog.afterCheck(check);
+        }, function (err) {
+            busy = false;
+            statusError = true;
+            statusMsg = (err && err.detail) ? String(err.detail) : "";
+        });
+    }
+
+    /**
+     * The release has answered. A core that is up to date is said to be so.
+     * Otherwise the folder of the installed core opens in the system's file
+     * browser, where the file is about to change, and the upgrade starts after
+     * that.
+     */
+    function afterCheck(check) {
+        busy = false;
+        if (!check || check.upToDate) {
+            statusError = false;
+            statusMsg = I18n.t("kde.core.upToDate");
+            ClashStore.refresh();
+            return;
+        }
+        dialog.openFolder();
+        dialog.startUpgrade();
+    }
+
+    /** Downloads the newest core, puts it in place and restarts the core. */
+    function runUpgrade() {
+        busy = true;
+        statusMsg = "";
+        Api.upgradeClashCore(true).then(function (report) {
             busy = false;
             statusError = false;
             statusMsg = report && report.upgraded ? I18n.t("kde.core.upgraded") : I18n.t("kde.core.upToDate");
